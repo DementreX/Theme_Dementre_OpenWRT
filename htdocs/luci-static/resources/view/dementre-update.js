@@ -1,19 +1,30 @@
 'use strict';
 'require view';
 'require fs';
+'require rpc';
+
+const helper = '/usr/libexec/dementre-update';
+const access = rpc.declare({
+	object: 'session', method: 'access',
+	params: ['scope', 'object', 'function'], expect: { access: false }
+});
 
 const messages = {
 	network: 'Не удалось скачать данные с GitHub. Проверьте подключение роутера, DNS и системное время. При превышении лимита GitHub повторите проверку позже.',
 	manifest: 'Не удалось получить контрольную сумму выпуска. Повторите проверку позже.',
 	metadata: 'Неверный формат версии или контрольной суммы. Загрузка отменена.',
 	local_error: 'Не удалось определить установленную версию. Проверьте состояние opkg.',
-	checksum: 'Контрольная сумма SHA-256 не совпала. Загруженный файл удалён.',
+	checksum: 'Контрольная сумма SHA-256 не совпала. Установка отменена. Скачайте пакет заново.',
+	busy: 'Другая загрузка или установка ещё выполняется. Повторите проверку позже.',
+	install_error: 'Установка завершилась ошибкой. Установочный файл сохранён.',
+	unconfirmed: 'Не удалось подтвердить установку нужной версии. Установочный файл сохранён.',
+	cleanup_error: 'Тема обновлена, но удалить установочный файл не удалось.',
 	storage: 'Не удалось записать файл. Проверьте свободное место в /tmp.',
 	failed: 'Не удалось выполнить команду. Войдите в LuCI заново и проверьте права доступа.'
 };
 
 function invoke(action) {
-	return fs.exec_direct('/usr/libexec/dementre-update', [action], 'json');
+	return fs.exec_direct(helper, [action], 'json');
 }
 
 return view.extend({
@@ -22,41 +33,57 @@ return view.extend({
 	handleReset: null,
 
 	load() {
-		return L.resolveDefault(invoke('status'), {});
+		return Promise.all([
+			L.resolveDefault(invoke('status'), {}),
+			L.resolveDefault(access('file', helper + ' update', 'exec'), false)
+		]);
 	},
 
-	render(data) {
+	render([data, mayInstall]) {
 		const writable = L.hasViewPermission();
 		const installed = E('strong', {}, [data.installed || '—']);
 		const latest = E('strong', {}, ['—']);
 		const message = E('p', { class: 'dm-feedback', role: 'status', 'aria-live': 'polite' });
 		const details = E('div');
 		const check = E('button', { type: 'button', class: 'btn cbi-button-action' }, ['Проверить обновления']);
-		const download = E('button', { type: 'button', class: 'btn cbi-button-apply' }, ['Скачать на роутер']);
-		download.style.display = 'none';
-		download.disabled = true;
+		const download = E('button', { type: 'button', class: 'btn cbi-button-action' }, ['Скачать на роутер']);
+		const update = E('button', { type: 'button', class: 'btn cbi-button-apply' }, ['Обновить']);
+
+		function toggle(button, visible) {
+			button.disabled = !visible;
+			button.style.display = visible ? '' : 'none';
+		}
+		toggle(download, false);
+		toggle(update, false);
 
 		async function run(action) {
-			check.disabled = download.disabled = true;
+			check.disabled = download.disabled = update.disabled = true;
 			details.replaceChildren();
 			message.dataset.state = 'pending';
-			message.textContent = action === 'check' ? 'Проверяем последний выпуск на GitHub…' :
-				'Скачиваем пакет и сверяем SHA-256…';
+			message.textContent = {
+				check: 'Проверяем последний выпуск на GitHub…',
+				download: 'Скачиваем пакет и сверяем SHA-256…',
+				update: 'Проверяем пакет и устанавливаем обновление. Не выключайте роутер…'
+			}[action];
 			const result = await L.resolveDefault(invoke(action), {});
 			check.disabled = false;
-			download.disabled = !(writable && result.status === 'available');
-			download.style.display = download.disabled ? 'none' : '';
+			toggle(download, writable && result.status === 'available');
+			toggle(update, writable && mayInstall && ['available', 'downloaded'].includes(result.status));
 			latest.textContent = result.latest || '—';
 			if (result.installed) installed.textContent = result.installed;
 
 			message.dataset.state = result.status || 'failed';
-			if (result.status === 'current') {
+			if (result.status === 'updated') {
+				message.textContent = 'Dementre обновлена до версии ' + result.installed + '. Установочный файл удалён.';
+				details.append(E('a', { href: window.location.href }, ['Перезагрузить страницу']));
+			} else if (result.status === 'current') {
 				message.textContent = 'Более новых стабильных версий нет.';
 			} else if (result.status === 'available') {
 				message.textContent = writable ? 'Доступна новая версия.' :
 					'Доступна новая версия. Для скачивания нужны права на запись.';
 			} else if (result.status === 'downloaded') {
-				message.textContent = 'Пакет сохранён на роутере. Контрольная сумма SHA-256 совпала.';
+				message.textContent = 'Пакет сохранён на роутере. Контрольная сумма SHA-256 совпала.' +
+					(mayInstall ? ' Чтобы установить пакет и удалить его после установки, нажмите «Обновить».' : '');
 				const path = E('input', {
 					type: 'text', readonly: 'readonly', 'aria-label': 'Путь к пакету',
 					style: 'width:100%;max-width:36em;box-sizing:border-box', value: result.path
@@ -75,17 +102,19 @@ return view.extend({
 					}
 				});
 				details.append(E('div', { class: 'dm-update-actions' }, [path, copy]), E('p', {}, [
-					'Для установки скопируйте путь в поле «Скачать и установить пакет» в разделе ',
+					'Для ручной установки скопируйте путь в поле «Скачать и установить пакет» в разделе ',
 					E('a', { href: L.url('admin/system/package-manager') }, ['«Программное обеспечение»']),
 					' или выполните по SSH следующую команду.'
 				]), E('code', { style: 'overflow-wrap:anywhere;white-space:normal' }, ['opkg install ' + result.path]));
 			} else {
 				message.textContent = messages[result.status] || messages.failed;
+				if (result.path) details.append(E('code', { style: 'overflow-wrap:anywhere;white-space:normal' }, [result.path]));
 			}
 		}
 
 		check.addEventListener('click', () => run('check'));
 		download.addEventListener('click', () => run('download'));
+		update.addEventListener('click', () => run('update'));
 		return E('div', { class: 'cbi-map' }, [
 			E('h2', {}, ['Обновление Dementre']),
 			E('div', { class: 'cbi-section dm-update' }, [
@@ -96,8 +125,11 @@ return view.extend({
 				E('p', {}, ['Роутер проверяет ',
 					E('a', { href: 'https://github.com/DementreX/Theme_Dementre_OpenWRT/releases/latest',
 						target: '_blank', rel: 'noreferrer' }, ['стабильные выпуски на GitHub']),
-					' только по вашему запросу. Пакет сохраняется в /tmp до перезагрузки. Установка выполняется отдельно.']),
-				E('div', { class: 'dm-update-actions' }, [check, download]),
+					' только по вашему запросу. ',
+					mayInstall && writable
+						? 'Кнопка «Обновить» установит последнюю стабильную версию. После успешной установки роутер удалит файл .ipk.'
+						: 'Для установки через эту страницу требуется отдельное разрешение.']),
+				E('div', { class: 'dm-update-actions' }, [check, download, update]),
 				message, details
 			])
 		]);

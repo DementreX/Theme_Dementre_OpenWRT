@@ -199,5 +199,5 @@ input, select, textarea, .cbi-dropdown, .btn, .cbi-button { border-radius: 7px; 
 .dm-update .dm-feedback:empty { display: none; }
 .dm-update .dm-feedback { color: #ffb79c; margin-bottom: 0; }
 .dm-update .dm-feedback[data-state="pending"] { color: var(--muted); }
-.dm-update .dm-feedback:is([data-state="downloaded"],[data-state="available"],[data-state="current"]) { color: var(--accent); }
+.dm-update .dm-feedback:is([data-state="updated"],[data-state="downloaded"],[data-state="available"],[data-state="current"]) { color: var(--accent); }
 .dm-update .dm-feedback + div:not(:empty) { margin-top: 14px; }

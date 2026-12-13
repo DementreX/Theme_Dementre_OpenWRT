@@ -13,5 +13,13 @@
 				"/usr/libexec/dementre-update download": [ "exec" ]
 			}
 		}
+	},
+	"luci-theme-dementre-install": {
+		"description": "Установка обновлений Dementre с проверкой версии и удалением установочного файла",
+		"write": {
+			"file": {
+				"/usr/libexec/dementre-update update": [ "exec" ]
+			}
+		}
 	}
 }

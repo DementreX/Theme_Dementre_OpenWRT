@@ -6,7 +6,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = "luci-theme-dementre"
-VERSION = "0.2.0-1"
+VERSION = "0.3.0-1"
 
 
 def archive(files):
@@ -48,7 +48,7 @@ Priority: optional
 Installed-Size: {sum(len(content) for content, mode in files.values())}
 Source: https://github.com/DementreX/Theme_Dementre_OpenWRT
 License: Apache-2.0
-Description: Тёмная тема Dementre для LuCI с мониторингом сети и загрузкой обновлений с GitHub для OpenWrt 24.10
+Description: Тёмная тема Dementre для LuCI с мониторингом сети и установкой обновлений с GitHub для OpenWrt 24.10
 """
     postinst = b'''#!/bin/sh
 [ -z "$IPKG_INSTROOT" ] || exit 0
