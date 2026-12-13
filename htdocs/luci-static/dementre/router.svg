@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 330 138" fill="none">
+ <defs>
+  <linearGradient id="top" x2="1" y2=".6"><stop stop-color="#475875"/><stop offset="1" stop-color="#172233"/></linearGradient>
+  <linearGradient id="edge"><stop stop-color="#26334a"/><stop offset=".69" stop-color="#131e2d"/><stop offset=".71" stop-color="#303e55"/><stop offset="1" stop-color="#172334"/></linearGradient>
+  <linearGradient id="rod"><stop stop-color="#546883"/><stop offset=".5" stop-color="#303f56"/><stop offset="1" stop-color="#152233"/></linearGradient>
+  <path id="ant" fill="url(#rod)" stroke="#516784" stroke-width=".6" d="M-5 0l2-65q3-4 6 0L5 0Z"/>
+  <pattern id="grid" width="56" height="18" patternUnits="userSpaceOnUse"><path d="M0 9 28 0 56 9 28 18Z" stroke="#30455b" stroke-width=".55"/></pattern>
+  <radialGradient id="fade"><stop stop-color="white"/><stop offset="1"/></radialGradient>
+  <mask id="mask"><ellipse cx="165" cy="93" rx="184" ry="49" fill="url(#fade)"/></mask>
+ </defs>
+ <path d="M0 36H330V138H0Z" fill="url(#grid)" mask="url(#mask)"/>
+ <path d="M31 94l146 39 130-40-150-33Z" fill="#050c16" opacity=".8"/>
+ <use href="#ant" transform="translate(68 80) rotate(-13)"/>
+ <use href="#ant" transform="translate(124 69) rotate(-5)"/>
+ <use href="#ant" transform="translate(211 72) rotate(6)"/>
+ <use href="#ant" transform="translate(265 82) rotate(14)"/>
+ <path d="M55 81v13q0 4 6 5l133 27q6 1 12-1l70-27q5-2 5-6V80Z" fill="url(#edge)" stroke="#43526c"/>
+ <path d="M58 78l79-22q5-2 11-1l129 21q9 2 0 6l-73 26q-5 2-12 0L58 83q-8-2 0-5Z" fill="url(#top)" stroke="#637997"/>
+ <path d="M160 75l22 4-17 6-22-4Z" fill="#657790"/><path d="M155 79l15 3" stroke="#49e2c1" stroke-width="2"/>
+ <path d="M69 91l44 9" stroke="#41f2c9" stroke-width="3" stroke-dasharray="4 5"/>
+ <path d="M217 112l49-18" stroke="#091423" stroke-width="6" stroke-dasharray="2 2"/>
+</svg>

@@ -1,0 +1,4 @@
+#!/bin/sh
+# Регистрируем тему, сохраняя текущий выбор пользователя.
+uci -q get luci.themes >/dev/null || uci set luci.themes=internal || exit 1
+uci set luci.themes.Dementre=/luci-static/dementre && uci commit luci

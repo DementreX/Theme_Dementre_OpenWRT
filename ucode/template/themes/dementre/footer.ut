@@ -1,0 +1,10 @@
+	{% if (!blank_page): %}
+	</div>
+	<footer>
+		<span>{{ version.distname }} {{ version.distversion }} · {{ version.luciname }} {{ version.luciversion }}</span>
+		<ul class="breadcrumb" id="modemenu" style="display:none"></ul>
+	</footer>
+	{% if (ctx.authsession): %}<script>L.require('menu-dementre')</script>{% endif %}
+	{% endif %}
+</body>
+</html>
