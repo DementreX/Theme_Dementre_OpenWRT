@@ -185,3 +185,19 @@ input, select, textarea, .cbi-dropdown, .btn, .cbi-button { border-radius: 7px; 
 	.dm-auth .cbi-value-title { width: auto; }
 	.dm-auth .cbi-value-field { margin-left: 0; }
 }
+
+/* Сравнение версий и ручная загрузка пакета. */
+.cbi-section.dm-update { max-width: 720px; padding: clamp(16px, 2.5vw, 28px); }
+.dm-update p { font: inherit; margin: 18px 0; color: #b6c4d7; }
+.dm-versions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.dm-versions > div { background: #0e1828; padding: 14px 18px; border: 1px solid var(--line); border-radius: 10px; }
+.dm-versions span { color: var(--muted); font-size: 13px; }
+.dm-versions strong { display: block; color: var(--ink); margin-top: 5px; font-size: 20px; overflow-wrap: anywhere; }
+.dm-update-actions { display: flex; flex-wrap: wrap; gap: 10px; }
+.dm-update-actions .btn { font: 550 13px system-ui; padding: 9px 14px; white-space: normal; }
+.dm-update-actions input { min-width: 0; flex: 1 1 20em; padding: 8px; height: auto; }
+.dm-update .dm-feedback:empty { display: none; }
+.dm-update .dm-feedback { color: #ffb79c; margin-bottom: 0; }
+.dm-update .dm-feedback[data-state="pending"] { color: var(--muted); }
+.dm-update .dm-feedback:is([data-state="downloaded"],[data-state="available"],[data-state="current"]) { color: var(--accent); }
+.dm-update .dm-feedback + div:not(:empty) { margin-top: 14px; }

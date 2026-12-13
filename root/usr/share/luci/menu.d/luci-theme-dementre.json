@@ -1,0 +1,13 @@
+{
+	"admin/system/dementre": {
+		"title": "Обновление Dementre",
+		"order": 31,
+		"action": {
+			"type": "view",
+			"path": "dementre-update"
+		},
+		"depends": {
+			"acl": [ "luci-theme-dementre" ]
+		}
+	}
+}

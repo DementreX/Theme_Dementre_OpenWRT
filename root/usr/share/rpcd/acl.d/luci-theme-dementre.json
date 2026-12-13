@@ -1,0 +1,17 @@
+{
+	"luci-theme-dementre": {
+		"description": "Проверка и скачивание выпусков темы Dementre",
+		"read": {
+			"cgi-io": [ "exec" ],
+			"file": {
+				"/usr/libexec/dementre-update status": [ "exec" ],
+				"/usr/libexec/dementre-update check": [ "exec" ]
+			}
+		},
+		"write": {
+			"file": {
+				"/usr/libexec/dementre-update download": [ "exec" ]
+			}
+		}
+	}
+}
