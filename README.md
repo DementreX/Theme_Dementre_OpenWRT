@@ -2,7 +2,7 @@
 
 Тёмная тема с боковым меню и панелью мониторинга на странице «Статус → Обзор». Первая версия рассчитана на Netis NX31. Пакет не содержит машинного кода, модель и версию прошивки запрашивает у роутера. Подписи новой панели на русском языке. Язык остальных страниц задаётся в LuCI.
 
-[Скачать пакет для OpenWrt 24.10](https://github.com/DementreX/Theme_Dementre_OpenWRT/releases/download/v0.1.0/luci-theme-dementre_0.1.0-1_all.ipk) · [Описание выпуска](https://github.com/DementreX/Theme_Dementre_OpenWRT/releases/tag/v0.1.0)
+[Скачать пакет для OpenWrt 24.10](https://raw.githubusercontent.com/DementreX/Theme_Dementre_OpenWRT/v0.1.0/packages/v0.1.0/luci-theme-dementre_0.1.0-1_all.ipk) · [Описание выпуска](https://github.com/DementreX/Theme_Dementre_OpenWRT/releases/tag/v0.1.0)
 
 ![Панель мониторинга Dementre на компьютере](docs/desktop.png)
 
