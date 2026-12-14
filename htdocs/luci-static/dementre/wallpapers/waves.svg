@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000">
+<defs>
+ <linearGradient id="sky" x2="1" y2=".6"><stop stop-color="#0b0921"/><stop offset=".45" stop-color="#21123f"/><stop offset="1" stop-color="#081022"/></linearGradient>
+ <linearGradient id="loom"><stop stop-color="#8f84ff"/><stop offset=".36" stop-color="#9a53dc"/><stop offset=".68" stop-color="#fc8cd5"/><stop offset="1" stop-color="#666cf3"/></linearGradient>
+ <linearGradient id="pool" x2=".25" y2="1"><stop stop-color="#18275a"/><stop offset="1" stop-color="#060a1a"/></linearGradient>
+ <path id="line" d="M-100 310C300 101 445 1010 908 580S1388 76 1772 385"/>
+ <g id="strand"><use href="#line"/><use href="#line" transform="translate(1 12) scale(1 .99)"/><use href="#line" transform="translate(2 24) scale(1 .98)"/><use href="#line" transform="translate(3 36) scale(1 .97)"/><use href="#line" transform="translate(4 48) scale(1 .96)"/></g>
+ <g id="wave"><use href="#strand"/><use href="#strand" transform="translate(5 60) scale(1 .95)"/><use href="#strand" transform="translate(10 117) scale(1 .903)"/><use href="#strand" transform="translate(15 171) scale(1 .857)"/><use href="#strand" transform="translate(20 222) scale(1 .815)"/><use href="#strand" transform="translate(25 271) scale(1 .774)"/></g>
+</defs>
+<path fill="url(#sky)" d="M0 0h1600v1000H0z"/>
+<g fill="none" stroke="url(#loom)" stroke-width="2">
+ <use href="#wave" transform="translate(1600 -261) scale(-1 1)" opacity=".22"/>
+ <use href="#wave" opacity=".8"/>
+</g>
+<path fill="url(#pool)" d="M0 931C672 116 901 1174 1600 498V1000H0Z"/>
+<use href="#wave" fill="none" stroke="url(#loom)" stroke-width="2" transform="translate(1662 348) scale(-1 .86)" opacity=".55"/>
+</svg>

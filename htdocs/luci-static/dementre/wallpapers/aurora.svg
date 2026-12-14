@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000">
+<defs>
+ <linearGradient id="sky" x2=".2" y2="1"><stop stop-color="#040f20"/><stop offset=".47" stop-color="#0f3045"/><stop offset=".8" stop-color="#244360"/><stop offset="1" stop-color="#071227"/></linearGradient>
+ <linearGradient id="curtain" x2=".16" y2=".84"><stop stop-color="#8761ff" stop-opacity="0"/><stop offset=".53" stop-color="#397bc6" stop-opacity=".18"/><stop offset=".82" stop-color="#12c3a7" stop-opacity=".5"/><stop offset="1" stop-color="#7ffaca"/></linearGradient>
+ <linearGradient id="rays" x2=".1" y2="1"><stop stop-color="#83fbd8" stop-opacity="0"/><stop offset="1" stop-color="#35e5b3" stop-opacity=".58"/></linearGradient>
+ <filter id="soft" x="-20%" y="-30%" width="140%" height="160%"><feGaussianBlur stdDeviation="13"/></filter>
+ <pattern id="stars" width="367" height="231" patternUnits="userSpaceOnUse"><path stroke="#ccffff" stroke-width="2" d="M20 45h1M288 16h2M157 92h1M302 146h1M76 171h2M161 13h1M95 37h1M232 190h1M344 73h1M128 210h1"/><circle cx="243" cy="109" r="1.8" fill="#fff"/></pattern>
+ <path id="light" d="M-50 -390H1770V60C1250 50 1312 591 985 378S706 547 518 512 351 65-50 294Z"/>
+</defs>
+<path fill="url(#sky)" d="M0 0h1600v1000H0z"/>
+<path fill="url(#stars)" opacity=".64" d="M0 0h1600v730H0z"/>
+<g filter="url(#soft)">
+ <use href="#light" fill="url(#curtain)" opacity=".68" transform="translate(-60 108)"/>
+ <use href="#light" fill="url(#curtain)" opacity=".65"/>
+ <use href="#light" fill="url(#rays)" transform="translate(95 -70)"/>
+</g>
+<path fill="#1a3449" d="M0 765l218-157 44 31 30-7 192 127 101-26 104 48 253-93 59 45 95-37 117 44 153-123 33 8 70-67 131 103v339H0z"/>
+<path fill="#0b2333" d="M0 640l188 73 38-9 254 110 254-48 117 42 180-59 163 70 274-115 132-9v305H0z"/>
+<path fill="#04111e" d="M0 733q310 119 764 147 591-64 836-145v265H0z"/>
+</svg>
