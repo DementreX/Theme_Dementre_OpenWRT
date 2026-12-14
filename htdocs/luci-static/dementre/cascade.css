@@ -277,3 +277,174 @@ input, select, textarea, .cbi-dropdown, .btn, .cbi-button { border-radius: 7px; 
 #cbi-dementre .cbi-checkbox input:checked::before { background: #0c302a; transform: translateX(18px); }
 #cbi-dementre .cbi-checkbox input:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 #cbi-dementre .cbi-checkbox input:disabled { opacity: .55; cursor: default; }
+
+/* Длинные адреса, имена устройств и подписи должны оставаться внутри карточек. */
+#maincontent, .modal, body > header, body > footer {
+	min-width: 0;
+	overflow-wrap: anywhere;
+}
+body > header, body > footer, .dm-legend { flex-wrap: wrap; }
+#maincontent :is(img, canvas, iframe), #indicators [data-indicator] { max-width: 100%; }
+#indicators [data-indicator] { white-space: normal; }
+#indicators, #dm-host, #dm-path, .dm-title > *, .cbi-value-field, .control-group > * { min-width: 0; }
+#dm-panel dl { grid-template-columns: auto minmax(0, 1fr); column-gap: 8px; }
+#dm-panel .dm-metrics strong { max-width: 100%; }
+#maincontent pre, .modal pre { overflow-wrap: anywhere; white-space: pre-wrap; }
+.table :is(.td, .th), .table.cbi-section-table .td.cbi-section-table-cell,
+:is(.table, .cbi-value, .network-status-table) .nowrap, .ifacebox, .ifacebadge, .zonebadge {
+	white-space: normal;
+	overflow-wrap: anywhere;
+	min-width: 0;
+}
+.ifacebox, .ifacebadge, .zonebadge { max-width: 100%; }
+.table .td[data-name="_ifacebox"] .ifacebox { min-width: min(105px, 100%); margin-inline: 0; }
+.ifacebox-head:not([style]):not(.active) { background: #1b2b42; }
+.network-status-table { gap: 10px; }
+.network-status-table .ifacebox { flex: 1 1 285px; margin: 0; }
+.network-status-table .ifacebox-body .ifacebadge { min-width: 0; flex-basis: 210px; }
+.network-status-table .ifacebox-body .ifacebadge > span { white-space: normal; }
+
+/* Подпись шкалы занимает столько строк, сколько нужно. Заполнение и фон делят одну строку сетки. */
+.cbi-progressbar {
+	display: grid;
+	grid-template: auto 8px / minmax(0, 1fr);
+	gap: 5px;
+	min-width: 0;
+	height: auto;
+	margin: 0;
+	border: 0;
+	background: none;
+}
+.cbi-progressbar::before {
+	position: static;
+	white-space: normal;
+	overflow: visible;
+	overflow-wrap: anywhere;
+}
+.cbi-progressbar::after, .cbi-progressbar > div {
+	grid-area: 2 / 1;
+	border-radius: 4px;
+	max-width: 100%;
+}
+.cbi-progressbar::after { content: ''; background: #293950; }
+.cbi-progressbar > div { z-index: 1; }
+
+/* В LuCI 24.10 размеры портов заданы прямо в атрибуте style. */
+.cbi-section div[style*="grid-template-columns"]:has(> .ifacebox) {
+	grid-template-columns: repeat(auto-fit, minmax(min(126px, 100%), 1fr)) !important;
+	gap: 8px;
+}
+.cbi-section div[style*="grid-template-columns"] > .ifacebox {
+	margin: 0 !important;
+	min-width: 0 !important;
+	max-width: none !important;
+}
+.cbi-tooltip { max-width: calc(100vw - 24px); white-space: normal; overflow-wrap: anywhere; }
+
+/* Группы действий, поля и вкладки в формах, таблицах и диалогах LuCI. */
+:is(.tabs, .cbi-tabmenu) { margin-inline: 0; background: none; }
+:is(.tabs, .cbi-tabmenu) > li { height: auto; max-width: calc(100% - 4px); }
+:is(.tabs, .cbi-tabmenu) > li > a {
+	white-space: normal;
+	overflow-wrap: anywhere;
+	line-height: 1.4;
+	padding-block: 6px;
+}
+:is(.btn, .cbi-button):not(.cbi-dropdown) {
+	max-width: 100%;
+	white-space: normal;
+	word-break: normal;
+	overflow-wrap: anywhere;
+}
+input, textarea, select, .control-group, .cbi-section-create, .cbi-dropdown { max-width: 100%; }
+.cbi-dropdown:not(.btn):not(.cbi-button), .cbi-dynlist { min-width: min(210px, 100%); max-width: min(400px, 100%); }
+.cbi-section-create, .cbi-value-field .control-group, .cbi-page-actions,
+.td.cbi-section-actions > div:not(.cbi-dropdown) {
+	flex-wrap: wrap;
+	height: auto;
+}
+.cbi-section-create { margin-inline: 0; }
+.cbi-dropdown[open] > ul.dropdown > li { white-space: normal; overflow-wrap: anywhere; }
+.cbi-dropdown[open] > ul.dropdown { max-width: calc(100vw - 32px); }
+.cbi-section-create > * { min-width: 0; max-width: calc(100% - 6px); }
+.td.cbi-section-actions { width: 23%; }
+.td.cbi-section-actions > div:not(.cbi-dropdown) { gap: 6px; }
+.td.cbi-section-actions > div:not(.cbi-dropdown) > * {
+	flex: 1 1 auto;
+	min-width: 0;
+	margin: 0 !important;
+}
+.td.cbi-section-actions button, .cbi-page-actions button, .control-group button {
+	line-height: 1.35;
+	min-height: 32px;
+	padding-block: 5px;
+}
+@media (min-width: 701px) {
+	[data-page="admin-status-processes"] .table .th { overflow-wrap: normal; }
+	[data-page="admin-status-processes"] .td.cbi-section-actions { width: max(180px, 25%); }
+}
+@media (max-width: 700px) {
+	/* Раскладка зависит от ширины окна, в том числе в узком окне на компьютере. */
+	.table:not(.hidden), .table > tbody:not(.hidden), .table > thead:not(.hidden) { display: block; width: 100%; }
+	.table .tr:not(.hidden, .table-titles, .cbi-section-table-titles, .cbi-section-table-descr) {
+		display: flex;
+		flex-wrap: wrap;
+		align-items: flex-start;
+		margin-inline: 0;
+		border-top: 1px solid var(--line);
+		padding-block: 6px;
+	}
+	.table .tr > .td:not(.hidden) {
+		display: block;
+		flex: 1 1 50%;
+		max-width: 100%;
+		padding: 6px 4px;
+		border: none;
+		overflow: visible;
+	}
+	.table .td[data-title]::before {
+		content: attr(data-title);
+		display: block;
+		font-weight: 600;
+		white-space: normal;
+	}
+	.table:has(.td[data-title], .tr.placeholder) :is(.tr.table-titles, .tr.cbi-section-table-titles, .tr.cbi-section-table-descr) { display: none; }
+	.table .tr[data-title]::before { display: block; flex-basis: 100%; }
+	.table .tr.placeholder > .td { position: static; line-height: 1.5; text-align: center; }
+	.table .tr > .td.cbi-value-field:not([data-widget="CBI.DummyValue"]) { flex-basis: 100%; }
+	.table .tr > .td.cbi-section-actions,
+	[data-page="admin-status-processes"] .table .tr > .td:nth-child(3),
+	.table .tr > .td:is([data-name="_ifacebox"], [data-name="_ifacestat"]),
+	.table .tr:has(.cbi-progressbar) > .td {
+		flex: 1 1 100% !important;
+		width: 100%;
+		text-align: left;
+	}
+	.table .tr:has(.cbi-progressbar) > .td:first-child { padding-bottom: 0; color: var(--muted); }
+	.table .td[data-name="_ifacebox"] .ifacebox {
+		width: 100%;
+		margin: 0;
+		display: grid;
+		grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+	}
+	.table .td[data-name="_ifacebox"] .ifacebox-head,
+	.table .td[data-name="_ifacebox"] .ifacebox-body {
+		display: flex;
+		align-items: center;
+		justify-content: center;
+		flex-wrap: wrap;
+		padding: 6px;
+		border: none;
+	}
+	.table .td[data-name="_ifacebox"] .ifacebox-body { gap: 4px; }
+	.table .td[data-name="_ifacebox"] .ifacebox-body > br { display: none; }
+	.cbi-page-actions:not(.hidden) { display: flex; justify-content: flex-end; gap: 6px; margin-inline: 0; }
+	.cbi-page-actions > :is(.btn, .cbi-button) { flex: 1 1 auto; margin: 0 !important; }
+	.cbi-page-actions > .cbi-button-apply { flex-basis: 100%; }
+	.cbi-page-actions .cbi-dropdown > ul:not(.dropdown) > li { justify-content: center; white-space: normal; }
+	.cbi-value-field .control-group > :is(input, select) { flex: 1 1 9em; }
+	.cbi-value-field .control-group > button { flex: 1 1 auto; margin: 0; }
+	.cbi-value-field .control-group > input[type="password"] + button { flex: 0 0 36px; }
+	.td.cbi-section-actions > div:not(.cbi-dropdown) > button { flex: 1 1 42%; min-height: 36px; }
+	[data-page="admin-status-processes"] .td.cbi-section-actions > div > button:last-child { flex-basis: 100%; }
+}
