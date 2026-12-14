@@ -1,5 +1,5 @@
 #!/bin/sh
-[ -z "$IPKG_INSTROOT" ] && [ "$PKG_UPGRADE" != 1 ] || exit 0
+[ -z "$IPKG_INSTROOT" ] && [ "$IPKG_NO_SCRIPT" != 1 ] || exit 0
 if [ "$(uci -q get luci.main.mediaurlbase)" = /luci-static/dementre ]; then
 	uci set luci.main.mediaurlbase=/luci-static/bootstrap || exit 1
 fi

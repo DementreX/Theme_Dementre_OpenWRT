@@ -357,7 +357,7 @@ body > header, body > footer, .dm-legend { flex-wrap: wrap; }
 .cbi-progressbar::after { content: ''; background: #293950; }
 .cbi-progressbar > div { z-index: 1; }
 
-/* В LuCI 24.10 размеры портов заданы прямо в атрибуте style. */
+/* В LuCI размеры портов заданы прямо в атрибуте style. */
 .cbi-section div[style*="grid-template-columns"]:has(> .ifacebox) {
 	grid-template-columns: repeat(auto-fit, minmax(min(126px, 100%), 1fr)) !important;
 	gap: 8px;
@@ -498,6 +498,8 @@ input, textarea, select, .control-group, .cbi-section-create, .cbi-dropdown { ma
 	.table .tr[data-title]::before { display: block; flex-basis: 100%; }
 	.table .tr.placeholder > .td { position: static; line-height: 1.5; text-align: center; }
 	.table .tr > .td.cbi-value-field:not([data-widget="CBI.DummyValue"]) { flex-basis: 100%; }
+	/* В LuCI 25 рядом с полем диагностики расположен выпадающий список команд. */
+	[data-page="admin-network-diagnostics"] .table .tr > .td:has(.diag-action) { flex-basis: 210px; }
 	.table .tr > .td.cbi-section-actions { width: 100% !important; }
 	.table .tr > .td.cbi-section-actions,
 	[data-page="admin-status-processes"] .table .tr > .td:nth-child(3),

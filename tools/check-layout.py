@@ -1,4 +1,4 @@
-"""Проверка ширины страниц в Chromium со стилями Bootstrap из OpenWrt 24.10."""
+"""Проверка ширины страниц в Chromium со стилями Bootstrap из OpenWrt 25.12."""
 import argparse
 import shutil
 from pathlib import Path

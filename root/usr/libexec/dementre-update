@@ -17,16 +17,21 @@ fetch() (
 	uclient-fetch -q -T 12 -U Dementre-LuCI -O "$2" "$1" 2>/dev/null
 )
 
-# Во время установки opkg заменяет и этот сценарий. Команды завершения
-# должны быть прочитаны оболочкой до запуска установки.
+# Читаем только локальную базу apk, без запроса к зеркалам OpenWrt.
+installed_version() {
+	apk query --from installed --fields name,version,status "$package" 2>/dev/null | awk -v pkg="$package" '
+		$1 == "Name:" { name = $2 }
+		$1 == "Version:" { version = $2 }
+		$1 == "Status:" { status = $2 }
+		END { if (name == pkg && status == "installed") print version; else exit 1 }
+	'
+}
+
+# apk заменяет и этот сценарий, поэтому команды завершения читаются до установки.
 install_update() {
-	(umask 022; opkg install "$work/$file") >"$work/install.log" 2>&1 || reply install_error
-	state=$(opkg status "$package" 2>/dev/null) || reply unconfirmed
-	printf '%s\n' "$state" | awk -v expected="$latest" '
-		$1 == "Version:" && $2 == expected { version = 1 }
-		$1 == "Status:" && $NF == "installed" { installed = 1 }
-		END { exit !(version && installed) }
-	' || reply unconfirmed
+	# Разрешаем неподписанный локальный файл только для этого вызова, без репозиториев.
+	(umask 022; apk add --no-network --repositories-file /dev/null --allow-untrusted "$work/$file") >"$work/install.log" 2>&1 || reply install_error
+	[ "$(installed_version)" = "$latest" ] || reply unconfirmed
 	installed=$latest
 
 	# Если файл по этому пути заменили, чужой файл не трогаем.
@@ -49,36 +54,33 @@ case "$1" in
 		;;
 esac
 
-version=$(opkg status "$package" 2>/dev/null | awk '$1 == "Version:" {print $2; exit}')
-echo "$version" | grep -Eq '^[0-9]+\.[0-9]+\.[0-9]+-[0-9]+$' || reply local_error
+version=$(installed_version) || reply local_error
+echo "$version" | grep -Eq '^[0-9]+[.][0-9]+[.][0-9]+-r[0-9]+$' || reply local_error
 installed=$version
 [ "$1" = status ] && reply installed
 
 work=$(mktemp -d /tmp/dementre.XXXXXX) || reply storage
 trap 'rm -rf "$work"' EXIT
 trap 'exit 1' INT TERM HUP
-fetch "https://api.github.com/repos/$repo/releases/latest" "$work/release" || reply network
-tag=$(jsonfilter -i "$work/release" -e '@.tag_name' 2>/dev/null) || reply metadata
-# Разрешены только стабильные теги vX.Y.Z. Ссылки из ответа API не используются.
-case "$tag" in *[!v0-9.]*|'') reply metadata ;; esac
-echo "$tag" | grep -Eq '^v[0-9]+\.[0-9]+\.[0-9]+$' || reply metadata
-base="https://raw.githubusercontent.com/$repo/$tag/packages/$tag"
-fetch "$base/SHA256SUMS" "$work/sums" || reply manifest
-# Берём из списка только сумму и номер сборки. Не передаём чужие пути sha256sum.
-release=${tag#v}
-entry=$(awk -v prefix="${package}_${release}-" '
-	NF == 2 && index($2, prefix) == 1 && $2 ~ /-[0-9]+_all\.ipk$/ {
-		print $1, $2; exit
-	}' "$work/sums")
+# У ветки OpenWrt 25 свой манифест. Общий releases/latest относится к OpenWrt 24.
+base="https://raw.githubusercontent.com/$repo/openwrt-25/packages/apk"
+fetch "$base/SHA256SUMS" "$work/sums" || reply network
+entry=$(awk '
+	NR == 1 && NF == 2 && $2 ~ /^luci-theme-dementre-[0-9]+[.][0-9]+[.][0-9]+-r[0-9]+[.]apk$/ {
+		print $1, $2
+	}
+	END { if (NR != 1) exit 1 }
+' "$work/sums") || reply metadata
 hash=${entry%% *}
 file=${entry#* }
 echo "$hash" | grep -Eq '^[0-9a-f]{64}$' || reply metadata
-revision=${file#"${package}_${release}-"}
-revision=${revision%_all.ipk}
-case "$revision" in ''|*[!0-9]*) reply metadata ;; esac
-latest="$release-$revision"
-# В opkg строгое сравнение задаётся знаком «<<». Одиночный знак включает равенство.
-opkg compare-versions "$installed" '<<' "$latest" || reply current
+latest=${file#"$package-"}
+latest=${latest%.apk}
+case "$(apk version -t "$installed" "$latest")" in
+	'<') ;;
+	'='|'>') reply current ;;
+	*) reply metadata ;;
+esac
 [ "$1" = check ] && reply available
 
 target="/tmp/$file"
@@ -91,7 +93,14 @@ fi
 actual=$(sha256sum "$work/$file") || reply storage
 [ "${actual%% *}" = "$hash" ] || reply checksum
 
-# opkg читает проверенный файл из закрытого каталога. В /tmp остаётся
+# Сверяем также внутреннее имя, версию и архитектуру до передачи файла apk add.
+info=$(apk adbdump --allow-untrusted --format json "$work/$file" 2>/dev/null |
+	jsonfilter -e '@.info.name' -e '@.info.version' -e '@.info.arch' 2>/dev/null) || reply metadata
+[ "$info" = "$package
+$latest
+noarch" ] || reply metadata
+
+# apk читает проверенный файл из закрытого каталога. В /tmp остаётся
 # ссылка на те же данные, пока установка не подтверждена.
 ln "$work/$file" "$work/ready" || reply storage
 mv -fT "$work/ready" "$target" || reply storage

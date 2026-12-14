@@ -10,10 +10,9 @@ const access = rpc.declare({
 });
 
 const messages = {
-	network: 'Не удалось скачать данные с GitHub. Проверьте подключение роутера, DNS и системное время. При превышении лимита GitHub повторите проверку позже.',
-	manifest: 'Не удалось получить контрольную сумму выпуска. Повторите проверку позже.',
-	metadata: 'Неверный формат версии или контрольной суммы. Загрузка отменена.',
-	local_error: 'Не удалось определить установленную версию. Проверьте состояние opkg.',
+	network: 'Не удалось скачать данные с GitHub. Проверьте подключение роутера, DNS и системное время.',
+	metadata: 'Не удалось подтвердить версию, контрольную сумму или данные APK. Загрузка отменена.',
+	local_error: 'Не удалось определить установленную версию. Проверьте состояние apk.',
 	checksum: 'Контрольная сумма SHA-256 не совпала. Установка отменена. Скачайте пакет заново.',
 	busy: 'Другая загрузка или установка ещё выполняется. Повторите проверку позже.',
 	install_error: 'Установка завершилась ошибкой. Установочный файл сохранён.',
@@ -77,7 +76,7 @@ return view.extend({
 				message.textContent = 'Dementre обновлена до версии ' + result.installed + '. Установочный файл удалён.';
 				details.append(E('a', { href: window.location.href }, ['Перезагрузить страницу']));
 			} else if (result.status === 'current') {
-				message.textContent = 'Более новых стабильных версий нет.';
+				message.textContent = 'Более новых версий для OpenWrt 25 нет.';
 			} else if (result.status === 'available') {
 				message.textContent = writable ? 'Доступна новая версия.' :
 					'Доступна новая версия. Для скачивания нужны права на запись.';
@@ -102,10 +101,8 @@ return view.extend({
 					}
 				});
 				details.append(E('div', { class: 'dm-update-actions' }, [path, copy]), E('p', {}, [
-					'Для ручной установки скопируйте путь в поле «Скачать и установить пакет» в разделе ',
-					E('a', { href: L.url('admin/system/package-manager') }, ['«Программное обеспечение»']),
-					' или выполните по SSH следующую команду.'
-				]), E('code', { style: 'overflow-wrap:anywhere;white-space:normal' }, ['opkg install ' + result.path]));
+					'Для ручной установки проверенного APK выполните по SSH следующую команду.'
+				]), E('code', { style: 'overflow-wrap:anywhere;white-space:normal' }, ['apk add --no-network --repositories-file /dev/null --allow-untrusted ' + result.path]));
 			} else {
 				message.textContent = messages[result.status] || messages.failed;
 				if (result.path) details.append(E('code', { style: 'overflow-wrap:anywhere;white-space:normal' }, [result.path]));
@@ -123,11 +120,11 @@ return view.extend({
 					E('div', {}, [E('span', {}, ['На GitHub']), ' ', latest])
 				]),
 				E('p', {}, ['Роутер проверяет ',
-					E('a', { href: 'https://github.com/DementreX/Theme_Dementre_OpenWRT/releases/latest',
-						target: '_blank', rel: 'noreferrer' }, ['стабильные выпуски на GitHub']),
+					E('a', { href: 'https://github.com/DementreX/Theme_Dementre_OpenWRT/tree/openwrt-25/packages/apk',
+						target: '_blank', rel: 'noreferrer' }, ['пакеты для OpenWrt 25 на GitHub']),
 					' только по вашему запросу. ',
 					mayInstall && writable
-						? 'Кнопка «Обновить» установит последнюю стабильную версию. После успешной установки роутер удалит файл .ipk.'
+						? 'Кнопка «Обновить» установит версию из ветки openwrt-25. После успешной установки роутер удалит файл .apk.'
 						: 'Для установки через эту страницу требуется отдельное разрешение.']),
 				E('div', { class: 'dm-update-actions' }, [check, download, update]),
 				message, details

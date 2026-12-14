@@ -23,16 +23,17 @@
 <html lang="{{ dispatcher.lang }}" data-darkmode="true">
 <head>
 	<meta charset="utf-8">
+	<meta name="darkreader-lock">
 	<title>{{ entityencode(boardinfo.hostname ?? '?', true) }} · Dementre LuCI</title>
 	<meta name="viewport" content="width=device-width, initial-scale=1">
 	<link rel="icon" href="{{ media }}/logo.svg">
-	<link rel="stylesheet" href="/luci-static/bootstrap/cascade.css">
-	<link rel="stylesheet" href="/luci-static/bootstrap/mobile.css" media="(max-width:854px)">
+	<link rel="stylesheet" href="/luci-static/bootstrap/cascade.css?v={{ pkgs_update_time }}">
+	<link rel="stylesheet" href="/luci-static/bootstrap/mobile.css?v={{ pkgs_update_time }}" media="(max-width:854px)">
 	{% if (node?.css): %}<link rel="stylesheet" href="{{ resource }}/{{ node.css }}">{% endif %}
 	<link rel="stylesheet" href="{{ media }}/cascade.css?v={{ pkgs_update_time }}">
 	{% if (css): %}<style>{{ css }}</style>{% endif %}
 	<script src="{{ dispatcher.build_url('admin/translations', dispatcher.lang) }}"></script>
-	<script src="{{ resource }}/cbi.js"></script>
+	<script src="{{ resource }}/cbi.js?v={{ pkgs_update_time }}"></script>
 </head>
 <body class="lang_{{ dispatcher.lang }} {{ signedIn ? 'dm-admin' : 'dm-auth' }} {{ blank_page ? 'dm-blank' : '' }}" data-page="{{ entityencode(join('-', ctx.request_path), true) }}">
 	{% if (!blank_page): %}

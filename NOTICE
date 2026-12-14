@@ -2,4 +2,4 @@ LuCI — интерфейс настройки на языке Lua
 Copyright 2008 Steven Barth <steven@midlink.org>
 Copyright 2008 Jo-Philipp Wich <jow@openwrt.org>
 Распространяется на условиях лицензии Apache 2.0.
-В Dementre адаптированы шапка и меню темы LuCI Bootstrap для OpenWrt 24.10.
+В Dementre адаптированы шапка и меню темы LuCI Bootstrap из OpenWrt 24.10 и 25.12.

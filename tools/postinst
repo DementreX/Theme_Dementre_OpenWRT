@@ -1,0 +1,13 @@
+#!/bin/sh
+# При сборке образа регистрацию выполнит uci-defaults на первом запуске.
+[ -z "$IPKG_INSTROOT" ] && [ "$IPKG_NO_SCRIPT" != 1 ] || exit 0
+. /lib/functions.sh
+export pkgname=luci-theme-dementre
+[ -z "$2" ] || export PKG_UPGRADE=1
+default_postinst || exit 1
+# Восстанавливаем регистрацию, если при обновлении файл uci-defaults отсутствовал.
+if [ "$(uci -q get luci.themes.Dementre)" != /luci-static/dementre ]; then
+	uci -q get luci.themes >/dev/null || uci set luci.themes=internal || exit 1
+	uci set luci.themes.Dementre=/luci-static/dementre && uci commit luci || exit 1
+fi
+/etc/init.d/rpcd reload

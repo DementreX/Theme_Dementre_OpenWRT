@@ -17,7 +17,7 @@ return view.extend({
 			flag.rmempty = false;
 		}
 		const element = await map.render();
-		// В LuCI 24.10 у флажка и его контейнера разные идентификаторы.
+		// В LuCI у флажка и его контейнера разные идентификаторы.
 		for (const row of element.querySelectorAll('.cbi-value')) {
 			const input = row.querySelector('input[type="checkbox"]');
 			row.querySelector('.cbi-value-title').htmlFor = input.id;

@@ -56,7 +56,7 @@ const icons = {
 };
 
 Object.assign(icons, {
-	iptables: icons.firewall, nftables: icons.firewall, opkg: icons['package-manager'],
+	iptables: icons.firewall, nftables: icons.firewall, apk: icons['package-manager'],
 	wifi: icons.wireless, dns: icons.dhcp, strategy: icons.vpn, monitor: icons.status,
 	wireguard: icons.vpn, wg: icons.vpn
 });
@@ -248,7 +248,7 @@ function render(tree) {
 			continue;
 		}
 
-		// В LuCI 24.10 getChildren заменяет псевдоним узлом дашборда.
+		// В LuCI getChildren заменяет псевдоним узлом дашборда.
 		// Список доступных страниц читаем из исходного раздела приложения.
 		const original = group.children[manager.name];
 		const route = url.concat(manager.name);

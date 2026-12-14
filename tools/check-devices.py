@@ -1,20 +1,20 @@
-"""Сверка зависимостей IPK с локальной копией метаданных выпуска OpenWrt."""
+"""Сверка зависимостей APK с локальной копией метаданных выпуска OpenWrt."""
 import argparse
 import csv
 import json
-import tarfile
-from email.parser import Parser
+import os
+import subprocess
 from pathlib import Path
 from urllib.parse import urlencode
 
 
 def dependencies(package):
-    with tarfile.open(package) as ipk:
-        with tarfile.open(fileobj=ipk.extractfile('./control.tar.gz')) as control:
-            fields = Parser().parsestr(control.extractfile('./control').read().decode())
-    if fields['Architecture'] != 'all':
-        raise ValueError('Пакет привязан к архитектуре')
-    return {name.strip() for name in fields['Depends'].split(',')}
+    tool = Path(os.environ["STAGING_DIR_HOST"]) / "bin/apk" if "STAGING_DIR_HOST" in os.environ else "apk"
+    dump = subprocess.check_output([tool, "adbdump", "--allow-untrusted", "--format", "json", package])
+    info = json.loads(dump)["info"]
+    if info["name"] != "luci-theme-dementre" or info["arch"] != "noarch":
+        raise ValueError("Требуется пакет luci-theme-dementre для всех архитектур")
+    return set(info["depends"])
 
 
 def check(directory, required):
@@ -39,7 +39,11 @@ def check(directory, required):
         for name, titles in profiles.items():
             changes = set(data['profiles'][name].get('device_packages', []))
             removed = {p[1:] for p in changes if p.startswith('-')}
-            missing = required - ((packages | changes) - removed)
+            installed = (packages | changes) - removed
+            # Оба варианта менеджера объявляют виртуальный пакет apk.
+            if installed & {"apk-mbedtls", "apk-openssl"}:
+                installed.add("apk")
+            missing = required - installed
             if missing:
                 raise ValueError(f'{target}/{name} — отсутствуют пакеты {sorted(missing)}')
             params = urlencode(dict(version=version, target=target, id=name))

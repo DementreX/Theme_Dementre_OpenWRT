@@ -1,4 +1,4 @@
-// Проверка меню без роутера. Имитируем поведение псевдонимов в LuCI 24.10.
+// Проверка меню без роутера. Имитируем поведение псевдонимов в LuCI.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
