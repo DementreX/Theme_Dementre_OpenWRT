@@ -201,3 +201,34 @@ input, select, textarea, .cbi-dropdown, .btn, .cbi-button { border-radius: 7px; 
 .dm-update .dm-feedback[data-state="pending"] { color: var(--muted); }
 .dm-update .dm-feedback:is([data-state="updated"],[data-state="downloaded"],[data-state="available"],[data-state="current"]) { color: var(--accent); }
 .dm-update .dm-feedback + div:not(:empty) { margin-top: 14px; }
+
+/* Вкладки Zapret Manager переносятся по ширине экрана без обрезки названий. */
+#tabmenu.dm-manager-tabs .tabs {
+	margin: 0 0 20px;
+	padding: 0;
+	gap: 6px;
+	background: none;
+}
+#tabmenu.dm-manager-tabs .tabs > li {
+	margin: 0;
+	max-width: 100%;
+	height: auto;
+	background: var(--panel);
+	border: 1px solid var(--line);
+	border-radius: 8px;
+	color: #c1cde0;
+}
+#tabmenu.dm-manager-tabs .tabs > li > a {
+	padding: 8px 12px;
+	line-height: 1.4;
+	font-size: 13px;
+	white-space: normal;
+	overflow-wrap: anywhere;
+}
+#tabmenu.dm-manager-tabs .tabs > li:hover { border-color: var(--accent); }
+#tabmenu.dm-manager-tabs .tabs > li.active {
+	background: #153334;
+	border-color: #277669;
+	color: var(--accent);
+	font-weight: 600;
+}

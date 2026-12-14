@@ -6,7 +6,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = "luci-theme-dementre"
-VERSION = "0.3.0-1"
+VERSION = "0.3.1-1"
 
 
 def archive(files):
