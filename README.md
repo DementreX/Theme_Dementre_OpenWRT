@@ -10,8 +10,8 @@
 
 | Прошивка | Пакет | Ветка и инструкция | Скачать |
 | --- | --- | --- | --- |
-| OpenWrt 24.10.x | IPK · opkg · 0.7.2-1 | [openwrt-24](https://github.com/DementreX/Theme_Dementre_OpenWRT/tree/openwrt-24) | [![Скачать IPK](https://img.shields.io/badge/OpenWrt_24-Скачать_IPK-238636?style=for-the-badge)](https://raw.githubusercontent.com/DementreX/Theme_Dementre_OpenWRT/v0.7.2/packages/v0.7.2/luci-theme-dementre_0.7.2-1_all.ipk) |
-| OpenWrt 25.12.x | APK · apk · 0.8.0-r1 | [openwrt-25](https://github.com/DementreX/Theme_Dementre_OpenWRT/tree/openwrt-25) | [![Скачать APK](https://img.shields.io/badge/OpenWrt_25-Скачать_APK-2563eb?style=for-the-badge)](https://raw.githubusercontent.com/DementreX/Theme_Dementre_OpenWRT/openwrt-25/packages/apk/luci-theme-dementre-0.8.0-r1.apk) |
+| OpenWrt 24.10.x | IPK · opkg · 0.7.3-1 | [openwrt-24](https://github.com/DementreX/Theme_Dementre_OpenWRT/tree/openwrt-24) | [![Скачать IPK](https://img.shields.io/badge/OpenWrt_24-Скачать_IPK-238636?style=for-the-badge)](https://raw.githubusercontent.com/DementreX/Theme_Dementre_OpenWRT/v0.7.3/packages/v0.7.3/luci-theme-dementre_0.7.3-1_all.ipk) |
+| OpenWrt 25.12.x | APK · apk · 0.8.1-r1 | [openwrt-25](https://github.com/DementreX/Theme_Dementre_OpenWRT/tree/openwrt-25) | [![Скачать APK](https://img.shields.io/badge/OpenWrt_25-Скачать_APK-2563eb?style=for-the-badge)](https://raw.githubusercontent.com/DementreX/Theme_Dementre_OpenWRT/openwrt-25/packages/apk/luci-theme-dementre-0.8.1-r1.apk) |
 
 > [!IMPORTANT]
 > Проверьте версию прошивки командой `cat /etc/openwrt_release`. IPK и APK не взаимозаменяемы. Совместимость с более новыми выпусками проверяйте отдельно.
@@ -40,6 +40,7 @@
 | Адаптивный дизайн | Удобная навигация на компьютерах и смартфонах, горизонтальная прокрутка вкладок и адаптивные таблицы. |
 | Zapret Manager | Встроенная навигация, индикаторы состояния компонентов и установка менеджера с подтверждением администратора. |
 | Настройки Dementre | Управление иконками подменю, индикаторами Zapret Manager и панелью мониторинга. |
+| Зимние эффекты | [Снегопад и сугробы](https://github.com/DementreX/Theme_Dementre_OpenWRT/blob/openwrt-25/docs/snow.png) включаются отдельно. Снег можно счищать мышью или пальцем. По умолчанию оба эффекта выключены. |
 | Обновление темы | Проверка новых версий, загрузка пакета на роутер, проверка SHA-256 и установка из LuCI. |
 | Разграничение доступа | Отдельные права LuCI для настроек, загрузки и установки обновлений. |
 
