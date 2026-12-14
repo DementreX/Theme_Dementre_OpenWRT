@@ -1,12 +1,22 @@
 # Dementre для LuCI на OpenWrt 25.12 и новее
 
-Ветка `openwrt-25` содержит версию **0.8.0-r1** для менеджера пакетов `apk`. В ней сохранены тёмное оформление, панель мониторинга, настройки, боковое меню Zapret Manager и обновление с роутера. Для OpenWrt 24.10 с `opkg` используйте [ветку main](https://github.com/DementreX/Theme_Dementre_OpenWRT/tree/main).
+## Выберите версию OpenWrt
+
+| Прошивка | Пакет | Ветка и инструкция | Скачать |
+| --- | --- | --- | --- |
+| OpenWrt 24.10.x | IPK · opkg · 0.7.2-1 | [openwrt-24](https://github.com/DementreX/Theme_Dementre_OpenWRT/tree/openwrt-24) | [![Скачать IPK](https://img.shields.io/badge/OpenWrt_24-Скачать_IPK-238636?style=for-the-badge)](https://raw.githubusercontent.com/DementreX/Theme_Dementre_OpenWRT/v0.7.2/packages/v0.7.2/luci-theme-dementre_0.7.2-1_all.ipk) |
+| OpenWrt 25.12.x | APK · apk · 0.8.0-r1 | [openwrt-25](https://github.com/DementreX/Theme_Dementre_OpenWRT/tree/openwrt-25) | [![Скачать APK](https://img.shields.io/badge/OpenWrt_25-Скачать_APK-2563eb?style=for-the-badge)](https://raw.githubusercontent.com/DementreX/Theme_Dementre_OpenWRT/openwrt-25/packages/apk/luci-theme-dementre-0.8.0-r1.apk) |
+
+> [!IMPORTANT]
+> Проверьте версию прошивки командой `cat /etc/openwrt_release`. IPK и APK не взаимозаменяемы. Совместимость с более новыми выпусками проверяйте отдельно.
+
+Ветка `openwrt-25` содержит версию **0.8.0-r1** для менеджера пакетов `apk`. В ней сохранены тёмное оформление, панель мониторинга, настройки, боковое меню Zapret Manager и обновление с роутера. Для OpenWrt 24.10 с `opkg` используйте [ветку openwrt-24](https://github.com/DementreX/Theme_Dementre_OpenWRT/tree/openwrt-24).
 
 [Скачать APK](https://raw.githubusercontent.com/DementreX/Theme_Dementre_OpenWRT/openwrt-25/packages/apk/luci-theme-dementre-0.8.0-r1.apk) · [SHA-256 текущей версии](packages/apk/SHA256SUMS) · [Вид на телефоне](docs/mobile.png)
 
 ## Установка по SSH
 
-Сначала проверьте версию прошивки и наличие менеджера пакетов командой `cat /etc/openwrt_release; apk --version`. Если роутер пока работает на OpenWrt 24.10, оставьте установленную тему из `main`. Этот APK устанавливает только тему, прошивку он не меняет.
+Сначала проверьте версию прошивки и наличие менеджера пакетов командой `cat /etc/openwrt_release; apk --version`. Если роутер пока работает на OpenWrt 24.10, оставьте установленную тему из `openwrt-24`. Этот APK устанавливает только тему, прошивку он не меняет.
 
 На штатном образе с LuCI зависимости обычно уже есть. Если чего-то не хватает, установите пакеты из официальных репозиториев вашей прошивки.
 
