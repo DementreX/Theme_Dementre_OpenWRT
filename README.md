@@ -6,16 +6,16 @@
 
 [Главная](https://github.com/DementreX/Theme_Dementre_OpenWRT/tree/main) · [OpenWrt 24.10](https://github.com/DementreX/Theme_Dementre_OpenWRT/tree/openwrt-24) · **OpenWrt 25.12 (текущая ветка)**
 
-![OpenWrt](https://img.shields.io/badge/OpenWrt-25.12-2563eb?style=flat-square) ![Dementre](https://img.shields.io/badge/Dementre-0.8.0--r1-64748b?style=flat-square) ![Package](https://img.shields.io/badge/Package-APK-64748b?style=flat-square)
+![OpenWrt](https://img.shields.io/badge/OpenWrt-25.12-2563eb?style=flat-square) ![Dementre](https://img.shields.io/badge/Dementre-0.8.1--r1-64748b?style=flat-square) ![Package](https://img.shields.io/badge/Package-APK-64748b?style=flat-square)
 
-## Скачать Dementre 0.8.0-r1
+## Скачать Dementre 0.8.1-r1
 
-[![Скачать APK](https://img.shields.io/badge/OpenWrt_25.12-Скачать_APK-2563eb?style=for-the-badge)](https://raw.githubusercontent.com/DementreX/Theme_Dementre_OpenWRT/openwrt-25/packages/apk/luci-theme-dementre-0.8.0-r1.apk)
+[![Скачать APK](https://img.shields.io/badge/OpenWrt_25.12-Скачать_APK-2563eb?style=for-the-badge)](https://raw.githubusercontent.com/DementreX/Theme_Dementre_OpenWRT/openwrt-25/packages/apk/luci-theme-dementre-0.8.1-r1.apk)
 
 | Параметр | Значение |
 | --- | --- |
 | Версия прошивки | OpenWrt 25.12.x |
-| Версия темы | 0.8.0-r1 |
+| Версия темы | 0.8.1-r1 |
 | Менеджер пакетов | `apk` |
 | Формат пакета | `.apk` |
 | Архитектура | `noarch` |
@@ -36,7 +36,7 @@
 
 Команда запускает [установщик](install.sh) после завершения загрузки. Выполняйте её только при доверии к репозиторию. Роутеру нужен доступ к `raw.githubusercontent.com` по HTTPS, рабочий DNS и верное системное время.
 
-Установщик проверяет прошивку, скачивает APK версии 0.8.0-r1, сверяет SHA-256 и при необходимости устанавливает недостающие зависимости из настроенных репозиториев OpenWrt. Временные файлы удаляются автоматически. Повторный запуск пропускает установленную версию и блокирует понижение версии.
+Установщик проверяет прошивку, скачивает APK версии 0.8.1-r1, сверяет SHA-256 и при необходимости устанавливает недостающие зависимости из настроенных репозиториев OpenWrt. Временные файлы удаляются автоматически. Повторный запуск пропускает установленную версию и блокирует понижение версии.
 
 APK проекта не подписан ключом OpenWrt. Разрешение `--allow-untrusted` применяется только к проверенному локальному файлу с отключёнными сетью и репозиториями.
 
@@ -91,7 +91,7 @@ APK проекта не подписан ключом OpenWrt. Разрешен�
 apk update && apk add luci-base luci-theme-bootstrap luci-mod-status ca-bundle uclient-fetch jsonfilter
 ```
 
-Далее выполните этот блок в SSH от имени root. Роутер скачает файл в отдельный временный каталог, сверит контрольную сумму версии 0.8.0-r1, установит тему и удалит скачанный файл при выходе из блока.
+Далее выполните этот блок в SSH от имени root. Роутер скачает файл в отдельный временный каталог, сверит контрольную сумму версии 0.8.1-r1, установит тему и удалит скачанный файл при выходе из блока.
 
 ```sh
 (
@@ -99,10 +99,10 @@ apk update && apk add luci-base luci-theme-bootstrap luci-mod-status ca-bundle u
     dir=$(mktemp -d /tmp/dementre-install.XXXXXX)
     trap 'rm -rf "$dir"' EXIT
     cd "$dir"
-    file=luci-theme-dementre-0.8.0-r1.apk
+    file=luci-theme-dementre-0.8.1-r1.apk
     base=https://raw.githubusercontent.com/DementreX/Theme_Dementre_OpenWRT/openwrt-25/packages/apk
     uclient-fetch -O "$file" "$base/$file"
-    echo "ca5fc18261b3a2edacbb3f01513092b97cad9a66030c0e6b39c94b956a0d5dbb  $file" | sha256sum -c -
+    echo "58719ec886cdb40b605915fa90cc8cc024dc250cf72a852504f48bbe9f0c9d64  $file" | sha256sum -c -
     apk add --no-network --repositories-file /dev/null --allow-untrusted "./$file"
 )
 ```
@@ -148,6 +148,15 @@ uci set luci.main.mediaurlbase='/luci-static/dementre' && uci commit luci
 - **Значки подменю** отображаются у страниц всех разделов, включая Zapret Manager.
 - **Индикаторы Zapret Manager** показывают состояние компонентов. При отключении тема перестаёт запрашивать их состояние.
 - **Панель мониторинга** добавляет графики на страницу «Статус → Обзор». Если отключить её, останутся стандартные данные LuCI.
+
+Два зимних эффекта по умолчанию выключены. Их можно включить вместе или по отдельности.
+
+- **Снегопад** добавляет падающие снежинки на фон страниц LuCI.
+- **Сугробы** постепенно растут у нижнего края окна. Проведите мышью по снегу без нажатия кнопки или смахните его пальцем. Через некоторое время снег снова накопится.
+
+Эффекты работают в браузере и приостанавливаются в скрытой вкладке. Если оба выключены, модуль анимации не загружается.
+
+![Снегопад и сугробы в настройках Dementre](docs/snow.png)
 
 Нажмите «Сохранить и применить». Настройки хранятся на роутере в `/etc/config/dementre` и действуют для всех устройств. Обновите уже открытые страницы, чтобы увидеть изменения. Доступом к этим параметрам управляет группа `luci-theme-dementre-settings`. Права на установку обновлений выдаются отдельно.
 
@@ -216,11 +225,13 @@ node tools/check-menu.js
 
 Проверка `tools/check-package.py` сверяет опубликованный APK с исходниками, правами доступа и установочными сценариями. Автотесты обновления проверяют загрузку, защиту от подмены, повторный запуск и очистку временных файлов. Для Zapret Manager используется локальная имитация установщика.
 
-Команда `python3 tools/check-devices.py ПУТЬ_К_ВЫПУСКУ packages/apk/luci-theme-dementre-0.8.0-r1.apk --csv docs/openwrt-25.12.6.csv` сверяет зависимости с локальной копией метаданных OpenWrt 25.12.6. В корне выпуска нужен файл `.overview.json`. В соответствующих каталогах `targets/<платформа>/<подцель>/` нужны `profiles.json` и `openwrt-25.12.6-<платформа>-<подцель>.manifest`.
+Команда `python3 tools/check-devices.py ПУТЬ_К_ВЫПУСКУ packages/apk/luci-theme-dementre-0.8.1-r1.apk --csv docs/openwrt-25.12.6.csv` сверяет зависимости с локальной копией метаданных OpenWrt 25.12.6. В корне выпуска нужен файл `.overview.json`. В соответствующих каталогах `targets/<платформа>/<подцель>/` нужны `profiles.json` и `openwrt-25.12.6-<платформа>-<подцель>.manifest`.
+
+Команда `python3 tools/check-snow.py` проверяет в Chromium все сочетания зимних эффектов, рост сугробов, их расчистку, повторное накопление снега и изменение ширины окна. Нужны Playwright и Chromium.
 
 Команда `python3 tools/check-layout.py /путь/к/www` проверяет границы элементов в Chromium на 13 ширинах от 320 до 1366 пикселей. Требуются Python с Playwright, Chromium и каталог `www` из OpenWrt с темой Bootstrap. Параметр `--screenshots /путь/к/снимкам` сохраняет результат при ширине 390 пикселей.
 
-Версия 0.8.0-r1 проверена в распакованных файловых системах OpenWrt 25.12.0 и 25.12.6 для x86-64 с apk-tools 3.0.2 и 3.0.5. Установка и удаление выполнялись с отключёнными сценариями apk. Регистрация, обновление и возврат к Bootstrap проверены отдельно с UCI и имитацией перезагрузки rpcd. Для проверки интерфейса использовались Chromium, ucode, штатные скрипты LuCI 25.12.6 и тестовые ответы. Проверки на физическом роутере не проводились.
+Версия 0.8.1-r1 проверена в распакованной файловой системе OpenWrt 25.12.6 для x86-64 с apk-tools 3.0.5. Установка и обновление выполнялись с отключёнными сценариями apk. Регистрация, обновление и возврат к Bootstrap проверены отдельно с UCI и имитацией перезагрузки rpcd. Для проверки интерфейса использовались Chromium, ucode, штатные скрипты LuCI 25.12.6 и тестовые ответы. Проверки на физическом роутере не проводились.
 
 
 ## Обратная связь
