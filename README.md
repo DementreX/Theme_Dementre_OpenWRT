@@ -1,22 +1,66 @@
-# Dementre для LuCI на OpenWrt 25.12 и новее
+# Dementre для LuCI — OpenWrt 25.12
+
+**Тёмная адаптивная тема для управления роутером, мониторинга системы и работы с Zapret Manager.**
 
 ### Навигация по веткам
 
 [Главная](https://github.com/DementreX/Theme_Dementre_OpenWRT/tree/main) · [OpenWrt 24.10](https://github.com/DementreX/Theme_Dementre_OpenWRT/tree/openwrt-24) · **OpenWrt 25.12 (текущая ветка)**
 
-## Выберите версию OpenWrt
+![OpenWrt](https://img.shields.io/badge/OpenWrt-25.12-2563eb?style=flat-square) ![Dementre](https://img.shields.io/badge/Dementre-0.8.0--r1-64748b?style=flat-square) ![Package](https://img.shields.io/badge/Package-APK-64748b?style=flat-square)
 
-| Прошивка | Пакет | Ветка и инструкция | Скачать |
-| --- | --- | --- | --- |
-| OpenWrt 24.10.x | IPK · opkg · 0.7.2-1 | [openwrt-24](https://github.com/DementreX/Theme_Dementre_OpenWRT/tree/openwrt-24) | [![Скачать IPK](https://img.shields.io/badge/OpenWrt_24-Скачать_IPK-238636?style=for-the-badge)](https://raw.githubusercontent.com/DementreX/Theme_Dementre_OpenWRT/v0.7.2/packages/v0.7.2/luci-theme-dementre_0.7.2-1_all.ipk) |
-| OpenWrt 25.12.x | APK · apk · 0.8.0-r1 | [openwrt-25](https://github.com/DementreX/Theme_Dementre_OpenWRT/tree/openwrt-25) | [![Скачать APK](https://img.shields.io/badge/OpenWrt_25-Скачать_APK-2563eb?style=for-the-badge)](https://raw.githubusercontent.com/DementreX/Theme_Dementre_OpenWRT/openwrt-25/packages/apk/luci-theme-dementre-0.8.0-r1.apk) |
+## Скачать Dementre 0.8.0-r1
+
+[![Скачать APK](https://img.shields.io/badge/OpenWrt_25.12-Скачать_APK-2563eb?style=for-the-badge)](https://raw.githubusercontent.com/DementreX/Theme_Dementre_OpenWRT/openwrt-25/packages/apk/luci-theme-dementre-0.8.0-r1.apk)
+
+| Параметр | Значение |
+| --- | --- |
+| Версия прошивки | OpenWrt 25.12.x |
+| Версия темы | 0.8.0-r1 |
+| Менеджер пакетов | `apk` |
+| Формат пакета | `.apk` |
+| Архитектура | `noarch` |
+| Источник обновлений | Манифест SHA256SUMS в ветке openwrt-25 |
+
+[Контрольная сумма SHA-256](packages/apk/SHA256SUMS)
 
 > [!IMPORTANT]
-> Проверьте версию прошивки командой `cat /etc/openwrt_release`. IPK и APK не взаимозаменяемы. Совместимость с более новыми выпусками проверяйте отдельно.
+> Проверьте прошивку командой `cat /etc/openwrt_release`. Этот пакет предназначен для apk. Для OpenWrt 24.10 используйте [другую ветку](https://github.com/DementreX/Theme_Dementre_OpenWRT/tree/openwrt-24). На более новых прошивках требуется отдельно проверить совместимость LuCI, ucode и apk-tools 3.
 
-Ветка `openwrt-25` содержит версию **0.8.0-r1** для менеджера пакетов `apk`. В ней сохранены тёмное оформление, панель мониторинга, настройки, боковое меню Zapret Manager и обновление с роутера. Для OpenWrt 24.10 с `opkg` используйте [ветку openwrt-24](https://github.com/DementreX/Theme_Dementre_OpenWRT/tree/openwrt-24).
+## Скриншоты
 
-[Скачать APK](https://raw.githubusercontent.com/DementreX/Theme_Dementre_OpenWRT/openwrt-25/packages/apk/luci-theme-dementre-0.8.0-r1.apk) · [SHA-256 текущей версии](packages/apk/SHA256SUMS) · [Вид на телефоне](docs/mobile.png)
+### Компьютер
+
+![Панель мониторинга Dementre](docs/desktop.png)
+
+### Смартфон
+
+<p align="center">
+  <img src="docs/mobile.png" alt="Мобильный интерфейс Dementre" width="360">
+</p>
+
+На скриншотах показаны тестовые данные.
+
+## Функционал
+
+- **Интерфейс:** тёмное оформление LuCI, боковое меню, иконки разделов и подсветка активной страницы.
+- **Мониторинг:** сведения о роутере, нагрузка, память, хранилище, время работы и сетевые интерфейсы.
+- **Сетевой трафик:** графики приёма и передачи, выбор интерфейса автоматически или вручную, приостановка опроса.
+- **Мобильная версия:** адаптивные карточки, таблицы и прокручиваемые вкладки.
+- **Zapret Manager:** встроенное меню, индикаторы состояния и установка с подтверждением администратора.
+- **Настройки темы:** независимое включение и отключение иконок, индикаторов и панели мониторинга.
+- **Обновление:** проверка версии, скачивание, проверка SHA-256, установка через apk и очистка временного пакета после подтверждения установки.
+- **Права доступа:** отдельные разрешения LuCI на настройки, скачивание и установку.
+
+## Содержание
+
+- [Установка](#установка-по-ssh)
+- [Обновление темы](#обновление-с-роутера)
+- [Совместимость с оборудованием](#совместимость-с-оборудованием)
+- [Настройки Dementre](#настройки-dementre)
+- [Zapret Manager](#zapret-manager)
+- [Возврат к Bootstrap](#возврат-к-bootstrap)
+- [Показатели мониторинга](#показатели)
+- [Сборка и тестирование](#сборка-и-тестирование)
 
 ## Установка по SSH
 
@@ -71,10 +115,6 @@ uci set luci.main.mediaurlbase='/luci-static/dementre' && uci commit luci
 Пакет `noarch` содержит скрипты, шаблоны LuCI и ресурсы браузера без машинного кода. Зависимости сверены с [каталогом 25.12.6](https://downloads.openwrt.org/releases/25.12.6/.overview.json) и манифестами 90 сочетаний платформы и подцели. Каталог включает 1 941 профиль, 33 архитектуры пакетов и 2 153 записи с названиями. Это проверка метаданных. На собственной сборке проверьте наличие зависимостей и свободного места.
 
 [Netis NX31](https://firmware-selector.openwrt.org/?version=25.12.6&target=mediatek%2Ffilogic&id=netis_nx31) входит в каталог под именем `netis_nx31`, платформа `mediatek/filogic`. На более новых выпусках необходимы совместимые LuCI, ucode и apk-tools 3 с поддержкой `query` и `adbdump`. Проверенные версии перечислены ниже.
-
-![Панель мониторинга Dementre на компьютере](docs/desktop.png)
-
-[Вид на телефоне](docs/mobile.png) · На снимках экрана показаны тестовые данные.
 
 На телефоне кнопка открытия меню занимает 48 × 48 пикселей. На экранах шириной до 700 пикселей шкалы памяти и хранилища располагаются под подписями. Данные сетевых интерфейсов, длинные команды и группы кнопок получают отдельные строки. Число карточек портов в ряду зависит от свободного места.
 
@@ -160,3 +200,8 @@ node tools/check-menu.js
 Команда `python3 tools/check-layout.py /путь/к/www` проверяет границы элементов в Chromium на 13 ширинах от 320 до 1366 пикселей. Требуются Python с Playwright, Chromium и каталог `www` из OpenWrt с темой Bootstrap. Параметр `--screenshots /путь/к/снимкам` сохраняет результат при ширине 390 пикселей.
 
 Версия 0.8.0-r1 проверена в распакованных файловых системах OpenWrt 25.12.0 и 25.12.6 для x86-64 с apk-tools 3.0.2 и 3.0.5. Установка и удаление выполнялись с отключёнными сценариями apk. Регистрация, обновление и возврат к Bootstrap проверены отдельно с UCI и имитацией перезагрузки rpcd. Для проверки интерфейса использовались Chromium, ucode, штатные скрипты LuCI 25.12.6 и тестовые ответы. Проверки на физическом роутере не проводились.
+
+
+## Обратная связь
+
+[Сообщить об ошибке или предложить улучшение](https://github.com/DementreX/Theme_Dementre_OpenWRT/issues). Укажите модель роутера, версию OpenWrt, версию Dementre и описание проблемы.
