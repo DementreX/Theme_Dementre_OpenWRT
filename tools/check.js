@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const src = fs.readFileSync(path.join(__dirname, '../htdocs/luci-static/resources/dementre.js'), 'utf8');
-const { rates, duration } = new Function('rpc', 'baseclass', src.replace('return baseclass.extend({ mount });', 'return { rates, duration };'))(
+const { rates, duration, preferredInterface, interfaceAddress, memoryUsage } = new Function('rpc', 'baseclass', src.replace('return baseclass.extend({ mount });', 'return { rates, duration, preferredInterface, interfaceAddress, memoryUsage };'))(
 	{ declare() {} }, { extend: () => ({}) }
 );
 const start = [100, 0, 0, 0, 0];
@@ -15,3 +15,33 @@ assert.deepEqual(rates([start, [110, 5, 0, 4, 0]]), []);
 assert.deepEqual(rates([]), []);
 assert.equal(duration(90062), '1 д 1 ч 1 мин');
 assert.equal(duration(undefined), '—');
+
+// Различаем сетевое устройство, логический интерфейс и маршрут по умолчанию.
+const wan = { interface: 'wan', device: 'eth0.2', up: true };
+const lan = { interface: 'lan', device: 'br-lan', up: true };
+const lte = { interface: 'modem', l3_device: 'wwan0', up: true,
+	route: [{ target: '0.0.0.0', mask: 0, metric: 50 }] };
+const ppp = { interface: 'internet', l3_device: 'pppoe-internet', up: true,
+	route: [{ target: '0.0.0.0', mask: 0, metric: 10 }] };
+const v6 = { interface: 'uplink6', l3_device: 'eth1', up: true,
+	route: [{ target: '::', mask: 0 }], 'ipv6-address': [{ address: '2001:db8::1' }] };
+assert.equal(preferredInterface([lan, wan, lte, ppp]), ppp);
+assert.equal(preferredInterface([lan, { ...ppp, up: false }, lte]), lte);
+assert.equal(preferredInterface([lan, wan, v6]), v6);
+assert.equal(preferredInterface([lan, wan]), wan);
+assert.equal(preferredInterface([lan, { ...wan, up: false }]), lan);
+assert.equal(preferredInterface([{ ...wan, device: null }, lan]), lan);
+assert.equal(preferredInterface([{ ...ppp, route: [{ target: '0.0.0.0', mask: 0, table: 99 }] }, lte]), lte);
+assert.equal(preferredInterface([]), undefined);
+assert.deepEqual(interfaceAddress(v6), ['IPv6', '2001:db8::1']);
+assert.deepEqual(interfaceAddress({ ...v6, 'ipv4-address': [{ address: '192.0.2.1' }] }), ['IPv4', '192.0.2.1']);
+assert.deepEqual(interfaceAddress({ 'ipv6-prefix-assignment': [
+	{ 'local-address': { address: '2001:db8:1::1' } }
+] }), ['IPv6', '2001:db8:1::1']);
+assert.deepEqual(interfaceAddress(lan), ['IP', null]);
+assert.equal(memoryUsage({ total: 128, available: 32, free: 8, buffered: 8 }), 75);
+assert.equal(memoryUsage({ total: 128, free: 16, buffered: 16 }), 75);
+assert.equal(memoryUsage({ total: 128, available: 0 }), 100);
+assert.equal(memoryUsage({ total: 0 }), null);
+assert.equal(memoryUsage({ total: 128 }), null);
+console.log('Проверки панели мониторинга и выбора интерфейса пройдены');

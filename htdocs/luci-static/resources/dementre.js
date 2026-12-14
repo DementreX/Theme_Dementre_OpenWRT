@@ -35,6 +35,40 @@ function number(value) {
 	return value == null ? '—' : value.toLocaleString('ru-RU', { maximumFractionDigits: value < 0.1 ? 3 : 2, minimumFractionDigits: 1 });
 }
 
+// В конфигурациях с LTE, PPPoE, мостом или несколькими провайдерами
+// имя wan само по себе не определяет основной интерфейс.
+function preferredInterface(devices) {
+	const active = devices.filter(d => d.up && (d.l3_device || d.device));
+	let best, metric = Infinity;
+	for (const dev of active) {
+		for (const route of dev.route || []) {
+			if (route.mask !== 0 || !['0.0.0.0', '::'].includes(route.target)) continue;
+			if (route.table != null && ![254, '254', 'main'].includes(route.table)) continue;
+			const cost = Number(route.metric ?? dev.metric ?? 0);
+			if (cost < metric || (cost === metric && dev.interface === 'wan')) {
+				best = dev;
+				metric = cost;
+			}
+		}
+	}
+	return best || active.find(d => d.interface === 'wan') || active[0] ||
+		devices.find(d => d.up) || devices[0];
+}
+
+function interfaceAddress(item) {
+	const v4 = item?.['ipv4-address']?.[0]?.address;
+	const v6 = item?.['ipv6-address']?.[0]?.address ||
+		item?.['ipv6-prefix-assignment']?.find(p => p['local-address']?.address)?.['local-address'].address;
+	return v4 ? ['IPv4', v4] : v6 ? ['IPv6', v6] : ['IP', null];
+}
+
+function memoryUsage(mem) {
+	// Если ядро не сообщает MemAvailable, используем оценку штатной страницы LuCI.
+	const available = mem.available ?? (mem.free + mem.buffered);
+	if (!(mem.total > 0) || !Number.isFinite(available)) return null;
+	return Math.min(100, Math.max(0, Math.round(100 * (1 - available / mem.total))));
+}
+
 function draw(canvas, data, series, grid) {
 	const width = canvas.clientWidth, height = canvas.clientHeight;
 	const ratio = window.devicePixelRatio || 1;
@@ -110,7 +144,7 @@ function mount() {
 			<article><h2 id="dm-model">Устройство</h2><div class="dm-router"></div>
 				<dl><dt>Прошивка</dt><dd id="dm-release"></dd>
 				<dt>Время работы</dt><dd id="dm-uptime"></dd>
-				<dt>IPv4</dt><dd id="dm-ip"></dd></dl>
+				<dt id="dm-family">IP</dt><dd id="dm-ip"></dd></dl>
 			</article>
 		</div>`;
 	const title = document.querySelector('#maincontent > h2[name="content"]');
@@ -120,7 +154,7 @@ function mount() {
 	const find = name => panel.querySelector('#dm-' + name);
 	const set = (key, value) => { find(key).textContent = value || '—'; };
 	const picker = panel.querySelector('select');
-	let traffic = [], loads = [], devices = [], epoch = 0;
+	let traffic = [], loads = [], devices = [], epoch = 0, selected = null;
 	const down = [1, '#40e3bb'], up = [2, '#998aff'];
 	function paint() {
 		draw(find('traffic'), traffic, [down, up], true);
@@ -133,7 +167,9 @@ function mount() {
 	async function refreshTraffic() {
 		const ticket = ++epoch;
 		const item = devices.find(d => d.interface === picker.value);
-		set('ip', item?.['ipv4-address']?.[0]?.address);
+		const [family, address] = interfaceAddress(item);
+		set('family', family);
+		set('ip', address);
 		const dev = item?.l3_device || item?.device;
 		const rows = dev && item.up ? await L.resolveDefault(stats('interface', dev), []) : [];
 		if (ticket !== epoch) return;
@@ -155,27 +191,27 @@ function mount() {
 		set('load', number(info.load?.[0] == null ? null : info.load[0] / 65536));
 		set('uptime', duration(info.uptime));
 		const mem = info.memory || {};
-		const used = mem.total && mem.available != null
-			? Math.min(100, Math.max(0, Math.round(100 * (1 - mem.available / mem.total)))) : null;
-		set('ram', used == null ? null : used + ' %');
+		const used = memoryUsage(mem);
+		set('ram', used == null ? null : (mem.available == null ? '≈ ' : '') + used + ' %');
 		panel.querySelector('.dm-track div').style.width = (used || 0) + '%';
 		devices = dump.filter(d => d.interface && d.interface !== 'loopback');
 		const names = devices.map(d => d.interface);
-		if (JSON.stringify(names) !== JSON.stringify(Array.from(picker.options, o => o.value))) {
-			const previous = picker.value;
+		if (JSON.stringify(names) !== JSON.stringify(Array.from(picker.options, o => o.value)))
 			picker.replaceChildren(...names.map(name => new Option(name, name)));
-			const preferred = devices.find(d => d.up && d.interface === 'wan') ||
-				devices.find(d => d.up && d.route?.some(r => r.mask === 0)) ||
-				devices.find(d => d.up) || devices[0];
-			picker.value = names.includes(previous) ? previous : preferred?.interface || '';
-		}
+		// Переоцениваем маршрут при смене состояния без изменения списка имён.
+		// Ручной выбор остаётся в силе даже при временной остановке интерфейса.
+		const current = devices.find(d => d.interface === selected) || preferredInterface(devices);
+		picker.value = current?.interface || '';
 		picker.disabled = !names.length;
 		return refreshTraffic();
 	}
 
-	picker.addEventListener('change', refreshTraffic);
+	picker.addEventListener('change', () => {
+		selected = picker.value;
+		refreshTraffic();
+	});
 	L.resolveDefault(boardInfo(), {}).then(board => {
-		set('model', board.model || board.hostname);
+		set('model', board.model || board.board_name || board.hostname || board.system);
 		set('release', [board.release?.distribution, board.release?.version].filter(Boolean).join(' '));
 	});
 	update().then(() => poll.add(update, 3));
