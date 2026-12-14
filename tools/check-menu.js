@@ -26,7 +26,7 @@ function render(route, options = {}) {
 	};
 	const services = {};
 	if (!options.absent) services['zapret-manager'] = manager;
-	if (!options.alone) services.dns = { title: 'DNS' };
+	if (!options.alone) services.dns = { title: 'DNS', children: { settings: { title: 'Настройки' } } };
 	const tree = { children: { admin: { title: 'Администрирование', children: {
 		services: { title: 'Службы', children: services }
 	} } } };
@@ -44,19 +44,33 @@ function render(route, options = {}) {
 	const renderMenu = new Function('ui', 'document', 'L', 'E', '_',
 		src.slice(0, src.indexOf('return baseclass.extend')) + 'return render;');
 	renderMenu(ui, document, L, element, title => title)(tree);
-	return { nav: elements.topmenu.children, tabs: elements.tabmenu.children[0]?.children.map(li => li.children[0]) || [] };
+	return { heading: elements['dm-path'].textContent, nav: elements.topmenu.children, tabs: elements.tabmenu.children[0]?.children.map(li => li.children[0]) || [] };
 }
 
 const main = render(managerPath);
-assert.equal(main.nav[0].href, managerPath);
-assert.equal(main.nav[0]['aria-current'], 'page');
-assert.deepEqual(main.nav[1].children.map(n => n.textContent), ['Службы', 'DNS']);
-assert.deepEqual(main.tabs.map(a => a.href), [managerPath + '/dashboard', managerPath + '/system']);
-assert.equal(main.tabs[0]['aria-current'], 'page');
+const [manager, services] = main.nav;
+assert.equal(manager.tag, 'details');
+assert.equal(manager.open, true);
+assert.equal(manager.children[0].tag, 'summary');
+assert.deepEqual(manager.children.map(n => n.textContent), ['Zapret Manager', 'Дашборд', 'Система']);
+assert.deepEqual(manager.children.slice(1).map(a => a.href), [managerPath + '/dashboard', managerPath + '/system']);
+assert.equal(manager.children[1]['aria-current'], 'page');
+assert.equal(main.heading, 'Zapret Manager   /   Дашборд');
+assert.equal(main.tabs.length, 0);
+assert.equal(services.open, false);
+assert.deepEqual(services.children.map(n => n.textContent), ['Службы', 'DNS']);
+
 const direct = render(managerPath + '/system', { alone: true });
 assert.equal(direct.nav.length, 1);
-assert.equal(direct.tabs[1]['aria-current'], 'page');
-assert.equal(render('admin/services/dns').tabs.length, 0);
+assert.equal(direct.nav[0].children[2]['aria-current'], 'page');
+assert.equal(direct.nav[0].children[1]['aria-current'], undefined);
+assert.equal(direct.tabs.length, 0);
+
+const dns = render('admin/services/dns/settings');
+assert.equal(dns.nav[0].open, false);
+assert.equal(dns.nav[1].open, true);
+assert.equal(dns.tabs[0].href, 'admin/services/dns/settings');
+assert.equal(dns.tabs[0]['aria-current'], 'page');
 for (const options of [{ hidden: true }, { absent: true }]) {
 	const { nav } = render('admin/services/dns', options);
 	assert.deepEqual(nav.map(n => n.tag), ['details']);

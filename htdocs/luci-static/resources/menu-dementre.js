@@ -49,23 +49,30 @@ function tabs(parent, path, activePath = L.env.dispatchpath) {
 	}
 }
 
-function addManager(nav, group, manager, url) {
-	const route = url.concat(manager.name);
-	const row = menuRow('a', manager, route);
-	nav.append(row);
-	const path = L.env.dispatchpath;
-	if (!route.every((part, i) => path[i] === part)) return;
+// Для всех разделов используем одно и то же раскрывающееся меню.
+// Путь Zapret Manager на один уровень глубже обычных разделов LuCI.
+function addSection(nav, group, url, children, activePath) {
+	if (!children.length) {
+		const row = menuRow('a', group, url);
+		if (activePath) row.setAttribute('aria-current', 'page');
+		nav.append(row);
+		return;
+	}
 
-	// В LuCI 24.10 getChildren подставляет на место псевдонима узел
-	// дашборда. Вкладки принадлежат исходному разделу Zapret Manager.
-	const original = group.children[manager.name];
-	const target = original.action?.type === 'alias' ? original.action.path.split('/') : [];
-	const active = path.length > route.length ? path : target;
-	row.setAttribute('aria-current', 'page');
-	const title = ui.menu.getChildren(original).find(page => page.name === active[route.length])?.title;
-	document.getElementById('dm-path').textContent = _(manager.title) + (title ? '   /   ' + _(title) : '');
-	document.getElementById('tabmenu').classList.add('dm-manager-tabs');
-	tabs(original, route, active);
+	const section = document.createElement('details');
+	section.open = !!activePath;
+	section.append(menuRow('summary', group, url));
+	for (const child of children) {
+		const next = url.concat(child.name);
+		const item = link('a', child, next);
+		if (activePath?.[url.length] === child.name) {
+			item.setAttribute('aria-current', 'page');
+			document.getElementById('dm-path').textContent = _(group.title) + '   /   ' + _(child.title);
+			tabs(child, next, activePath);
+		}
+		section.append(item);
+	}
+	nav.append(section);
 }
 
 function render(tree) {
@@ -82,32 +89,25 @@ function render(tree) {
 	const nav = document.getElementById('topmenu');
 	for (const group of ui.menu.getChildren(mode)) {
 		const url = [mode.name, group.name];
-		const visible = ui.menu.getChildren(group);
-		const manager = group.name === 'services' && visible.find(child => child.name === 'zapret-manager');
-		const children = manager ? visible.filter(child => child !== manager) : visible;
-		const current = path[1] === group.name && (!manager || path[2] !== manager.name);
-		if (manager) addManager(nav, group, manager, url);
-		if (manager && !children.length) continue;
-
-		const row = menuRow(children.length ? 'summary' : 'a', group, url);
-		if (!children.length) {
-			nav.append(row);
+		const children = ui.menu.getChildren(group);
+		const current = path[1] === group.name;
+		const manager = group.name === 'services' && children.find(child => child.name === 'zapret-manager');
+		if (!manager) {
+			addSection(nav, group, url, children, current ? path : null);
 			continue;
 		}
-		const section = document.createElement('details');
-		section.open = current;
-		section.append(row);
-		for (const child of children) {
-			const next = url.concat(child.name);
-			const item = link('a', child, next);
-			if (current && path[2] === child.name) {
-				item.setAttribute('aria-current', 'page');
-				document.getElementById('dm-path').textContent = _(group.title) + '   /   ' + _(child.title);
-				tabs(child, next);
-			}
-			section.append(item);
-		}
-		nav.append(section);
+
+		// В LuCI 24.10 getChildren заменяет псевдоним узлом дашборда.
+		// Список доступных страниц читаем из исходного раздела приложения.
+		const original = group.children[manager.name];
+		const route = url.concat(manager.name);
+		const inManager = current && path[2] === manager.name;
+		const active = path.length === route.length && original.action?.type === 'alias'
+			? original.action.path.split('/') : path;
+		addSection(nav, manager, route, ui.menu.getChildren(original), inManager ? active : null);
+
+		const others = children.filter(child => child !== manager);
+		if (others.length) addSection(nav, group, url, others, current && !inManager ? path : null);
 	}
 }
 
@@ -115,9 +115,15 @@ return baseclass.extend({
 	__init__() {
 		const toggle = document.getElementById('dm-toggle');
 		const side = document.getElementById('dm-side');
+		function revealCurrent() {
+			const current = side.querySelector('details[open] a[aria-current]');
+			if (current && side.clientHeight)
+				current.scrollIntoView({ block: 'nearest' });
+		}
 		function show(open) {
 			document.body.classList.toggle('dm-open', open);
 			toggle.setAttribute('aria-expanded', String(open));
+			if (open) revealCurrent();
 		}
 		toggle.addEventListener('click', () => show(!document.body.classList.contains('dm-open')));
 		document.addEventListener('click', e => {
@@ -126,7 +132,7 @@ return baseclass.extend({
 		document.addEventListener('keydown', e => {
 			if (e.key === 'Escape') show(false);
 		});
-		ui.menu.load().then(render);
+		ui.menu.load().then(render).then(revealCurrent);
 		if (L.env.dispatchpath.join('/') === 'admin/status/overview')
 			L.require('dementre').then(dashboard => dashboard.mount());
 	}

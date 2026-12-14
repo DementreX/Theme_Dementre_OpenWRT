@@ -30,6 +30,7 @@ body.dm-admin:not(.dm-blank) { padding-left: var(--rail); }
 	inset: 0 auto 0 0;
 	width: var(--rail);
 	overflow: auto;
+	overscroll-behavior: contain;
 	z-index: 810;
 	background: #101927;
 	border-right: 1px solid var(--line);
@@ -72,7 +73,7 @@ body.dm-admin:not(.dm-blank) { padding-left: var(--rail); }
 }
 #topmenu details[open] summary::after { transform: rotate(45deg); }
 #topmenu svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
-#topmenu details a { padding: 8px 8px 8px 47px; font-size: 13px; font-weight: 430; color: var(--muted); }
+#topmenu details a { overflow-wrap: anywhere; padding: 8px 8px 8px 47px; font-size: 13px; font-weight: 430; color: var(--muted); }
 #topmenu a:hover, #topmenu summary:hover { background: #19263a; color: white; }
 #topmenu details[open] summary { color: var(--ink); }
 #topmenu details[open] svg { color: var(--accent); }
@@ -201,34 +202,3 @@ input, select, textarea, .cbi-dropdown, .btn, .cbi-button { border-radius: 7px; 
 .dm-update .dm-feedback[data-state="pending"] { color: var(--muted); }
 .dm-update .dm-feedback:is([data-state="updated"],[data-state="downloaded"],[data-state="available"],[data-state="current"]) { color: var(--accent); }
 .dm-update .dm-feedback + div:not(:empty) { margin-top: 14px; }
-
-/* Вкладки Zapret Manager переносятся по ширине экрана без обрезки названий. */
-#tabmenu.dm-manager-tabs .tabs {
-	margin: 0 0 20px;
-	padding: 0;
-	gap: 6px;
-	background: none;
-}
-#tabmenu.dm-manager-tabs .tabs > li {
-	margin: 0;
-	max-width: 100%;
-	height: auto;
-	background: var(--panel);
-	border: 1px solid var(--line);
-	border-radius: 8px;
-	color: #c1cde0;
-}
-#tabmenu.dm-manager-tabs .tabs > li > a {
-	padding: 8px 12px;
-	line-height: 1.4;
-	font-size: 13px;
-	white-space: normal;
-	overflow-wrap: anywhere;
-}
-#tabmenu.dm-manager-tabs .tabs > li:hover { border-color: var(--accent); }
-#tabmenu.dm-manager-tabs .tabs > li.active {
-	background: #153334;
-	border-color: #277669;
-	color: var(--accent);
-	font-weight: 600;
-}
