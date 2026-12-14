@@ -105,6 +105,55 @@ measure = """() => {
 }"""
 
 
+def check_steer(page, styles, width):
+    # Steer 5.115 пересоздаёт группы после каждого переключения вкладки.
+    menu = (ROOT / "htdocs/luci-static/resources/menu-dementre.js").read_text()
+    page.set_content(f"""<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1">
+        <style>{styles}
+        .zm-wrap {{ display: flex; flex-direction: column; }}
+        .zm-tabsplit, .zm-actions {{ display: flex; flex-wrap: wrap; }}
+        .zm-tabs-one > .zm-tabgrp {{ width: 100%; max-width: 100%; flex: 1 1 100%; }}
+        .zm-tabs-one > .zm-tabgrp > .cbi-button {{ flex: 1 1 0; }}
+        </style><body class="dm-admin"><div class="container" id="maincontent">
+        <div id="view"><div class="zm-wrap"><div class="zm-tabsplit"></div></div></div></div>""")
+    page.evaluate("() => {\n" + menu.split("return baseclass.extend")[0] + "\nwatchSteerTabs(); }")
+    page.evaluate("""() => {
+        const bar = document.querySelector('.zm-tabsplit');
+        const labels = ['Подключение', 'Сервисы', 'Устройства', 'Исключения', 'Настройки'];
+        window.renderTabs = (index, split) => {
+            bar.classList.toggle('zm-tabs-one', !split);
+            bar.replaceChildren();
+            for (const [i, label] of labels.entries()) {
+                if (!i || (split && i === 3)) {
+                    const group = document.createElement('div');
+                    group.className = 'zm-actions zmw-tabs zm-tabgrp';
+                    bar.append(group);
+                }
+                const button = document.createElement('button');
+                button.className = 'cbi-button' + (i === index ? ' cbi-button-positive' : '');
+                button.textContent = label;
+                bar.lastChild.append(button);
+            }
+        };
+        renderTabs(4, false);
+    }""")
+    bar = page.locator(".zm-tabsplit")
+    for split in (False, True):
+        for index in (4, 0, 2, 3):
+            page.evaluate("args => renderTabs(...args)", [index, split])
+            assert bar.evaluate("""bar => {
+                const row = bar.getBoundingClientRect();
+                const tab = bar.querySelector('.cbi-button-positive').getBoundingClientRect();
+                return document.documentElement.scrollWidth <= innerWidth + 1 &&
+                    tab.left >= row.left - 1 && tab.right <= row.right + 1 &&
+                    [...bar.querySelectorAll('button')].every(b =>
+                        b.getBoundingClientRect().top === tab.top && b.clientWidth >= b.scrollWidth - 1 &&
+                        getComputedStyle(b).whiteSpace === 'nowrap');
+            }"""), (width, split, index)
+        if width <= 430:
+            assert bar.evaluate("b => b.scrollWidth > b.clientWidth && getComputedStyle(b).overflowX === 'auto'")
+
+
 def run():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("www", type=Path, help="каталог www из файловой системы OpenWrt")
@@ -136,6 +185,7 @@ def run():
                     print(width, name, ", ".join(issues[:6]))
                 if args.screenshots and width == 390:
                     page.screenshot(path=args.screenshots / f"{name}.png", full_page=True)
+            check_steer(page, styles, width)
             page.close()
         browser.close()
     if failures:

@@ -262,6 +262,35 @@ function render(tree) {
 	}
 }
 
+// Steer сохраняет выбранную вкладку и заново создаёт кнопки при переключении.
+function watchSteerTabs() {
+	const view = document.getElementById('view');
+	if (!view) return;
+	const pending = new MutationObserver(attach);
+	pending.observe(view, { childList: true, subtree: true });
+	attach();
+
+	function attach() {
+		const bar = view.querySelector('.zm-tabsplit');
+		if (!bar) return;
+		pending.disconnect();
+		let selected;
+		function reveal(resized) {
+			const active = bar.querySelector('.zm-tabgrp > .cbi-button-positive');
+			if (!active || !bar.clientWidth) return;
+			// Фоновое обновление данных не должно отменять ручную прокрутку.
+			if (!resized && selected === active.textContent) return;
+			selected = active.textContent;
+			const row = bar.getBoundingClientRect();
+			const tab = active.getBoundingClientRect();
+			if (tab.left < row.left) bar.scrollLeft += tab.left - row.left - 8;
+			else if (tab.right > row.right) bar.scrollLeft += tab.right - row.right + 8;
+		}
+		new MutationObserver(() => reveal(false)).observe(bar, { childList: true });
+		new ResizeObserver(() => reveal(true)).observe(bar);
+	}
+}
+
 return baseclass.extend({
 	__init__() {
 		const toggle = document.getElementById('dm-toggle');
@@ -315,6 +344,8 @@ return baseclass.extend({
 			const manager = document.getElementById('dm-zapret-menu');
 			if (manager && options.indicators !== '0') watchManager(manager);
 		});
+		if (L.env.dispatchpath.join('/') === 'admin/services/zapret-manager/steer')
+			watchSteerTabs();
 		if (options.dashboard !== '0' && L.env.dispatchpath.join('/') === 'admin/status/overview')
 			L.require('dementre').then(dashboard => dashboard.mount());
 	}
