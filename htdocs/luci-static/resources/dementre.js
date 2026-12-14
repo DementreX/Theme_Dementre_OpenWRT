@@ -88,8 +88,9 @@ function draw(canvas, data, series, grid) {
 	const y = value => bottom - value / max * (bottom - top);
 	if (grid) {
 		c.font = '12px system-ui';
-		c.fillStyle = '#91a0b7';
-		c.strokeStyle = '#29364a';
+		const light = document.documentElement.dataset.darkmode === 'false';
+		c.fillStyle = light ? '#425673' : '#91a0b7';
+		c.strokeStyle = light ? '#90a5bb70' : '#29364a';
 		for (let i = 0; i <= 4; i++) {
 			const v = max * i / 4;
 			c.textAlign = 'right';
@@ -155,13 +156,15 @@ function mount() {
 	const set = (key, value) => { find(key).textContent = value || '—'; };
 	const picker = panel.querySelector('select');
 	let traffic = [], loads = [], devices = [], epoch = 0, selected = null;
-	const down = [1, '#40e3bb'], up = [2, '#998aff'];
 	function paint() {
+		const light = document.documentElement.dataset.darkmode === 'false';
+		const down = [1, light ? '#007561' : '#40e3bb'], up = [2, light ? '#6540ce' : '#998aff'];
 		draw(find('traffic'), traffic, [down, up], true);
 		draw(find('in'), traffic, [down]);
 		draw(find('out'), traffic, [up]);
-		draw(find('avg'), loads, [[1, '#75baff']]);
+		draw(find('avg'), loads, [[1, light ? '#1a629f' : '#75baff']]);
 	}
+	document.addEventListener('dm-palette', paint);
 	new ResizeObserver(paint).observe(panel.querySelector('.dm-chart'));
 
 	async function refreshTraffic() {

@@ -2,15 +2,40 @@
 'require view';
 'require form';
 
+const modes = { light: 'Светлая', dark: 'Тёмная', auto: 'Время суток' };
 const wallpapers = {
 	default: 'Стандартный', aurora: 'Северное сияние', peaks: 'Лунные горы',
 	eclipse: 'Затмение', forest: 'Тихий лес', waves: 'Волны'
 };
 
+function choices(section, tab, key, title, description, items, fallback) {
+	const field = section.taboption(tab, form.ListValue, key, title, description);
+	field.widget = 'radio';
+	field.orientation = 'vertical';
+	field.rmempty = false;
+	field.default = fallback;
+	for (const [id, label] of Object.entries(items)) field.value(id, label);
+	field.load = function(sectionId) {
+		const id = form.ListValue.prototype.load.call(this, sectionId);
+		return Object.prototype.hasOwnProperty.call(items, id) ? id : this.default;
+	};
+}
+
 // При сохранении и сбросе LuCI заново создаёт поля формы.
 const SettingsMap = form.Map.extend({
 	async renderContents() {
 		const element = await form.Map.prototype.renderContents.call(this);
+		for (const radio of element.querySelectorAll('[data-name="mode"] input[type="radio"]')) {
+			const tile = radio.closest('.cbi-radio');
+			tile.parentElement.classList.add('dm-modes');
+			tile.dataset.mode = radio.value;
+			radio.setAttribute('aria-label', modes[radio.value]);
+			const previewMode = () => {
+				if (radio.checked) document.dispatchEvent(new CustomEvent('dm-mode', { detail: radio.value }));
+			};
+			radio.addEventListener('change', previewMode);
+			previewMode();
+		}
 		const gallery = element.querySelector('div[data-tab="wallpaper"]');
 		for (const radio of gallery.querySelectorAll('input[type="radio"]')) {
 			const tile = radio.closest('.cbi-radio');
@@ -65,6 +90,9 @@ return view.extend({
 		section.tab('appearance', 'Оформление');
 		section.tab('glass', 'Жидкое стекло');
 		section.tab('wallpaper', 'Фоны');
+		choices(section, 'appearance', 'mode', 'Режим темы',
+			'В режиме «Время суток» тема светлеет с 06:00 до 09:00 и темнеет с 18:00 до 21:00 по времени этого устройства.',
+			modes, 'dark');
 		for (const [key, title, description, enabled = true] of [
 			['icons', 'Значки подменю', 'Показывать значки слева от названий страниц.'],
 			['indicators', 'Индикаторы Zapret Manager', 'Показывать состояние компонентов в боковом меню.'],
@@ -85,17 +113,9 @@ return view.extend({
 		amount.default = '55';
 		amount.datatype = 'range(0,85)';
 		amount.rmempty = false;
-		const wallpaper = section.taboption('wallpaper', form.ListValue, 'wallpaper', 'Фон интерфейса',
-			'Выберите фон для всех страниц LuCI, включая вход. Чтобы оставить его, нажмите «Сохранить и применить».');
-		wallpaper.widget = 'radio';
-		wallpaper.orientation = 'vertical';
-		wallpaper.rmempty = false;
-		wallpaper.default = 'default';
-		for (const [id, title] of Object.entries(wallpapers)) wallpaper.value(id, title);
-		wallpaper.load = function(sectionId) {
-			const id = form.ListValue.prototype.load.call(this, sectionId);
-			return Object.prototype.hasOwnProperty.call(wallpapers, id) ? id : this.default;
-		};
+		choices(section, 'wallpaper', 'wallpaper', 'Фон интерфейса',
+			'Выберите фон для всех страниц LuCI, включая вход. Чтобы оставить его, нажмите «Сохранить и применить».',
+			wallpapers, 'default');
 		return map.render();
 	}
 });

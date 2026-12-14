@@ -13,6 +13,7 @@
 	const signedIn = !!ctx.authsession;
 	// На странице входа используем только оформление из разрешённого набора.
 	const theme = cursor().get_all('dementre', 'main');
+	const mode = theme?.mode in ['light', 'auto'] ? theme.mode : 'dark';
 	const wallpaper = theme?.wallpaper in ['aurora', 'peaks', 'eclipse', 'forest', 'waves'] ? theme.wallpaper : 'default';
 	const glass = theme?.glass == '1';
 	const transparency = match(theme?.transparency ?? '', /^([0-9]|[1-7][0-9]|8[0-5])$/) ? int(theme.transparency) : 55;
@@ -24,11 +25,12 @@
 	http.prepare_content('text/html; charset=UTF-8');
 -%}
 <!DOCTYPE html>
-<html lang="{{ dispatcher.lang }}" data-darkmode="true">
+<html lang="{{ dispatcher.lang }}" data-darkmode="{{ mode == 'light' ? 'false' : 'true' }}" data-dm-mode="{{ mode }}">
 <head>
 	<meta charset="utf-8">
 	<title>{{ entityencode(boardinfo.hostname ?? '?', true) }} · Dementre LuCI</title>
 	<meta name="viewport" content="width=device-width, initial-scale=1">
+	<script src="{{ media }}/daylight.js?v={{ pkgs_update_time }}"></script>
 	<link rel="icon" href="{{ media }}/logo.svg">
 	<link rel="stylesheet" href="/luci-static/bootstrap/cascade.css">
 	<link rel="stylesheet" href="/luci-static/bootstrap/mobile.css" media="(max-width:854px)">
