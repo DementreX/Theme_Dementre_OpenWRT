@@ -12,6 +12,8 @@
 	const boardinfo = ubus.call('system', 'board');
 	const signedIn = !!ctx.authsession;
 	const theme = signedIn ? cursor().get_all('dementre', 'main') : null;
+	const glass = theme?.glass == '1';
+	const transparency = match(theme?.transparency ?? '', /^([0-9]|[1-7][0-9]|8[0-5])$/) ? int(theme.transparency) : 55;
 	// Скрытое правами меню само по себе не означает, что панель отсутствует.
 	const zmMenu = signedIn && access('/usr/share/luci/menu.d/luci-app-zapret-manager.json');
 	const mayInstall = signedIn && ('write' in (ctx.authacl?.['access-group']?.['luci-theme-dementre-zapret'] || []));
@@ -35,7 +37,7 @@
 	<script src="{{ dispatcher.build_url('admin/translations', dispatcher.lang) }}"></script>
 	<script src="{{ resource }}/cbi.js?v={{ pkgs_update_time }}"></script>
 </head>
-<body class="lang_{{ dispatcher.lang }} {{ signedIn ? 'dm-admin' : 'dm-auth' }} {{ blank_page ? 'dm-blank' : '' }}" data-page="{{ entityencode(join('-', ctx.request_path), true) }}">
+<body class="lang_{{ dispatcher.lang }} {{ signedIn ? 'dm-admin' : 'dm-auth' }} {{ blank_page ? 'dm-blank' : '' }}{{ glass ? ' dm-glass' : '' }}"{% if (glass): %} style="--dm-transparency: {{ transparency }}%"{% endif %} data-page="{{ entityencode(join('-', ctx.request_path), true) }}">
 	{% if (!blank_page): %}
 	<aside id="dm-side">
 		<a class="dm-brand" href="{{ dispatcher.build_url('admin') }}"><img src="{{ media }}/logo.svg" alt="">Dementre</a>
