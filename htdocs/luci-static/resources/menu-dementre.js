@@ -262,23 +262,32 @@ function render(tree) {
 	}
 }
 
-// Steer сохраняет выбранную вкладку и заново создаёт кнопки при переключении.
-function watchSteerTabs() {
-	const view = document.getElementById('view');
-	if (!view) return;
-	const pending = new MutationObserver(attach);
-	pending.observe(view, { childList: true, subtree: true });
-	attach();
+// В LuCI вкладки появляются и в уже открытых диалогах. Zapret Manager
+// при переключении может заменить как отдельные кнопки, так и всю панель.
+function watchTabs(path) {
+	const rows = ['ul.tabs', 'ul.cbi-tabmenu'];
+	if (path.slice(0, 3).join('/') === 'admin/services/zapret-manager') {
+		rows.push('.zm-tabsplit', '.zm-s2-nav', '.zm-tt-tabs > .zm-seg', '.zm-mp-tabs', '.zm-mon-tabs',
+			'.zm-seg-3', '.zm-tg-x-seg', '.zm-ow-grid3 .zm-seg',
+			':is(.zm-list-auto-row, .zm-tg-auto-row, .zm-rm-auto-row, .zm-ow-rbrow) > .zm-seg');
+		// В этих трёх разделах для вкладок и обычных действий используется общий класс.
+		if (path[3] === 'strategy') rows.push('.zm-wrap > div:not([class]) > .zm-actions');
+		if (path[3] === 'mixomo' || path[3] === 'bytetube') rows.push('.zm-wrap > .zm-actions:first-child');
+	}
+	const selector = rows.join(',');
+	const seen = new WeakSet();
 
-	function attach() {
-		const bar = view.querySelector('.zm-tabsplit');
-		if (!bar) return;
-		pending.disconnect();
+	function attach(bar) {
+		if (seen.has(bar) || bar.querySelector('.dropdown-menu, .menu-dropdown')) return;
+		if (bar.matches('.zm-actions') && (!bar.querySelector(':scope > .cbi-button-positive') ||
+			bar.querySelector(':scope > :not(button.cbi-button)'))) return;
+		seen.add(bar);
+		bar.dataset.dmTabs = '';
 		let selected;
 		function reveal(resized) {
-			const active = bar.querySelector('.zm-tabgrp > .cbi-button-positive');
+			const active = bar.querySelector(':scope > :is(.active, .cbi-tab, .zm-active, .cbi-button-positive), :scope > .zm-tabgrp > .cbi-button-positive');
 			if (!active || !bar.clientWidth) return;
-			// Фоновое обновление данных не должно отменять ручную прокрутку.
+			// Обновление данных не должно отменять ручную прокрутку.
 			if (!resized && selected === active.textContent) return;
 			selected = active.textContent;
 			const row = bar.getBoundingClientRect();
@@ -286,9 +295,23 @@ function watchSteerTabs() {
 			if (tab.left < row.left) bar.scrollLeft += tab.left - row.left - 8;
 			else if (tab.right > row.right) bar.scrollLeft += tab.right - row.right + 8;
 		}
-		new MutationObserver(() => reveal(false)).observe(bar, { childList: true });
+		new MutationObserver(() => reveal(false)).observe(bar, {
+			childList: true, subtree: true, attributes: true, attributeFilter: ['class']
+		});
 		new ResizeObserver(() => reveal(true)).observe(bar);
 	}
+
+	// Проверяем только добавленные элементы, без повторного обхода всей страницы.
+	new MutationObserver(changes => {
+		for (const change of changes) {
+			for (const node of change.addedNodes) {
+				if (node.nodeType !== 1 || !node.isConnected) continue;
+				if (node.matches(selector)) attach(node);
+				if (node.childElementCount) node.querySelectorAll(selector).forEach(attach);
+			}
+		}
+	}).observe(document.body, { childList: true, subtree: true });
+	document.querySelectorAll(selector).forEach(attach);
 }
 
 return baseclass.extend({
@@ -344,8 +367,7 @@ return baseclass.extend({
 			const manager = document.getElementById('dm-zapret-menu');
 			if (manager && options.indicators !== '0') watchManager(manager);
 		});
-		if (L.env.dispatchpath.join('/') === 'admin/services/zapret-manager/steer')
-			watchSteerTabs();
+		watchTabs(L.env.dispatchpath);
 		if (options.dashboard !== '0' && L.env.dispatchpath.join('/') === 'admin/status/overview')
 			L.require('dementre').then(dashboard => dashboard.mount());
 	}

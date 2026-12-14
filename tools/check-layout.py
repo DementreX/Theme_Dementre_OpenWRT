@@ -12,7 +12,7 @@ VALUE = "33.34 MiB / 234.63 MiB (14%)"
 
 
 def actions(*labels):
-    return '<td class="td cbi-section-table-cell nowrap cbi-section-actions"><div>' + " ".join(
+    return '<td class="td cbi-section-table-cell nowrap cbi-section-actions" style="min-width:326px;width:326px"><div>' + " ".join(
         f'<button class="btn cbi-button">{label}</button>' for label in labels
     ) + "</div></td>"
 
@@ -116,7 +116,7 @@ def check_steer(page, styles, width):
         .zm-tabs-one > .zm-tabgrp > .cbi-button {{ flex: 1 1 0; }}
         </style><body class="dm-admin"><div class="container" id="maincontent">
         <div id="view"><div class="zm-wrap"><div class="zm-tabsplit"></div></div></div></div>""")
-    page.evaluate("() => {\n" + menu.split("return baseclass.extend")[0] + "\nwatchSteerTabs(); }")
+    page.evaluate("() => {\n" + menu.split("return baseclass.extend")[0] + "\nwatchTabs('admin/services/zapret-manager/steer'.split('/')); }")
     page.evaluate("""() => {
         const bar = document.querySelector('.zm-tabsplit');
         const labels = ['Подключение', 'Сервисы', 'Устройства', 'Исключения', 'Настройки'];
@@ -154,6 +154,54 @@ def check_steer(page, styles, width):
             assert bar.evaluate("b => b.scrollWidth > b.clientWidth && getComputedStyle(b).overflowX === 'auto'")
 
 
+def check_tabs(page, styles, width):
+    menu = (ROOT / "htdocs/luci-static/resources/menu-dementre.js").read_text()
+    page.set_content(f"""<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1">
+        <style>{styles}
+        .zm-wrap {{ display: flex; flex-direction: column; }}
+        .zm-actions, .zm-seg {{ display: flex; flex-wrap: wrap; gap: 8px; }}
+        .zm-s2-nav {{ display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); }}
+        .zm-seg-item {{ overflow: hidden; text-overflow: ellipsis; }}
+        </style><body class="dm-admin"><div class="container" id="maincontent">
+        <div id="view"><div class="zm-wrap"><div></div></div></div></div>""")
+    page.evaluate("() => {\n" + menu.split("return baseclass.extend")[0] +
+                  "\nwatchTabs('admin/services/zapret-manager/strategy'.split('/')); }")
+    # Панели создаются после загрузки страницы. У обычных действий тот же класс zm-actions.
+    page.evaluate("""() => {
+        const labels = ['Стратегии', 'Тест стратегий', 'Редактор списков', 'Исключение устройств'];
+        const items = (tag, cls) => labels.map(t => '<' + tag + ' class="' + cls + '">' +
+            (tag === 'li' ? '<a href="#">' + t + '</a>' : t) + '</' + tag + '>').join('');
+        const buttons = items('button', 'cbi-button').replace('cbi-button', 'cbi-button cbi-button-positive');
+        document.querySelector('.zm-wrap > div').innerHTML =
+            '<div class="zm-actions">' + buttons + '</div>' +
+            '<div class="zm-card"><div class="zm-actions">' + buttons + '</div></div>' +
+            '<div class="zm-seg zm-s2-nav">' + items('div', 'zm-seg-item') + '</div>' +
+            '<ul class="tabs">' + items('li', '') + '</ul>';
+        document.body.insertAdjacentHTML('beforeend', '<div class="modal" style="display:block;width:90%">' +
+            '<ul class="cbi-tabmenu">' + items('li', 'cbi-tab-disabled') + '</ul></div>');
+    }""")
+    assert page.locator('[data-dm-tabs]').count() == 4
+    assert not page.locator('.zm-card [data-dm-tabs]').count()
+    for pos in (-1, 0):
+        page.evaluate("""pos => {
+            for (const bar of document.querySelectorAll('[data-dm-tabs]')) {
+                const cls = bar.matches('.tabs') ? 'active' : bar.matches('.cbi-tabmenu') ? 'cbi-tab' :
+                    bar.matches('.zm-actions') ? 'cbi-button-positive' : 'zm-active';
+                for (const el of bar.children) el.classList.remove(cls);
+                [...bar.children].at(pos).classList.add(cls);
+            }
+        }""", pos)
+        result = page.evaluate("""pos => [...document.querySelectorAll('[data-dm-tabs]')].map(bar => {
+            const row = bar.getBoundingClientRect();
+            const tab = [...bar.children].at(pos).getBoundingClientRect();
+            return row.width > 0 && tab.left >= row.left - 1 && tab.right <= row.right + 1 &&
+                [...bar.children].every(el => el.getBoundingClientRect().top === tab.top &&
+                    el.scrollWidth <= el.clientWidth + 1);
+        })""", pos)
+        assert all(result), (width, pos, result)
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth + 1 && scrollY === 0')
+
+
 def run():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("www", type=Path, help="каталог www из файловой системы OpenWrt")
@@ -186,6 +234,7 @@ def run():
                 if args.screenshots and width == 390:
                     page.screenshot(path=args.screenshots / f"{name}.png", full_page=True)
             check_steer(page, styles, width)
+            check_tabs(page, styles, width)
             page.close()
         browser.close()
     if failures:

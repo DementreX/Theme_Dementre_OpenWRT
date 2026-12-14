@@ -385,19 +385,33 @@ body > header, body > footer, .dm-legend { flex-wrap: wrap; }
 	overflow-wrap: anywhere;
 }
 
-/* В Steer одна или две группы вкладок. Прокручиваем весь ряд, сохраняя ширину подписей. */
-#view .zm-tabsplit {
+/* Область прокрутки ограничена рядом вкладок. Кнопки действий остаются на виду. */
+body [data-dm-tabs]:not([hidden]) {
 	display: flex;
 	flex-wrap: nowrap;
 	min-width: 0;
 	max-width: 100%;
+	box-sizing: border-box;
 	overflow-x: auto;
 	overscroll-behavior-x: contain;
 	scrollbar-width: thin;
 	scrollbar-color: var(--line) transparent;
-	padding-block: 4px;
-	column-gap: 22px;
 }
+ul[data-dm-tabs] > li {
+	flex: 0 0 auto;
+	max-width: none;
+}
+ul[data-dm-tabs] > li > a {
+	white-space: nowrap;
+	line-height: 1.4;
+	padding: 10px 12px;
+}
+#view [data-dm-tabs]:is(.zm-tabsplit, .zm-actions) {
+	padding-block: 4px;
+	gap: 8px;
+}
+/* Steer и Forkozz могут разделять кнопки на две группы внутри одного ряда. */
+#view .zm-tabsplit[data-dm-tabs] { column-gap: 22px; }
 #view .zm-tabsplit > .zm-tabgrp {
 	display: flex;
 	flex: 0 0 auto;
@@ -407,12 +421,21 @@ body > header, body > footer, .dm-legend { flex-wrap: wrap; }
 	gap: 8px;
 }
 #view .zm-tabsplit.zm-tabs-one > .zm-tabgrp { flex-grow: 1; }
+#view [data-dm-tabs] > .cbi-button,
 #view .zm-tabsplit > .zm-tabgrp > .cbi-button {
 	flex: 1 0 auto;
 	min-height: 42px;
 	padding-inline: 14px;
 	white-space: nowrap;
 	overflow-wrap: normal;
+}
+#view .zm-seg[data-dm-tabs]:not([hidden]) { display: flex; flex-wrap: nowrap; }
+#view .zm-seg[data-dm-tabs] > .zm-seg-item {
+	flex: 1 0 auto;
+	max-width: none;
+	white-space: nowrap;
+	overflow-wrap: normal;
+	text-align: center;
 }
 
 input, textarea, select, .control-group, .cbi-section-create, .cbi-dropdown { max-width: 100%; }
@@ -426,7 +449,11 @@ input, textarea, select, .control-group, .cbi-section-create, .cbi-dropdown { ma
 .cbi-dropdown[open] > ul.dropdown > li { white-space: normal; overflow-wrap: anywhere; }
 .cbi-dropdown[open] > ul.dropdown { max-width: calc(100vw - 32px); }
 .cbi-section-create > * { min-width: 0; max-width: calc(100% - 6px); }
-.td.cbi-section-actions { width: 23%; }
+/* LuCI записывает исходную ширину столбца в style до поворота экрана. */
+.td.cbi-section-actions {
+	min-width: 0 !important;
+	width: 23% !important;
+}
 .td.cbi-section-actions > div:not(.cbi-dropdown) { gap: 6px; }
 .td.cbi-section-actions > div:not(.cbi-dropdown) > * {
 	flex: 1 1 auto;
@@ -440,7 +467,7 @@ input, textarea, select, .control-group, .cbi-section-create, .cbi-dropdown { ma
 }
 @media (min-width: 701px) {
 	[data-page="admin-status-processes"] .table .th { overflow-wrap: normal; }
-	[data-page="admin-status-processes"] .td.cbi-section-actions { width: max(180px, 25%); }
+	[data-page="admin-status-processes"] .td.cbi-section-actions { width: max(180px, 25%) !important; }
 }
 @media (max-width: 700px) {
 	/* Раскладка зависит от ширины окна, в том числе в узком окне на компьютере. */
@@ -471,6 +498,7 @@ input, textarea, select, .control-group, .cbi-section-create, .cbi-dropdown { ma
 	.table .tr[data-title]::before { display: block; flex-basis: 100%; }
 	.table .tr.placeholder > .td { position: static; line-height: 1.5; text-align: center; }
 	.table .tr > .td.cbi-value-field:not([data-widget="CBI.DummyValue"]) { flex-basis: 100%; }
+	.table .tr > .td.cbi-section-actions { width: 100% !important; }
 	.table .tr > .td.cbi-section-actions,
 	[data-page="admin-status-processes"] .table .tr > .td:nth-child(3),
 	.table .tr > .td:is([data-name="_ifacebox"], [data-name="_ifacestat"]),
