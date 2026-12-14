@@ -1,6 +1,6 @@
 # Dementre — тема LuCI для OpenWrt
 
-**Современный тёмный интерфейс управления роутером с адаптивным дизайном, мониторингом системы и интеграцией Zapret Manager.**
+**Интерфейс управления роутером с адаптивным дизайном, мониторингом системы и интеграцией Zapret Manager.**
 
 **Главная (текущая ветка)** · [OpenWrt 24.10](https://github.com/DementreX/Theme_Dementre_OpenWRT/tree/openwrt-24) · [OpenWrt 25.12](https://github.com/DementreX/Theme_Dementre_OpenWRT/tree/openwrt-25)
 
@@ -10,8 +10,8 @@
 
 | Прошивка | Пакет | Ветка и инструкция | Скачать |
 | --- | --- | --- | --- |
-| OpenWrt 24.10.x | IPK · opkg · 0.7.5-1 | [openwrt-24](https://github.com/DementreX/Theme_Dementre_OpenWRT/tree/openwrt-24) | [![Скачать IPK](https://img.shields.io/badge/OpenWrt_24-Скачать_IPK-238636?style=for-the-badge)](https://raw.githubusercontent.com/DementreX/Theme_Dementre_OpenWRT/v0.7.5/packages/v0.7.5/luci-theme-dementre_0.7.5-1_all.ipk) |
-| OpenWrt 25.12.x | APK · apk · 0.8.3-r1 | [openwrt-25](https://github.com/DementreX/Theme_Dementre_OpenWRT/tree/openwrt-25) | [![Скачать APK](https://img.shields.io/badge/OpenWrt_25-Скачать_APK-2563eb?style=for-the-badge)](https://raw.githubusercontent.com/DementreX/Theme_Dementre_OpenWRT/openwrt-25/packages/apk/luci-theme-dementre-0.8.3-r1.apk) |
+| OpenWrt 24.10.x | IPK · opkg · 0.7.6-1 | [openwrt-24](https://github.com/DementreX/Theme_Dementre_OpenWRT/tree/openwrt-24) | [![Скачать IPK](https://img.shields.io/badge/OpenWrt_24-Скачать_IPK-238636?style=for-the-badge)](https://raw.githubusercontent.com/DementreX/Theme_Dementre_OpenWRT/v0.7.6/packages/v0.7.6/luci-theme-dementre_0.7.6-1_all.ipk) |
+| OpenWrt 25.12.x | APK · apk · 0.8.4-r1 | [openwrt-25](https://github.com/DementreX/Theme_Dementre_OpenWRT/tree/openwrt-25) | [![Скачать APK](https://img.shields.io/badge/OpenWrt_25-Скачать_APK-2563eb?style=for-the-badge)](https://raw.githubusercontent.com/DementreX/Theme_Dementre_OpenWRT/openwrt-25/packages/apk/luci-theme-dementre-0.8.4-r1.apk) |
 
 > [!IMPORTANT]
 > Проверьте версию прошивки командой `cat /etc/openwrt_release`. IPK и APK не взаимозаменяемы. Совместимость с более новыми выпусками проверяйте отдельно.
@@ -34,7 +34,7 @@
 
 | Функция | Описание |
 | --- | --- |
-| Тёмное оформление | Единый стиль интерфейса LuCI и боковое навигационное меню с иконками. |
+| Режим темы | [Светлая, тёмная или по времени суток](https://github.com/DementreX/Theme_Dementre_OpenWRT/blob/openwrt-25/docs/modes.png). Утром оформление светлеет, вечером темнеет по местному времени устройства. |
 | Панель мониторинга | Модель роутера, версия прошивки, время работы, нагрузка, память, хранилище и сетевые интерфейсы. |
 | Сетевые графики | Скорость приёма и передачи данных, автоматический и ручной выбор интерфейса, приостановка опроса. |
 | Адаптивный дизайн | Удобная навигация на компьютерах и смартфонах, горизонтальная прокрутка вкладок и адаптивные таблицы. |
