@@ -368,6 +368,8 @@ return baseclass.extend({
 			if (manager && options.indicators !== '0') watchManager(manager);
 		});
 		watchTabs(L.env.dispatchpath);
+		if (options.snow === '1' || options.snowdrifts === '1')
+			L.require('dementre-snow').then(winter => winter.mount(options.snow === '1', options.snowdrifts === '1'));
 		if (options.dashboard !== '0' && L.env.dispatchpath.join('/') === 'admin/status/overview')
 			L.require('dementre').then(dashboard => dashboard.mount());
 	}

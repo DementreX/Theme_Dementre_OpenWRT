@@ -25,6 +25,25 @@ body {
 	font: 14px/1.5 system-ui, sans-serif;
 }
 body.dm-admin:not(.dm-blank) { padding-left: var(--rail); }
+/* Снегопад остаётся за содержимым, оба слоя пропускают нажатия. */
+body.dm-winter { isolation: isolate; }
+#dm-snow, #dm-snowdrifts {
+	position: fixed;
+	bottom: 0;
+	right: 0;
+	width: calc(100% - var(--rail));
+	height: 100%;
+	pointer-events: none;
+	z-index: -1;
+}
+#dm-snowdrifts { height: min(7vh, 58px); }
+body.dm-drifts > footer { margin-bottom: min(7vh, 58px); }
+@media (max-width: 1020px) {
+	#dm-snow, #dm-snowdrifts { width: 100%; }
+}
+@media print {
+	#dm-snow, #dm-snowdrifts { display: none; }
+}
 #dm-side {
 	position: fixed;
 	inset: 0 auto 0 0;
