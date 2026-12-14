@@ -1,6 +1,8 @@
 'use strict';
 'require baseclass';
 'require ui';
+'require rpc';
+'require poll';
 
 // Меню Dementre основано на модуле menu-bootstrap.js из LuCI (Apache-2.0).
 const icons = {
@@ -12,6 +14,96 @@ const icons = {
 	logout: 'M10 4H4v16h6m-1-8h12l-5-5m5 5-5 5',
 	default: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z'
 };
+
+// Имена страниц LuCI и ключи общего ответа zapret-manager.health в версии 5.115.
+const components = new Map([
+	['strategy', 'zapret'], ['zapret2', 'zapret2'], ['steer', 'steer'],
+	['forkozz', 'forkop'], ['bytetube', 'bytetube'], ['tgproxy', 'tg'],
+	['mixomo', 'mixomo'], ['hosts', 'hosts'], ['adblock', 'adblock'],
+	['doh', 'doh'], ['awg', 'awg'], ['tailscale', 'ts'], ['terminal', 'term']
+]);
+
+const statusLabels = {
+	running: 'Работает',
+	stopped: 'Установлено, но не запущено',
+	warning: 'Ошибка или частичная работа'
+};
+
+function componentState(health, key) {
+	// В dots код 2 означает сбой, а 4 — выключенный или ненастроенный компонент.
+	// Поля верхнего уровня некоторых версий объединяют оба случая под кодом 2.
+	const dot = health.dots?.[key];
+	const status = dot ?? health[key === 'ts' ? 'tsc' : key];
+	if (![1, 2, 3, 4, 5].includes(status)) return null;
+	if (status === 3 || (key === 'ts' && health.tsc === 3) ||
+		(key === 'steer' && health.steer_fail)) return 'warning';
+	if (status === 4 || status === 5 || (key === 'steer' && health.steer_off) ||
+		(key === 'awg' && status === 1 && health.awg_total === 0)) return 'stopped';
+	if (status === 2) return dot == null && ['zapret', 'zapret2'].includes(key) ? 'stopped' : 'warning';
+	if ((key === 'steer' && health.steer_flow_warn) ||
+		(key === 'zapret' && health.ipv6_warn) ||
+		((key === 'zapret' || key === 'zapret2') && health.flow_warn)) return 'warning';
+	return 'running';
+}
+
+function watchManager(section) {
+	const links = section.querySelectorAll('a[data-dm-component]');
+	if (!links.length) return;
+	const getHealth = rpc.declare({ object: 'zapret-manager', method: 'health', expect: { '': {} } });
+	let pending = false, revision = 0, lastUpdate = 0;
+
+	function paint(health) {
+		for (const link of links) {
+			const state = componentState(health, link.dataset.dmComponent);
+			if (state) {
+				link.dataset.dmState = state;
+				link.title = statusLabels[state];
+				link.setAttribute('aria-label', link.textContent + ' — ' + statusLabels[state]);
+			} else {
+				delete link.dataset.dmState;
+				link.removeAttribute('title');
+				link.removeAttribute('aria-label');
+			}
+		}
+	}
+
+	function visible() {
+		return section.open && section.clientHeight > 0 && !document.hidden;
+	}
+
+	async function refresh() {
+		if (!visible() || pending || Date.now() - lastUpdate < 3000) return;
+		pending = true;
+		const request = ++revision;
+		try {
+			const health = await L.resolveDefault(getHealth(), {});
+			if (request !== revision || !visible()) return;
+			paint(health && !health.error ? health : {});
+			lastUpdate = Date.now();
+		} finally {
+			pending = false;
+		}
+	}
+
+	// Дашборд публикует свежий снимок при собственном опросе.
+	window.addEventListener('zm:health', event => {
+		if (!visible() || !event.detail || event.detail.error) return;
+		revision++;
+		lastUpdate = Date.now();
+		paint(event.detail);
+	});
+	function syncVisibility() {
+		if (visible()) refresh();
+		else {
+			lastUpdate = 0;
+			paint({});
+		}
+	}
+	section.addEventListener('toggle', syncVisibility);
+	document.addEventListener('visibilitychange', syncVisibility);
+	new ResizeObserver(syncVisibility).observe(section);
+	poll.add(refresh, 10);
+}
 
 function link(tag, node, path) {
 	const el = document.createElement(tag);
@@ -60,11 +152,15 @@ function addSection(nav, group, url, children, activePath) {
 	}
 
 	const section = document.createElement('details');
+	const isManager = group.name === 'zapret-manager';
+	if (isManager) section.id = 'dm-zapret-menu';
 	section.open = !!activePath;
 	section.append(menuRow('summary', group, url));
 	for (const child of children) {
 		const next = url.concat(child.name);
 		const item = link('a', child, next);
+		if (isManager && components.has(child.name))
+			item.setAttribute('data-dm-component', components.get(child.name));
 		if (activePath?.[url.length] === child.name) {
 			item.setAttribute('aria-current', 'page');
 			document.getElementById('dm-path').textContent = _(group.title) + '   /   ' + _(child.title);
@@ -132,7 +228,11 @@ return baseclass.extend({
 		document.addEventListener('keydown', e => {
 			if (e.key === 'Escape') show(false);
 		});
-		ui.menu.load().then(render).then(revealCurrent);
+		ui.menu.load().then(render).then(() => {
+			revealCurrent();
+			const manager = document.getElementById('dm-zapret-menu');
+			if (manager) watchManager(manager);
+		});
 		if (L.env.dispatchpath.join('/') === 'admin/status/overview')
 			L.require('dementre').then(dashboard => dashboard.mount());
 	}

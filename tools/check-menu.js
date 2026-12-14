@@ -3,6 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const src = fs.readFileSync(path.join(__dirname, '../htdocs/luci-static/resources/menu-dementre.js'), 'utf8');
+const menuSource = src.slice(0, src.indexOf('return baseclass.extend'));
 const managerPath = 'admin/services/zapret-manager';
 
 function element(tag, attrs, child) {
@@ -20,7 +21,7 @@ function render(route, options = {}) {
 		action: { type: 'alias', path: managerPath + '/dashboard' },
 		children: {
 			dashboard: { title: 'Дашборд' },
-			hosts: { title: 'Hosts', satisfied: false },
+			hosts: { title: 'Hosts', satisfied: !!options.hosts },
 			system: { title: 'Система' }
 		}
 	};
@@ -42,7 +43,7 @@ function render(route, options = {}) {
 	};
 	const L = { env: { dispatchpath: route.split('/') }, url: (...parts) => parts.join('/') };
 	const renderMenu = new Function('ui', 'document', 'L', 'E', '_',
-		src.slice(0, src.indexOf('return baseclass.extend')) + 'return render;');
+		menuSource + 'return render;');
 	renderMenu(ui, document, L, element, title => title)(tree);
 	return { heading: elements['dm-path'].textContent, nav: elements.topmenu.children, tabs: elements.tabmenu.children[0]?.children.map(li => li.children[0]) || [] };
 }
@@ -75,4 +76,29 @@ for (const options of [{ hidden: true }, { absent: true }]) {
 	const { nav } = render('admin/services/dns', options);
 	assert.deepEqual(nav.map(n => n.tag), ['details']);
 }
-console.log('Проверки меню Zapret Manager пройдены');
+assert.equal(manager.id, 'dm-zapret-menu');
+assert.ok(manager.children.every(item => !item['data-dm-component']));
+const withHosts = render(managerPath + '/hosts', { hosts: true });
+assert.equal(withHosts.nav[0].children[2]['data-dm-component'], 'hosts');
+
+const { componentState, components } = new Function(menuSource + 'return { componentState, components };')();
+assert.equal(components.size, 13);
+assert.equal(components.get('strategy'), 'zapret');
+assert.equal(components.get('forkozz'), 'forkop');
+assert.equal(components.get('tgproxy'), 'tg');
+for (const key of components.values()) {
+	for (const [code, expected] of [[0, null], [1, 'running'], [2, 'warning'], [3, 'warning'], [4, 'stopped'], [99, null]]) {
+		assert.equal(componentState({ dots: { [key]: code }, [key]: 1 }, key), expected, key + ' ' + code);
+	}
+	assert.equal(componentState({}, key), null);
+}
+assert.equal(componentState({ zapret: 2 }, 'zapret'), 'stopped');
+assert.equal(componentState({ steer: 5 }, 'steer'), 'stopped');
+assert.equal(componentState({ steer: 1, steer_fail: true }, 'steer'), 'warning');
+assert.equal(componentState({ steer: 1, steer_flow_warn: true }, 'steer'), 'warning');
+assert.equal(componentState({ zapret: 1, ipv6_warn: true }, 'zapret'), 'warning');
+assert.equal(componentState({ zapret2: 1, flow_warn: true }, 'zapret2'), 'warning');
+assert.equal(componentState({ zapret2: 0, flow_warn: true }, 'zapret2'), null);
+assert.equal(componentState({ dots: { ts: 4 }, tsc: 3 }, 'ts'), 'warning');
+assert.equal(componentState({ awg: 1, awg_total: 0 }, 'awg'), 'stopped');
+console.log('Проверки меню и индикаторов Zapret Manager пройдены');

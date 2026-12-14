@@ -202,3 +202,21 @@ input, select, textarea, .cbi-dropdown, .btn, .cbi-button { border-radius: 7px; 
 .dm-update .dm-feedback[data-state="pending"] { color: var(--muted); }
 .dm-update .dm-feedback:is([data-state="updated"],[data-state="downloaded"],[data-state="available"],[data-state="current"]) { color: var(--accent); }
 .dm-update .dm-feedback + div:not(:empty) { margin-top: 14px; }
+
+/* Резервируем место под маркер, чтобы обновление статуса не сдвигало текст. */
+#dm-zapret-menu a[data-dm-component] { position: relative; padding-right: 28px; }
+#dm-zapret-menu [data-dm-state="running"] { --dm-dot: 66, 229, 161; }
+#dm-zapret-menu [data-dm-state="stopped"] { --dm-dot: 255, 101, 114; }
+#dm-zapret-menu [data-dm-state="warning"] { --dm-dot: 255, 210, 65; }
+#dm-zapret-menu a[data-dm-state]::after {
+	content: '';
+	position: absolute;
+	top: 50%;
+	right: 12px;
+	transform: translateY(-50%);
+	width: 8px;
+	height: 8px;
+	border-radius: 50%;
+	background: rgb(var(--dm-dot));
+	box-shadow: 0 0 0 3px rgba(var(--dm-dot), .16), 0 0 10px rgba(var(--dm-dot), .48);
+}
