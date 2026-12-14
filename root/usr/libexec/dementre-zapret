@@ -1,0 +1,98 @@
+#!/bin/sh
+# Только установка панели для LuCI. Клиент не передаёт адрес, путь или команду.
+umask 077
+export LC_ALL=C
+url='https://raw.githubusercontent.com/StressOzz/Zapret-Manager/08d415d4ba1aaa57d139b20f0977a2f452ef706d/ZapretManager_LuCI.sh'
+digest='ff79bbfbc178d1c5f4dc782c019909fbb47cc888acb2b7e6a8df19c05f9a549e'
+menu=/usr/share/luci/menu.d/luci-app-zapret-manager.json
+backend=/opt/zapret-manager-luci/backend.sh
+plugin=/usr/libexec/rpcd/zapret-manager
+dashboard=/www/luci-static/resources/view/zapret-manager/dashboard.js
+web=/opt/zapret-manager-luci/state/webui
+state=/var/lock/dementre-zapret.state
+
+reply() {
+	printf '{"status":"%s"}\n' "$1"
+	exit 0
+}
+
+present() {
+	[ -e "$menu" ] || [ -e "$backend" ] || [ -e "$plugin" ] || [ -e "$dashboard" ]
+}
+
+ready() {
+	[ -s "$menu" ] && [ -x "$backend" ] && [ -x "$plugin" ] && [ -s "$dashboard" ] &&
+		ubus -t 3 list zapret-manager 2>/dev/null | grep -qx zapret-manager
+}
+
+finish() {
+	echo "$1" > "$state"
+	exit 0
+}
+
+free_kb() {
+	df -kP "$1" 2>/dev/null | awk 'NR == 2 {print $4+0}'
+}
+
+install_panel() {
+	# Дескрипторы блокировок передаются из родительского процесса.
+	flock -n 9 && flock -n 8 || exit 1
+	present && finish existing
+	[ "$(free_kb /tmp)" -ge 10240 ] && [ "$(free_kb /)" -ge 7168 ] || finish space
+	work=$(mktemp -d /tmp/dementre-zm.XXXXXX) || finish space
+	trap 'rm -rf "$work"' EXIT
+	trap 'finish failed' INT TERM
+	file="$work/install.sh"
+	(ulimit -f 12288 && uclient-fetch -q -T 45 -O "$file" "$url") || finish network
+	sum=$(sha256sum "$file") || finish checksum
+	[ "${sum%% *}" = "$digest" ] || finish checksum
+	present && finish existing
+
+	# Штатный параметр установщика отключает отдельный сервер Web UI.
+	# Не перезаписываем прежние настройки и не удаляем чужую секцию uhttpd.
+	if uci -q get uhttpd.zmweb >/dev/null; then finish conflict; fi
+	if [ -e "$web" ]; then
+		grep -qx 'on=0' "$web" || finish conflict
+	else
+		(umask 022; mkdir -p "${web%/*}") || finish space
+		(set -C; echo 'on=0' > "$web") || finish conflict
+	fi
+	# Отключаем отправку статистики на время установки.
+	(umask 022; ZM_NO_STATS=1 sh "$file" flash) 8>&- 9>&- || finish failed
+	ready || finish incomplete
+	finish installed
+}
+
+[ "$#" = 1 ] || reply invalid
+case "$1" in
+	worker) install_panel; exit 1 ;;
+	status|install) ;;
+	*) reply invalid ;;
+esac
+exec 9>>/var/lock/dementre-zapret.lock
+flock -n 9 || reply running
+if [ "$1" = status ]; then
+	result=$(cat "$state" 2>/dev/null)
+	case "$result" in
+		space|network|checksum|conflict|failed|incomplete) reply "$result" ;;
+		running) reply failed ;;
+	esac
+	if present; then
+		ready && reply installed
+		reply existing
+	fi
+	reply absent
+fi
+
+if present; then
+	ready && reply installed
+	reply existing
+fi
+# Запрещаем параллельную установку темы и панели.
+exec 8>>/var/lock/dementre-update.lock
+flock -n 8 || reply busy
+command -v setsid >/dev/null || reply unsupported
+echo running > "$state" || reply space
+# Установщик перезапускает rpcd и uhttpd. Запрос LuCI не должен ждать их перезапуска.
+setsid /bin/sh "$0" worker </dev/null >/dev/null 2>&1 &
+reply running

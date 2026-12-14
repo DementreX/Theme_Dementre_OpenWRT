@@ -7,6 +7,7 @@
 
 // Меню Dementre основано на модуле menu-bootstrap.js из LuCI (Apache-2.0).
 const icons = {
+	install: 'M12 5v14M5 12h14',
 	status: 'M3 12h4l3-9 4 18 3-9h4',
 	network: 'M9 3h6v5H9zM3 16h6v5H3zM15 16h6v5h-6zM12 8v4M6 16v-4h12v4',
 	vpn: 'M12 2l8 3v6q0 7-8 11-8-4-8-11V5zM9 12l2 2 4-5',
@@ -277,16 +278,39 @@ return baseclass.extend({
 		}
 		toggle.addEventListener('click', () => show(!document.body.classList.contains('dm-open')));
 		document.addEventListener('click', e => {
-			if (!side.contains(e.target) && e.target !== toggle) show(false);
+			if (!side.contains(e.target) && !toggle.contains(e.target)) show(false);
 		});
 		document.addEventListener('keydown', e => {
 			if (e.key === 'Escape') show(false);
 		});
 		const options = document.getElementById('topmenu').dataset;
 		// В сеансе до обновления могла сохраниться старая ссылка в «Системе».
-		if (session.getLocalData('menu')?.children?.admin?.children?.system?.children?.dementre?.title)
+		const cached = session.getLocalData('menu')?.children?.admin?.children;
+		const hadManager = !!cached?.services?.children?.['zapret-manager'];
+		if (cached?.system?.children?.dementre?.title ||
+			(cached && options.zm && hadManager !== (options.zm === 'present')))
 			ui.menu.flushCache();
-		ui.menu.load().then(render).then(() => {
+		ui.menu.load().then(tree => {
+			render(tree);
+			const groups = tree.children?.admin?.children;
+			if (options.zm === 'install' && L.env.dispatchpath[0] === 'admin' &&
+				!groups?.services?.children?.['zapret-manager']) {
+				const nav = document.getElementById('topmenu');
+				const button = menuRow('button', { name: 'install', title: 'Установить Zapret Manager' }, []);
+				button.id = 'dm-install-zm';
+				button.type = 'button';
+				button.addEventListener('click', async () => {
+					show(false);
+					try {
+						const installer = await L.require('dementre-zapret');
+						installer.open();
+					} catch {
+						ui.addNotification(null, E('p', {}, ['Не удалось открыть установку. Обновите страницу LuCI.']));
+					}
+				});
+				const system = nav.querySelector('a[href*="/admin/system/"]')?.closest('details');
+				nav.insertBefore(button, system?.nextElementSibling || nav.querySelector('a[href*="/admin/dementre/"]')?.closest('details') || nav.querySelector('a[href$="/logout"]'));
+			}
 			revealCurrent();
 			const manager = document.getElementById('dm-zapret-menu');
 			if (manager && options.indicators !== '0') watchManager(manager);

@@ -26,5 +26,15 @@
 		"description": "Настройки оформления Dementre",
 		"read": { "uci": [ "dementre" ] },
 		"write": { "uci": [ "dementre" ] }
+	},
+	"luci-theme-dementre-zapret": {
+		"description": "Установка Zapret Manager из GitHub с правами администратора",
+		"write": {
+			"cgi-io": [ "exec" ],
+			"file": {
+				"/usr/libexec/dementre-zapret status": [ "exec" ],
+				"/usr/libexec/dementre-zapret install": [ "exec" ]
+			}
+		}
 	}
 }

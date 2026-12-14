@@ -8,9 +8,15 @@
 {%
 	import { getuid, getspnam } from 'luci.core';
 	import { cursor } from 'uci';
+	import { access } from 'fs';
 	const boardinfo = ubus.call('system', 'board');
 	const signedIn = !!ctx.authsession;
 	const theme = signedIn ? cursor().get_all('dementre', 'main') : null;
+	// Скрытое правами меню само по себе не означает, что панель отсутствует.
+	const zmMenu = signedIn && access('/usr/share/luci/menu.d/luci-app-zapret-manager.json');
+	const mayInstall = signedIn && ('write' in (ctx.authacl?.['access-group']?.['luci-theme-dementre-zapret'] || []));
+	const offerInstall = mayInstall && !zmMenu && !access('/opt/zapret-manager-luci/backend.sh')
+		&& !access('/usr/libexec/rpcd/zapret-manager') && !access('/www/luci-static/resources/view/zapret-manager/dashboard.js');
 	http.prepare_content('text/html; charset=UTF-8');
 -%}
 <!DOCTYPE html>
@@ -33,13 +39,16 @@
 	<aside id="dm-side">
 		<a class="dm-brand" href="{{ dispatcher.build_url('admin') }}"><img src="{{ media }}/logo.svg" alt="">Dementre</a>
 		{% if (signedIn): %}<nav id="topmenu"
+			data-zm="{{ offerInstall ? 'install' : (zmMenu ? 'present' : '') }}"
 			data-icons="{{ theme?.icons == '0' ? '0' : '1' }}"
 			data-indicators="{{ theme?.indicators == '0' ? '0' : '1' }}"
 			data-dashboard="{{ theme?.dashboard == '0' ? '0' : '1' }}"></nav>{% endif %}
 	</aside>
 	<header>
 		{% if (signedIn): %}
-		<button type="button" id="dm-toggle" aria-label="Меню" aria-expanded="false" aria-controls="dm-side">☰</button>
+		<button type="button" id="dm-toggle" aria-label="Меню" aria-expanded="false" aria-controls="dm-side">
+			<svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path d="M3 5h18M3 12h18M3 19h18"/></svg>
+		</button>
 		<span id="dm-path"></span>
 		{% endif %}
 		<div id="indicators"></div>
