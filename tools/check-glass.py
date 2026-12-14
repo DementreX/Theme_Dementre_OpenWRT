@@ -73,6 +73,21 @@ with sync_playwright() as pw:
     toggle = page.locator('div[data-tab="glass"] input[type=checkbox]')
     slider = page.get_by_role("slider", name="Прозрачность панелей")
     panel = page.locator("#cbi-dementre .cbi-section").first
+    gallery = page.locator('li[data-tab="wallpaper"] a')
+    gallery.click()
+    expect(page.locator('.dm-wallpapers input:checked')).to_have_value('default')
+    assert page.locator('.dm-wallpapers .cbi-radio').evaluate_all(
+        'xs => xs.length === 6 && xs.every(x => x.offsetHeight > 70)')
+    for name in ("waves", "eclipse", "forest", "peaks", "aurora"):
+        page.locator(f'.dm-wallpapers input[value="{name}"]').check()
+        assert page.evaluate("document.body.dataset.dmWallpaper") == name
+        assert page.evaluate("""async name => {
+            const bg = getComputedStyle(document.body, '::before').backgroundImage;
+            const img = new Image();
+            img.src = '/luci-static/dementre/wallpapers/' + name + '.svg';
+            await img.decode();
+            return bg.includes(img.src);
+        }""", name)
     tab.click()
     expect(toggle).not_to_be_checked()
     expect(slider).to_be_disabled()
@@ -87,6 +102,9 @@ with sync_playwright() as pw:
     page.get_by_role("button", name="Reset", exact=True).click()
     expect(toggle).not_to_be_checked()
     assert not page.locator("body.dm-glass").count()
+    assert page.evaluate("document.body.dataset.dmWallpaper") == "default"
+    gallery.click()
+    page.locator('.dm-wallpapers input[value="peaks"]').check()
     tab.click()
     toggle.check()
     slider.fill("70")
@@ -94,13 +112,24 @@ with sync_playwright() as pw:
     page.wait_for_function("() => document.querySelector('input[type=range]')?.value === '70'")
     page.wait_for_load_state("networkidle")
     assert values["glass"] == "1" and values["transparency"] == "70" and values["snow"] == "1"
+    assert values["wallpaper"] == "peaks"
     page.reload()
     tab.click()
     expect(slider).to_have_value("70")
     expect(toggle).to_be_checked()
+    assert page.evaluate("document.body.dataset.dmWallpaper") == "peaks"
+    # Плагин добавляет собственные карточки уже после загрузки страницы.
+    page.add_style_tag(content=".zm-card, .demo-panel { background: #1c2128; }")
+    page.locator("#view").evaluate("""view => {
+        view.insertAdjacentHTML('beforeend', '<div class="zm-card"></div><div class="demo-panel"></div>');
+    }""")
+    assert page.locator(".zm-card, .demo-panel").evaluate_all(
+        'xs => xs.every(x => getComputedStyle(x).backdropFilter.includes("blur"))')
     toggle.uncheck()
     expect(slider).to_be_disabled()
     assert not page.locator("body.dm-glass").count()
+    assert page.evaluate("document.body.dataset.dmWallpaper") == "peaks"
+    assert page.locator(".zm-card").evaluate("x => getComputedStyle(x).backdropFilter") == "none"
     assert not errors, errors
     browser.close()
-print("Вкладка, предпросмотр, крайние значения, сброс и сохранение прозрачности проверены")
+print("Фоны, карточки плагинов, предпросмотр, крайние значения, сброс и сохранение прозрачности проверены")

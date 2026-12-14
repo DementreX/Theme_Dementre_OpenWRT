@@ -1,0 +1,31 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000">
+<defs>
+ <linearGradient id="sky" x2=".15" y2="1"><stop stop-color="#05171e"/><stop offset=".5" stop-color="#35605f"/><stop offset=".77" stop-color="#759587"/></linearGradient>
+ <radialGradient id="mist"><stop stop-color="#a1c5af" stop-opacity=".65"/><stop offset="1" stop-color="#82afa4" stop-opacity="0"/></radialGradient>
+ <path id="pine" d="M0 0l-7 32 4-2-10 21 5-2-13 25 10-5-16 31 16-6-21 34 15-6-22 34 20-8-26 35 40-9v14H5v-15l37 8-24-34 18 7-22-35 15 7-18-36 16 6-16-29 9 5-13-24 6 3-10-25 4 3Z"/>
+ <g id="row">
+  <use href="#pine" transform="translate(0 60) scale(.8)"/>
+  <use href="#pine" transform="translate(47 22) scale(1.05)"/>
+  <use href="#pine" transform="translate(93 68) scale(.7)"/>
+  <use href="#pine" transform="translate(126 42) scale(.88)"/>
+  <use href="#pine" transform="translate(173 3) scale(1.2)"/>
+  <use href="#pine" transform="translate(241 62) scale(.78)"/>
+  <use href="#pine" transform="translate(272 51) scale(.87)"/>
+  <use href="#pine" transform="translate(319 6) scale(1.1)"/>
+  <path d="M-5 161h333v460H-5z"/>
+ </g>
+ <g id="ridge"><use href="#row"/><use href="#row" x="321" y="12"/><use href="#row" x="642" y="-25"/><use href="#row" x="963" y="10"/><use href="#row" x="1284"/></g>
+</defs>
+<path fill="url(#sky)" d="M0 0h1600v1000H0z"/>
+<ellipse cx="1130" cy="413" rx="680" ry="387" fill="url(#mist)"/>
+<path fill="#285052" d="M0 355q300-100 855 183L1600 269v731H0Z"/>
+<path fill="#183c42" d="M0 325q516 85 954 276 251 54 646-106v505H0Z"/>
+<ellipse cx="960" cy="562" rx="1004" ry="158" fill="url(#mist)"/>
+<g fill="#183b3d" transform="translate(-60 620) rotate(-6) scale(.6)"><use href="#ridge"/><use href="#ridge" x="1605"/></g>
+<ellipse cx="790" cy="692" rx="970" ry="192" fill="url(#mist)"/>
+<g fill="#0c282d" transform="translate(0 475) rotate(9) scale(1.1)"><use href="#ridge"/></g>
+<ellipse cx="610" cy="833" rx="964" ry="155" fill="url(#mist)" opacity=".55"/>
+<use href="#ridge" transform="translate(-15 861) rotate(-11) scale(1.55)" fill="#06191f"/>
+<use href="#row" transform="translate(-91 430) rotate(14) scale(2.7)" fill="#041018"/>
+<use href="#row" transform="translate(1140 712) rotate(-22) scale(2.4)" fill="#041018"/>
+</svg>

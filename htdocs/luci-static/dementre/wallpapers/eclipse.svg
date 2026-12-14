@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1600 1000">
+<defs>
+ <radialGradient id="fire"><stop stop-color="#fff3cd"/><stop offset=".375" stop-color="#ffd9a8"/><stop offset=".39" stop-color="#f6af75"/><stop offset=".42" stop-color="#bb6448"/><stop offset=".5" stop-color="#692c30"/><stop offset=".8" stop-color="#241325"/><stop offset="1" stop-color="#0e0b19"/></radialGradient>
+ <radialGradient id="planet" cx=".35" cy=".35" r=".75"><stop stop-color="#291728"/><stop offset=".73" stop-color="#110b19"/><stop offset="1" stop-color="#040716"/></radialGradient>
+ <radialGradient id="sun"><stop stop-color="#ffffde"/><stop offset=".12" stop-color="#ffce86"/><stop offset="1" stop-color="#ff7540" stop-opacity="0"/></radialGradient>
+ <pattern id="stars" width="417" height="291" patternUnits="userSpaceOnUse">
+ <path stroke="#ffe0bd" stroke-width="1.5" d="M24 50h2M329 146h1M218 128h1M44 210h1M69 117h2M159 76h1M293 205h2M240 16h2M410 66h1M347 231h1M100 260h2M180 248h1"/>
+ <circle cx="380" cy="58" r="1.6" fill="#fff1d2"/></pattern>
+</defs>
+<path fill="#0e0b19" d="M0 0h1600v1000H0z"/>
+<circle cx="1120" cy="413" r="742" fill="url(#fire)"/>
+<path fill="url(#stars)" opacity=".62" d="M0 0h1600v1000H0z"/>
+<g fill="none" stroke="#f4aa74" transform="rotate(-22 1120 413)">
+ <ellipse cx="1120" cy="413" rx="786" ry="118" opacity=".34"/>
+ <ellipse cx="1120" cy="413" rx="695" ry="91" opacity=".46" stroke-width="3"/>
+ <ellipse cx="1120" cy="413" rx="675" ry="86" opacity=".2" stroke-width="8"/>
+</g>
+<circle cx="1126" cy="420" r="286" fill="url(#planet)"/>
+<circle cx="916" cy="226" r="121" fill="url(#sun)"/>
+<ellipse cx="916" cy="226" rx="225" ry="3" fill="url(#sun)" transform="rotate(-22 916 226)"/>
+<path transform="rotate(-22 1120 413)" d="M334 413a786 118 0 0 0 1572 0M425 413a695 91 0 0 0 1390 0" fill="none" stroke="#ffbb84" stroke-opacity=".42" stroke-width="2"/>
+</svg>

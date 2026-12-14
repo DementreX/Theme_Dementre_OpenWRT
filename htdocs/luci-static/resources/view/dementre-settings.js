@@ -2,10 +2,26 @@
 'require view';
 'require form';
 
+const wallpapers = {
+	default: 'Стандартный', aurora: 'Северное сияние', peaks: 'Лунные горы',
+	eclipse: 'Затмение', forest: 'Тихий лес', waves: 'Волны'
+};
+
 // При сохранении и сбросе LuCI заново создаёт поля формы.
 const SettingsMap = form.Map.extend({
 	async renderContents() {
 		const element = await form.Map.prototype.renderContents.call(this);
+		const gallery = element.querySelector('div[data-tab="wallpaper"]');
+		for (const radio of gallery.querySelectorAll('input[type="radio"]')) {
+			const tile = radio.closest('.cbi-radio');
+			tile.parentElement.classList.add('dm-wallpapers');
+			tile.dataset.dmWallpaper = radio.value;
+			radio.setAttribute('aria-label', wallpapers[radio.value]);
+			if (radio.checked) document.body.dataset.dmWallpaper = radio.value;
+			radio.addEventListener('change', () => {
+				if (radio.checked) document.body.dataset.dmWallpaper = radio.value;
+			});
+		}
 		const tab = element.querySelector('div[data-tab="glass"]');
 		const toggle = tab.querySelector('input[type="checkbox"]');
 		const slider = tab.querySelector('input.cbi-input-text');
@@ -48,6 +64,7 @@ return view.extend({
 		const section = map.section(form.NamedSection, 'main', 'theme');
 		section.tab('appearance', 'Оформление');
 		section.tab('glass', 'Жидкое стекло');
+		section.tab('wallpaper', 'Фоны');
 		for (const [key, title, description, enabled = true] of [
 			['icons', 'Значки подменю', 'Показывать значки слева от названий страниц.'],
 			['indicators', 'Индикаторы Zapret Manager', 'Показывать состояние компонентов в боковом меню.'],
@@ -68,6 +85,17 @@ return view.extend({
 		amount.default = '55';
 		amount.datatype = 'range(0,85)';
 		amount.rmempty = false;
+		const wallpaper = section.taboption('wallpaper', form.ListValue, 'wallpaper', 'Фон интерфейса',
+			'Выберите фон для всех страниц LuCI, включая вход. Чтобы оставить его, нажмите «Сохранить и применить».');
+		wallpaper.widget = 'radio';
+		wallpaper.orientation = 'vertical';
+		wallpaper.rmempty = false;
+		wallpaper.default = 'default';
+		for (const [id, title] of Object.entries(wallpapers)) wallpaper.value(id, title);
+		wallpaper.load = function(sectionId) {
+			const id = form.ListValue.prototype.load.call(this, sectionId);
+			return Object.prototype.hasOwnProperty.call(wallpapers, id) ? id : this.default;
+		};
 		return map.render();
 	}
 });

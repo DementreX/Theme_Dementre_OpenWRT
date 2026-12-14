@@ -600,7 +600,6 @@ input, textarea, select, .control-group, .cbi-section-create, .cbi-dropdown { ma
 
 /* Меняем только фон панелей. Для браузеров без размытия оставляем тёмную подложку. */
 body.dm-glass {
-	--dm-tint: calc(100% - var(--dm-transparency, 55%));
 	--muted: #becde0;
 	--line: #b8daf52b;
 	background:
@@ -613,30 +612,189 @@ body.dm-glass {
 		#080f20;
 	background-attachment: fixed;
 }
-body.dm-glass > :is(header, footer, #dm-side),
-body.dm-glass #maincontent :is(.cbi-section, .cbi-page-actions, .dm-versions > div),
-body.dm-glass #dm-panel article {
-	background:
-		linear-gradient(125deg, #ddfaff13, transparent 34%, transparent 73%, #b8aaff08),
-		rgb(13 25 44 / calc(100% - var(--dm-transparency, 55%) * .52));
-	border-color: #c1eaff38;
-	box-shadow: inset 0 1px 0 #e4faff24, inset 1px 0 0 #b8f5ff0f, 0 12px 32px #02071930;
+
+/* Встроенные фоны и их миниатюры используют одни и те же файлы. */
+[data-dm-wallpaper="aurora"] { --dm-picture: url(wallpapers/aurora.svg); --dm-focus: 64%; }
+[data-dm-wallpaper="peaks"] { --dm-picture: url(wallpapers/peaks.svg); --dm-focus: 73%; }
+[data-dm-wallpaper="eclipse"] { --dm-picture: url(wallpapers/eclipse.svg); --dm-focus: 71%; }
+[data-dm-wallpaper="forest"] { --dm-picture: url(wallpapers/forest.svg); --dm-focus: 61%; }
+[data-dm-wallpaper="waves"] { --dm-picture: url(wallpapers/waves.svg); --dm-focus: 55%; }
+body[data-dm-wallpaper]:not([data-dm-wallpaper="default"]) {
+	isolation: isolate;
+	background: #080f1c;
+	--muted: #c5d0e2;
+}
+body[data-dm-wallpaper]:not([data-dm-wallpaper="default"])::before {
+	content: "";
+	position: fixed;
+	inset: 0;
+	z-index: -2;
+	pointer-events: none;
+	background: linear-gradient(#040b19a6, #040b1959 62%, #040b197a),
+		var(--dm-picture) var(--dm-focus) center / cover no-repeat;
+}
+#cbi-dementre div[data-tab="wallpaper"] .cbi-value { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+#cbi-dementre .dm-wallpapers {
+	display: grid;
+	grid-template-columns: repeat(3, minmax(0, 1fr));
+	gap: 12px;
+}
+#cbi-dementre .dm-wallpapers br, #cbi-dementre .dm-wallpapers label { display: none; }
+#cbi-dementre .dm-wallpapers .cbi-radio {
+	height: auto;
+	position: relative;
+	display: block;
+	margin: 0;
+	padding: 0;
+	min-width: 0;
+}
+#cbi-dementre .dm-wallpapers input {
+	position: absolute;
+	inset: 0;
+	width: 100%;
+	height: 100%;
+	margin: 0;
+	opacity: 0;
+	cursor: pointer;
+	z-index: 1;
+}
+#cbi-dementre .dm-wallpapers input:disabled { cursor: default; }
+#cbi-dementre .dm-wallpapers .cbi-radio > span {
+	display: block;
+	padding: 0 0 9px;
+	margin: 0;
+	font: 550 13px/1.35 system-ui;
+	color: var(--ink);
+	text-align: center;
+	background: #0c1729aa;
+	border: 1px solid #afcfef4d;
+	border-radius: 12px;
+	white-space: normal;
+}
+#cbi-dementre .dm-wallpapers .cbi-radio > span::before {
+	content: "";
+	display: block;
+	aspect-ratio: 1.8;
+	margin-bottom: 9px;
+	border-radius: 11px 11px 0 0;
+	background: var(--dm-picture) center / cover;
+}
+.dm-wallpapers [data-dm-wallpaper="default"] {
+	--dm-picture: radial-gradient(ellipse at top left, #145969, transparent 70%),
+		radial-gradient(ellipse at bottom right, #453979, #0c1320 73%);
+}
+#cbi-dementre .dm-wallpapers input:checked ~ span {
+	border-color: var(--accent);
+	box-shadow: 0 0 0 1px var(--accent);
+	background: #113836;
+	color: var(--accent);
+}
+#cbi-dementre .dm-wallpapers input:checked ~ span::after {
+	content: "✓";
+	position: absolute;
+	top: 7px;
+	right: 7px;
+	width: 22px;
+	line-height: 22px;
+	border-radius: 50%;
+	color: #082823;
+	background: var(--accent);
+}
+#cbi-dementre .dm-wallpapers input:focus-visible ~ span { outline: 2px solid white; outline-offset: 3px; }
+@media (max-width: 600px) {
+	#cbi-dementre .dm-wallpapers { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+	#cbi-dementre .cbi-tabmenu li a { padding-inline: 8px; }
+}
+
+@media (max-width: 360px) {
+	#cbi-dementre .cbi-tabmenu li a { padding-inline: 5px; font-size: 12px; }
+	#cbi-dementre .dm-wallpapers .cbi-radio > span { font-size: 12px; }
+}
+
+/* Общая палитра LuCI наследуется и динамически созданными виджетами плагинов. */
+body.dm-glass {
+	--dm-tint: calc(100% - var(--dm-transparency, 55%) * .52);
+	--dm-field: rgb(8 19 36 / calc(100% - var(--dm-transparency, 55%) * .78));
+	--dm-float: rgb(12 23 42 / calc(100% - var(--dm-transparency, 55%) * .26));
+	--background-color-high: var(--dm-field);
+	--background-color-medium: var(--dm-field);
+	--background-color-low: var(--dm-field);
+	--panel: var(--dm-field);
+	--dm-shine: linear-gradient(125deg, #ddfaff13, transparent 34%, transparent 73%, #b8aaff08);
+	--dm-edge: inset 0 1px 0 #e4faff24, inset 1px 0 0 #b8f5ff0f, 0 12px 32px #02071930;
 }
 @supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-	body.dm-glass > :is(header, footer, #dm-side),
-	body.dm-glass #maincontent :is(.cbi-section, .cbi-page-actions, .dm-versions > div),
-	body.dm-glass #dm-panel article {
-		background-color: rgb(13 25 44 / var(--dm-tint));
-		-webkit-backdrop-filter: blur(18px) saturate(130%);
-		backdrop-filter: blur(18px) saturate(130%);
+	body.dm-glass {
+		--dm-tint: calc(100% - var(--dm-transparency, 55%));
+		--dm-blur: blur(18px) saturate(130%);
 	}
 }
-body.dm-glass .cbi-section .tr:nth-child(odd) .td { background: #b5e3ff0a; }
+body.dm-glass > :is(header, footer, #dm-side),
+body.dm-glass #dm-panel article,
+body.dm-glass #view > :is(.table, table, fieldset, section, article),
+body.dm-glass #view > .cbi-map > .table,
+body.dm-glass #maincontent > :is(.table, table, fieldset),
+body.dm-glass #maincontent :is(.cbi-section, .cbi-page-actions, .dm-versions > div, .actions,
+	.card, .panel, .box, .widget, .tile, .well, .portlet, .panel-default, .panel-body, .panel-heading,
+	[class$="-card"], [class*="-card "], [class$="-panel"], [class*="-panel "],
+	[class$="-tile"], [class*="-tile "], .zm-mon-chartbox, .zm-mon-tablebox, .zm-mon-hcard, .zm-vcard,
+	[data-dm-glass="panel"]):not(.active, .selected, .error, .warning, .danger, .success, [data-dm-glass="off"]) {
+	background: var(--dm-shine), rgb(13 25 44 / var(--dm-tint));
+	border-color: #c1eaff38;
+	box-shadow: var(--dm-edge);
+	-webkit-backdrop-filter: var(--dm-blur, none);
+	backdrop-filter: var(--dm-blur, none);
+}
 body.dm-glass #topmenu a[aria-current] { background: #0c393ed9; }
 body.dm-glass .cbi-page-actions { border-radius: 13px; }
+body.dm-glass #maincontent :is(.cbi-section, .card, .panel, .zm-card) :is(.cbi-section, .card, .panel, .zm-card) {
+	-webkit-backdrop-filter: none;
+	backdrop-filter: none;
+	background-color: #08142635;
+	box-shadow: inset 0 1px 0 #d6ecff13;
+}
+
+/* Не меняем сигнальные цвета, заливку графиков, полос прогресса и выбранных действий. */
+body.dm-glass :is(.cbi-rowstyle-2, .tr.table-titles, .tr.cbi-section-table-titles,
+	.cbi-section .tr:nth-child(odd) .td, .table > tbody > tr:nth-child(odd) > td):not([style*="background"]) {
+	background-color: #b5e3ff0b;
+}
+body.dm-glass :is(.cbi-section-table, .table) .tr:hover .td:not([style*="background"]) { background-color: #a4d5ff18; }
+body.dm-glass :is(.ifacebox, .ifacebadge, .cbi-dynlist > .item, .cbi-select, .cbi-dropdown:not(.btn):not(.cbi-button),
+	pre, textarea, select, input[type="text"], input[type="number"], input[type="password"], input[type="search"],
+	input[type="email"], input[type="url"], input[type="tel"], .tabs > li:not(.active), .cbi-tab-disabled,
+	.zm-seg, .zm-s2-nav, .zm-mon-tabs, .zm-tabsplit, .zm-dom-list, .zm-actions .cbi-button-neutral):not([style*="background"]) {
+	background-color: var(--dm-field);
+	border-color: #b2d8ff3b;
+	color: var(--ink);
+}
+body.dm-glass :is(input, textarea, select):focus { border-color: var(--accent); }
+body.dm-glass select option { background: #0d192c; color: var(--ink); }
+body.dm-glass :is(.tabs, .cbi-tabmenu) { background: transparent; }
+body.dm-glass :is(.tabs > .active, .cbi-tabmenu .cbi-tab) { background: #145149a8; border-color: #40e3bb6b; }
+body.dm-glass :is(.tabs > .active, .cbi-tabmenu .cbi-tab) a { color: #77f8da; }
+body.dm-glass :is(.btn, .cbi-button):not(.active, [disabled], [style*="background"]) {
+	box-shadow: inset 0 1px 0 #cef6ff18;
+}
+/* Диалоги, подсказки и списки поверх других панелей требуют более плотного фона. */
+body.dm-glass :is(.modal, dialog, .zm-dlg-card, .zm-find-card, .zm-find, .zm-mon-xtip, .cbi-dropdown[open] > ul.dropdown,
+	.cbi-tooltip:not(.error, .warning, .success), .alert-message.notice) {
+	background: var(--dm-shine), var(--dm-float);
+	border-color: #aaccff42;
+	box-shadow: var(--dm-edge);
+	-webkit-backdrop-filter: var(--dm-blur, none);
+	backdrop-filter: var(--dm-blur, none);
+	color: var(--ink);
+}
+body.dm-glass #maincontent :is(.zm-dlg-card, .zm-find-card) { background-color: var(--dm-float); }
+body.dm-glass .modal .cbi-section { background-color: #06132430; }
+body.dm-glass #maincontent :is(.cbi-section, .zm-card, .card, .panel):has(.cbi-dropdown[open]) {
+	position: relative;
+	z-index: 20;
+}
 @media (max-width: 1020px) {
 	body.dm-glass.dm-open #dm-side {
-		background-color: rgb(10 21 38 / calc(100% - var(--dm-transparency, 55%) * .24));
+		background-color: var(--dm-float);
 		box-shadow: 0 0 0 100vmax #02061199, inset -1px 0 #dcf4ff1c;
 	}
 }
