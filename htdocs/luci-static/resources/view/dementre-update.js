@@ -1,13 +1,6 @@
 'use strict';
 'require view';
-'require fs';
-'require rpc';
-
-const helper = '/usr/libexec/dementre-update';
-const access = rpc.declare({
-	object: 'session', method: 'access',
-	params: ['scope', 'object', 'function'], expect: { access: false }
-});
+'require session';
 
 const messages = {
 	network: 'Не удалось скачать данные с GitHub. Проверьте подключение роутера, DNS и системное время.',
@@ -22,28 +15,23 @@ const messages = {
 	failed: 'Не удалось выполнить команду. Войдите в LuCI заново и проверьте права доступа.'
 };
 
-function invoke(action) {
-	return fs.exec_direct(helper, [action], 'json');
-}
-
 return view.extend({
 	handleSaveApply: null,
 	handleSave: null,
 	handleReset: null,
 
-	load() {
-		return Promise.all([
-			L.resolveDefault(invoke('status'), {}),
-			L.resolveDefault(access('file', helper + ' update', 'exec'), false)
-		]);
+	async load() {
+		const release = await L.require('dementre-release');
+		return Promise.all([release, release.invoke('status'), release.allowed('update')]);
 	},
 
-	render([data, mayInstall]) {
+	render([release, data, mayInstall]) {
 		const writable = L.hasViewPermission();
 		const installed = E('strong', {}, [data.installed || '—']);
 		const latest = E('strong', {}, ['—']);
 		const message = E('p', { class: 'dm-feedback', role: 'status', 'aria-live': 'polite' });
 		const details = E('div');
+		const notes = E('div');
 		const check = E('button', { type: 'button', class: 'btn cbi-button-action' }, ['Проверить обновления']);
 		const download = E('button', { type: 'button', class: 'btn cbi-button-action' }, ['Скачать на роутер']);
 		const update = E('button', { type: 'button', class: 'btn cbi-button-apply' }, ['Обновить']);
@@ -58,14 +46,21 @@ return view.extend({
 		async function run(action) {
 			check.disabled = download.disabled = update.disabled = true;
 			details.replaceChildren();
+			if (action === 'check') notes.replaceChildren();
 			message.dataset.state = 'pending';
 			message.textContent = {
 				check: 'Проверяем последний выпуск на GitHub…',
 				download: 'Скачиваем пакет и сверяем SHA-256…',
 				update: 'Проверяем пакет и устанавливаем обновление. Не выключайте роутер…'
 			}[action];
-			const result = await L.resolveDefault(invoke(action), {});
-			check.disabled = false;
+			const result = await release.invoke(action);
+			check.disabled = result.status === 'updated';
+			if (result.status === 'available') {
+				notes.dataset.version = result.latest;
+				notes.replaceChildren(release.changes(result));
+			} else if (result.status === 'current' || (result.latest && result.latest !== notes.dataset.version)) {
+				notes.replaceChildren();
+			}
 			toggle(download, writable && result.status === 'available');
 			toggle(update, writable && mayInstall && ['available', 'downloaded'].includes(result.status));
 			latest.textContent = result.latest || '—';
@@ -73,7 +68,7 @@ return view.extend({
 
 			message.dataset.state = result.status || 'failed';
 			if (result.status === 'updated') {
-				message.textContent = 'Dementre обновлена до версии ' + result.installed + '. Установочный файл удалён.';
+				release.complete(message, result);
 				details.append(E('a', { href: window.location.href }, ['Перезагрузить страницу']));
 			} else if (result.status === 'current') {
 				message.textContent = 'Более новых версий для OpenWrt 25 нет.';
@@ -112,6 +107,7 @@ return view.extend({
 		check.addEventListener('click', () => run('check'));
 		download.addEventListener('click', () => run('download'));
 		update.addEventListener('click', () => run('update'));
+		if (!session.getLocalData('dm-checked')) run('check');
 		return E('div', { class: 'cbi-map' }, [
 			E('h2', {}, ['Обновление Dementre']),
 			E('div', { class: 'cbi-section dm-update' }, [
@@ -122,10 +118,11 @@ return view.extend({
 				E('p', {}, ['Роутер проверяет ',
 					E('a', { href: 'https://github.com/DementreX/Theme_Dementre_OpenWRT/tree/openwrt-25/packages/apk',
 						target: '_blank', rel: 'noreferrer' }, ['пакеты для OpenWrt 25 на GitHub']),
-					' только по вашему запросу. ',
+					' при входе в LuCI и по кнопке проверки. ',
 					mayInstall && writable
 						? 'Кнопка «Обновить» установит версию из ветки openwrt-25. После успешной установки роутер удалит файл .apk.'
 						: 'Для установки через эту страницу требуется отдельное разрешение.']),
+				notes,
 				E('div', { class: 'dm-update-actions' }, [check, download, update]),
 				message, details
 			])

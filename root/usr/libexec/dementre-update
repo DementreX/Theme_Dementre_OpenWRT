@@ -6,15 +6,15 @@ repo=DementreX/Theme_Dementre_OpenWRT
 package=luci-theme-dementre
 
 reply() {
-	printf '{"status":"%s","installed":"%s","latest":"%s","path":"%s"}\n' \
-		"$1" "$installed" "$latest" "$saved"
+	printf '{"status":"%s","installed":"%s","latest":"%s","path":"%s","changes":%s}\n' \
+		"$1" "$installed" "$latest" "$saved" "$changes"
 	exit 0
 }
 
 fetch() (
 	# Ограничиваем размер каждого ответа, чтобы не заполнить оперативную память.
-	ulimit -f 2048 || exit 1
-	uclient-fetch -q -T 12 -U Dementre-LuCI -O "$2" "$1" 2>/dev/null
+	ulimit -f "${3:-2048}" || exit 1
+	uclient-fetch -q -T "${4:-12}" -U Dementre-LuCI -O "$2" "$1" 2>/dev/null
 )
 
 # Читаем только локальную базу apk, без запроса к зеркалам OpenWrt.
@@ -41,6 +41,7 @@ install_update() {
 	reply updated
 }
 
+changes='[]'
 installed=
 latest=
 saved=
@@ -81,7 +82,15 @@ case "$(apk version -t "$installed" "$latest")" in
 	'='|'>') reply current ;;
 	*) reply metadata ;;
 esac
-[ "$1" = check ] && reply available
+if [ "$1" = check ]; then
+	# Описание относится только к найденной сборке. Его отсутствие не мешает установке.
+	if fetch "$base/changes-$latest.json" "$work/notes" 16 5 &&
+		[ "$(jsonfilter -i "$work/notes" -e '@.version' 2>/dev/null)" = "$latest" ] &&
+		[ "$(jsonfilter -i "$work/notes" -t '@.changes' 2>/dev/null)" = array ]; then
+		notes=$(jsonfilter -i "$work/notes" -e '@.changes' 2>/dev/null) && changes=${notes:-[]}
+	fi
+	reply available
+fi
 
 target="/tmp/$file"
 # Используем уже скачанный пакет только после повторной сверки с выпуском.

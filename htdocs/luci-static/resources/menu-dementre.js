@@ -345,6 +345,14 @@ return baseclass.extend({
 		ui.menu.load().then(tree => {
 			render(tree);
 			const groups = tree.children?.admin?.children;
+			// На странице обновления первая проверка выполняется самой формой.
+			const page = L.env.dispatchpath.join('/');
+			if (groups?.dementre?.children?.update?.satisfied && !session.getLocalData('dm-checked') &&
+				page !== 'admin/dementre/update' && page !== 'admin/system/dementre') {
+				L.require('dementre-release').then(release => release.login()).catch(() => {
+					// Ошибки фоновой проверки не должны мешать работе LuCI.
+				});
+			}
 			if (options.zm === 'install' && L.env.dispatchpath[0] === 'admin' &&
 				!groups?.services?.children?.['zapret-manager']) {
 				const nav = document.getElementById('topmenu');
