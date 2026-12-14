@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const src = fs.readFileSync(path.join(__dirname, '../htdocs/luci-static/resources/menu-dementre.js'), 'utf8');
 const menuSource = src.slice(0, src.indexOf('return baseclass.extend'));
+const manifest = require('../root/usr/share/luci/menu.d/luci-theme-dementre.json');
 const managerPath = 'admin/services/zapret-manager';
 
 function element(tag, attrs, child) {
@@ -31,6 +32,15 @@ function render(route, options = {}) {
 	const tree = { children: { admin: { title: 'Администрирование', children: {
 		services: { title: 'Службы', children: services }
 	} } } };
+	if (options.theme) {
+		const groups = tree.children.admin.children;
+		groups.logout = { title: 'Выйти' };
+		groups.dementre = { ...manifest['admin/dementre'], children: {
+			settings: { ...manifest['admin/dementre/settings'], satisfied: !options.noSettings },
+			update: manifest['admin/dementre/update']
+		} };
+		groups.other = { title: 'Другой раздел' };
+	}
 	const ui = { menu: { getChildren(parent) {
 		return Object.entries(parent.children || {}).filter(([, n]) => n.satisfied !== false)
 			.map(([name, n]) => n.action?.type === 'alias'
@@ -101,4 +111,24 @@ assert.equal(componentState({ zapret2: 1, flow_warn: true }, 'zapret2'), 'warnin
 assert.equal(componentState({ zapret2: 0, flow_warn: true }, 'zapret2'), null);
 assert.equal(componentState({ dots: { ts: 4 }, tsc: 3 }, 'ts'), 'warning');
 assert.equal(componentState({ awg: 1, awg_total: 0 }, 'awg'), 'stopped');
-console.log('Проверки меню и индикаторов Zapret Manager пройдены');
+const theme = render('admin/dementre/settings', { theme: true });
+const section = theme.nav.at(-2);
+assert.equal(theme.nav.at(-1).textContent, 'Выйти');
+assert.equal(section.open, true);
+assert.deepEqual(section.children.map(row => row.textContent), ['Dementre', 'Настройки темы', 'Обновление темы']);
+assert.equal(section.children[1]['aria-current'], 'page');
+assert.equal(section.children[2].href, 'admin/dementre/update');
+assert.equal(manifest['admin/system/dementre'].title, undefined);
+assert.equal(manifest['admin/system/dementre'].action.path, section.children[2].href);
+const restricted = render('admin/dementre/update', { theme: true, noSettings: true }).nav.at(-2);
+assert.equal(restricted.children.length, 2);
+assert.equal(restricted.children[1]['aria-current'], 'page');
+for (const group of theme.nav.filter(item => item.tag === 'details')) {
+	for (const item of group.children) {
+		const icon = item.children[0];
+		assert.equal(icon.tag, 'svg');
+		assert.equal(icon['aria-hidden'], 'true');
+		assert.ok(icon.children[0].d.startsWith('M'));
+	}
+}
+console.log('Проверки меню Dementre, значков и индикаторов Zapret Manager пройдены');

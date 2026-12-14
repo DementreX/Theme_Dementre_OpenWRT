@@ -72,11 +72,15 @@ body.dm-admin:not(.dm-blank) { padding-left: var(--rail); }
 	border-width: 0 1.5px 1.5px 0;
 }
 #topmenu details[open] summary::after { transform: rotate(45deg); }
-#topmenu svg { width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
-#topmenu details a { overflow-wrap: anywhere; padding: 8px 8px 8px 47px; font-size: 13px; font-weight: 430; color: var(--muted); }
+#topmenu svg { flex: none; width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
+#topmenu details a { overflow-wrap: anywhere; padding: 8px 8px 8px 22px; gap: 9px; font-size: 13px; font-weight: 430; color: var(--muted); }
 #topmenu a:hover, #topmenu summary:hover { background: #19263a; color: white; }
 #topmenu details[open] summary { color: var(--ink); }
-#topmenu details[open] svg { color: var(--accent); }
+#topmenu details a svg { width: 16px; height: 16px; }
+#topmenu[data-icons="0"] details a svg { display: none; }
+#topmenu[data-icons="0"] details a { padding-left: 47px; }
+#topmenu details[open] summary svg { color: var(--accent); }
+#topmenu summary svg.dm-logo { fill: currentColor; stroke: none; }
 #topmenu a[aria-current] { color: var(--accent); background: #153334; font-weight: 600; }
 #topmenu > a:last-child { margin-top: 21px; border-top: 1px solid var(--line); border-radius: 0; padding-top: 18px; }
 body > header, body > footer {
@@ -220,3 +224,56 @@ input, select, textarea, .cbi-dropdown, .btn, .cbi-button { border-radius: 7px; 
 	background: rgb(var(--dm-dot));
 	box-shadow: 0 0 0 3px rgba(var(--dm-dot), .16), 0 0 10px rgba(var(--dm-dot), .48);
 }
+
+/* Переключатели оформления используют штатные флажки LuCI. */
+#cbi-dementre { max-width: 760px; }
+#cbi-dementre .cbi-map-descr { color: var(--muted); line-height: 1.5; margin-bottom: 18px; }
+#cbi-dementre .cbi-value {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) auto;
+	gap: 5px 16px;
+	padding: 15px 0;
+	border-bottom: 1px solid var(--line);
+}
+#cbi-dementre .cbi-value:last-child { padding-bottom: 4px; border-bottom: 0; }
+#cbi-dementre .cbi-value::after, #cbi-dementre .cbi-value-description::before { display: none; }
+#cbi-dementre .cbi-value-title {
+	width: auto;
+	margin: 0;
+	padding: 0;
+	color: var(--ink);
+	text-align: left;
+	font: 550 14px/1.45 system-ui;
+	cursor: pointer;
+}
+#cbi-dementre .cbi-value-field { display: contents; }
+#cbi-dementre .cbi-value-description { color: var(--muted); font: 13px/1.5 system-ui; margin: 0; padding: 0; }
+#cbi-dementre .cbi-checkbox { grid-area: 1 / 2 / 3; align-self: center; }
+#cbi-dementre .cbi-checkbox input {
+	appearance: none;
+	display: block;
+	width: 42px;
+	height: 24px;
+	margin: 0;
+	padding: 3px;
+	box-sizing: border-box;
+	border-radius: 20px;
+	border: none;
+	background: #465873;
+	cursor: pointer;
+}
+#cbi-dementre .cbi-checkbox input::after { display: none; }
+#cbi-dementre .cbi-checkbox input::before {
+	position: static;
+	border: none;
+	content: '';
+	display: block;
+	width: 18px;
+	height: 18px;
+	border-radius: 50%;
+	background: var(--ink);
+}
+#cbi-dementre .cbi-checkbox input:checked { background: var(--accent); }
+#cbi-dementre .cbi-checkbox input:checked::before { background: #0c302a; transform: translateX(18px); }
+#cbi-dementre .cbi-checkbox input:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+#cbi-dementre .cbi-checkbox input:disabled { opacity: .55; cursor: default; }

@@ -21,5 +21,10 @@
 				"/usr/libexec/dementre-update update": [ "exec" ]
 			}
 		}
+	},
+	"luci-theme-dementre-settings": {
+		"description": "Настройки оформления Dementre",
+		"read": { "uci": [ "dementre" ] },
+		"write": { "uci": [ "dementre" ] }
 	}
 }

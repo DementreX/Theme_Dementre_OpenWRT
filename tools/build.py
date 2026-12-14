@@ -6,7 +6,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = "luci-theme-dementre"
-VERSION = "0.4.0-1"
+VERSION = "0.5.0-1"
 
 
 def archive(files):
@@ -58,6 +58,7 @@ default_postinst "$0" "$@" || exit $?
 '''
     meta = {
         "control": (control.encode(), 0o644),
+        "conffiles": (b"/etc/config/dementre\n", 0o644),
         "postinst": (postinst, 0o755),
         "prerm": ((ROOT / "tools/prerm").read_bytes(), 0o755),
     }

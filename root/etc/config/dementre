@@ -1,0 +1,4 @@
+config theme 'main'
+	option icons '1'
+	option indicators '1'
+	option dashboard '1'
