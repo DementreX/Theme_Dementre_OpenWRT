@@ -1,4 +1,4 @@
-"""Проверка вкладки «Жидкое стекло» с локальными скриптами LuCI и имитацией UCI."""
+"""Проверка оформления с локальными скриптами LuCI и имитацией UCI."""
 import argparse
 from pathlib import Path
 from shutil import which
@@ -16,6 +16,7 @@ html = """<!DOCTYPE html><html lang="ru" data-darkmode="true">
 <link rel="stylesheet" href="/luci-static/bootstrap/cascade.css">
 <link rel="stylesheet" href="/luci-static/bootstrap/mobile.css" media="(max-width:854px)">
 <link rel="stylesheet" href="/luci-static/dementre/cascade.css">
+<script src="/luci-static/dementre/daylight.js"></script>
 <script>window.TR = {};</script>
 <script src="/luci-static/resources/cbi.js"></script>
 <body class="dm-admin" data-page="admin-dementre-settings">
@@ -74,6 +75,12 @@ with sync_playwright() as pw:
     slider = page.get_by_role("slider", name="Прозрачность панелей")
     panel = page.locator("#cbi-dementre .cbi-section").first
     gallery = page.locator('li[data-tab="wallpaper"] a')
+    root = page.locator("html")
+    mode = page.locator(".dm-modes input:checked")
+    expect(mode).to_have_value("dark")
+    page.get_by_role("radio", name="Светлая").check()
+    expect(root).to_have_attribute("data-darkmode", "false")
+    assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     gallery.click()
     expect(page.locator('.dm-wallpapers input:checked')).to_have_value('default')
     assert page.locator('.dm-wallpapers .cbi-radio').evaluate_all(
@@ -103,6 +110,10 @@ with sync_playwright() as pw:
     expect(toggle).not_to_be_checked()
     assert not page.locator("body.dm-glass").count()
     assert page.evaluate("document.body.dataset.dmWallpaper") == "default"
+    expect(mode).to_have_value("dark")
+    expect(root).to_have_attribute("data-darkmode", "true")
+    page.locator('li[data-tab="appearance"] a').click()
+    page.get_by_role("radio", name="Время суток").check()
     gallery.click()
     page.locator('.dm-wallpapers input[value="peaks"]').check()
     tab.click()
@@ -112,8 +123,10 @@ with sync_playwright() as pw:
     page.wait_for_function("() => document.querySelector('input[type=range]')?.value === '70'")
     page.wait_for_load_state("networkidle")
     assert values["glass"] == "1" and values["transparency"] == "70" and values["snow"] == "1"
-    assert values["wallpaper"] == "peaks"
+    assert values["wallpaper"] == "peaks" and values["mode"] == "auto"
     page.reload()
+    expect(mode).to_have_value("auto")
+    expect(root).to_have_attribute("data-dm-mode", "auto")
     tab.click()
     expect(slider).to_have_value("70")
     expect(toggle).to_be_checked()
@@ -131,5 +144,30 @@ with sync_playwright() as pw:
     assert page.evaluate("document.body.dataset.dmWallpaper") == "peaks"
     assert page.locator(".zm-card").evaluate("x => getComputedStyle(x).backdropFilter") == "none"
     assert not errors, errors
+    # Ускоряем только часы простой страницы, чтобы проверить целые сутки без ожидания.
+    clock = browser.new_page(timezone_id="Europe/Moscow")
+    clock.clock.install(time="2026-03-01T05:58:00+03:00")
+    clock.clock.pause_at("2026-03-01T05:59:00+03:00")
+    clock.set_content('<!doctype html><html data-dm-mode="auto"><body></body></html>')
+    clock.add_style_tag(path=htdocs / "luci-static/dementre/cascade.css")
+    clock.add_script_tag(path=htdocs / "luci-static/dementre/daylight.js")
+
+    def palette(minutes):
+        if minutes:
+            clock.clock.fast_forward(minutes * 60000)
+        return clock.evaluate("""() => [document.documentElement.dataset.darkmode,
+            getComputedStyle(document.body).backgroundColor]""")
+
+    night = palette(0)
+    morning = palette(61)
+    late_morning = palette(60)
+    noon = palette(60)
+    assert night[0] == morning[0] == 'true' and late_morning[0] == noon[0] == 'false'
+    assert len({night[1], morning[1], late_morning[1], noon[1]}) == 4
+    assert palette(540) == noon
+    assert palette(60) == late_morning
+    assert palette(60) == morning
+    assert palette(60) == night
+    assert palette(180) == night
     browser.close()
-print("Фоны, карточки плагинов, предпросмотр, крайние значения, сброс и сохранение прозрачности проверены")
+print("Режимы темы, смена времени суток, фоны, карточки плагинов, предпросмотр, крайние значения, сброс и сохранение прозрачности проверены")

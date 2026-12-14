@@ -9,7 +9,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "root/usr/libexec/dementre-update"
-NAME = "luci-theme-dementre-0.8.3-r1.apk"
+NAME = "luci-theme-dementre-0.8.4-r1.apk"
 
 
 def stub(name, text):
@@ -38,11 +38,11 @@ case "$1" in
         [ "$2" = "--from" ] && [ "$3" = installed ] && [ "$6" = luci-theme-dementre ] || exit 1
         echo 'Name: luci-theme-dementre'
         if [ -e installing ]; then
-            [ -s luci-theme-dementre-0.8.3-r1.apk ] || exit 1
+            [ -s luci-theme-dementre-0.8.4-r1.apk ] || exit 1
             case "${RESULT:-}" in
                 unknown) exit 1 ;;
                 previous) echo 'Version: 0.7.2-r1' ;;
-                *) echo 'Version: 0.8.3-r1' ;;
+                *) echo 'Version: 0.8.4-r1' ;;
             esac
             echo "Status: ${STATE:-installed}"
         else
@@ -53,24 +53,24 @@ case "$1" in
         test "$2" = --allow-untrusted
         test "$4" = json
         echo "${PKG:-luci-theme-dementre}"
-        echo "${INNER:-0.8.3-r1}"
+        echo "${INNER:-0.8.4-r1}"
         echo "${ARCH:-noarch}" ;;
     add)
         test "$#" -eq 6
         test "$2 $3 $4 $5" = "--no-network --repositories-file /dev/null --allow-untrusted"
-        test "$6" -ef luci-theme-dementre-0.8.3-r1.apk
+        test "$6" -ef luci-theme-dementre-0.8.4-r1.apk
         touch installing
         case "${RESULT:-}" in
             error) exit 1 ;;
             replaced)
                 echo other > other
-                mv other luci-theme-dementre-0.8.3-r1.apk ;;
+                mv other luci-theme-dementre-0.8.4-r1.apk ;;
         esac ;;
     version)
-        [ "$2" = '-t' ] && [ "$4" = 0.8.3-r1 ] || exit 1
+        [ "$2" = '-t' ] && [ "$4" = 0.8.4-r1 ] || exit 1
         case "$3" in
             0.7.2-r1) echo '<' ;;
-            0.8.3-r1) echo '=' ;;
+            0.8.4-r1) echo '=' ;;
             0.10.0-r1) echo '>' ;;
             *) exit 1 ;;
         esac ;;
@@ -84,7 +84,7 @@ esac
 case "$8" in
     https://raw.githubusercontent.com/DementreX/Theme_Dementre_OpenWRT/openwrt-25/packages/apk/SHA256SUMS)
         cp sums "$7" ;;
-    https://raw.githubusercontent.com/DementreX/Theme_Dementre_OpenWRT/openwrt-25/packages/apk/luci-theme-dementre-0.8.3-r1.apk)
+    https://raw.githubusercontent.com/DementreX/Theme_Dementre_OpenWRT/openwrt-25/packages/apk/luci-theme-dementre-0.8.4-r1.apk)
         cp package "$7" ;;
     *) exit 1 ;;
 esac
@@ -101,13 +101,13 @@ esac
     check("download", "metadata", ARCH="x86_64")
     check("download", "metadata", INNER="0.7.2-r1")
     check("check", "available")
-    check("download", "current", VERSION="0.8.3-r1")
+    check("download", "current", VERSION="0.8.4-r1")
     check("download", "current", VERSION="0.10.0-r1")
     assert not (temp / NAME).exists()
     assert check("download", "downloaded")["path"] == str(temp / NAME)
     (temp / "package").write_bytes(b"")
     check("download", "checksum")
-    (temp / "sums").write_text(f"{digest}  luci-theme-dementre-0.8.3-../other-r1.apk\n")
+    (temp / "sums").write_text(f"{digest}  luci-theme-dementre-0.8.4-../other-r1.apk\n")
     check("download", "metadata")
     assert (temp / NAME).read_bytes() == data
     (temp / "sums").write_text(f"{digest}  {NAME}\n")
@@ -117,7 +117,7 @@ esac
     with (temp / "dementre-update.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         check("update", "busy")
-    check("update", "current", VERSION="0.8.3-r1")
+    check("update", "current", VERSION="0.8.4-r1")
     assert cached.read_bytes() == data
     cached.write_bytes(b"damaged")
     check("update", "checksum")
@@ -141,7 +141,7 @@ esac
         if direct:
             (temp / "package").write_bytes(data)
         response = check("update", "updated")
-        assert response["installed"] == "0.8.3-r1" and not response["path"]
+        assert response["installed"] == "0.8.4-r1" and not response["path"]
         assert not cached.exists()
         assert unrelated.read_bytes() == b"other"
         (temp / "installing").unlink()
