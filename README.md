@@ -1,5 +1,9 @@
 # Dementre для LuCI на OpenWrt 25.12 и новее
 
+### Навигация по веткам
+
+[Главная](https://github.com/DementreX/Theme_Dementre_OpenWRT/tree/main) · [OpenWrt 24.10](https://github.com/DementreX/Theme_Dementre_OpenWRT/tree/openwrt-24) · **OpenWrt 25.12 (текущая ветка)**
+
 ## Выберите версию OpenWrt
 
 | Прошивка | Пакет | Ветка и инструкция | Скачать |
