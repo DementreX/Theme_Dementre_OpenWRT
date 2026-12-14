@@ -10,8 +10,8 @@
 
 | Прошивка | Пакет | Ветка и инструкция | Скачать |
 | --- | --- | --- | --- |
-| OpenWrt 24.10.x | IPK · opkg · 0.7.6-1 | [openwrt-24](https://github.com/DementreX/Theme_Dementre_OpenWRT/tree/openwrt-24) | [![Скачать IPK](https://img.shields.io/badge/OpenWrt_24-Скачать_IPK-238636?style=for-the-badge)](https://raw.githubusercontent.com/DementreX/Theme_Dementre_OpenWRT/v0.7.6/packages/v0.7.6/luci-theme-dementre_0.7.6-1_all.ipk) |
-| OpenWrt 25.12.x | APK · apk · 0.8.4-r1 | [openwrt-25](https://github.com/DementreX/Theme_Dementre_OpenWRT/tree/openwrt-25) | [![Скачать APK](https://img.shields.io/badge/OpenWrt_25-Скачать_APK-2563eb?style=for-the-badge)](https://raw.githubusercontent.com/DementreX/Theme_Dementre_OpenWRT/openwrt-25/packages/apk/luci-theme-dementre-0.8.4-r1.apk) |
+| OpenWrt 24.10.x | IPK · opkg · 0.7.7-1 | [openwrt-24](https://github.com/DementreX/Theme_Dementre_OpenWRT/tree/openwrt-24) | [![Скачать IPK](https://img.shields.io/badge/OpenWrt_24-Скачать_IPK-238636?style=for-the-badge)](https://raw.githubusercontent.com/DementreX/Theme_Dementre_OpenWRT/v0.7.7/packages/v0.7.7/luci-theme-dementre_0.7.7-1_all.ipk) |
+| OpenWrt 25.12.x | APK · apk · 0.8.5-r1 | [openwrt-25](https://github.com/DementreX/Theme_Dementre_OpenWRT/tree/openwrt-25) | [![Скачать APK](https://img.shields.io/badge/OpenWrt_25-Скачать_APK-2563eb?style=for-the-badge)](https://raw.githubusercontent.com/DementreX/Theme_Dementre_OpenWRT/openwrt-25/packages/apk/luci-theme-dementre-0.8.5-r1.apk) |
 
 > [!IMPORTANT]
 > Проверьте версию прошивки командой `cat /etc/openwrt_release`. IPK и APK не взаимозаменяемы. Совместимость с более новыми выпусками проверяйте отдельно.
@@ -43,7 +43,7 @@
 | Жидкое стекло | [Отдельная вкладка в настройках темы](https://github.com/DementreX/Theme_Dementre_OpenWRT/blob/openwrt-25/docs/glass.png) с предпросмотром и регулировкой прозрачности от 0 до 85%. По умолчанию выключено. |
 | Тёмные фоны | [Пять встроенных фонов](https://github.com/DementreX/Theme_Dementre_OpenWRT/blob/openwrt-25/docs/wallpapers.png) с предпросмотром. Действуют на странице входа и в LuCI, работают со стеклом и без него. |
 | Зимние эффекты | [Снегопад и сугробы](https://github.com/DementreX/Theme_Dementre_OpenWRT/blob/openwrt-25/docs/snow.png) включаются отдельно. Снег можно счищать мышью или пальцем. По умолчанию оба эффекта выключены. |
-| Обновление темы | Проверка новых версий, загрузка пакета на роутер, проверка SHA-256 и установка из LuCI. |
+| Обновление темы | Проверка при входе, список изменений, установка с подтверждением и автоматическое обновление страницы. |
 | Разграничение доступа | Отдельные права LuCI для настроек, загрузки и установки обновлений. |
 
 ## Совместимость
@@ -64,7 +64,7 @@
 - [OpenWrt 24.10 — инструкция IPK](https://github.com/DementreX/Theme_Dementre_OpenWRT/tree/openwrt-24)
 - [OpenWrt 25.12 — инструкция APK](https://github.com/DementreX/Theme_Dementre_OpenWRT/tree/openwrt-25)
 
-После установки выберите Dementre в LuCI: **Система → Система → Язык и стиль**. Обновления доступны в разделе **Dementre → Обновление темы**.
+После установки выберите Dementre в LuCI: **Система → Система → Язык и стиль**. При входе LuCI предложит установить новую версию или отложить обновление. Для перехода с предыдущих выпусков один раз откройте **Dementre → Обновление темы → Проверить обновления**, нажмите **Обновить** и после установки обновите страницу.
 
 ## Разработка и обратная связь
 
