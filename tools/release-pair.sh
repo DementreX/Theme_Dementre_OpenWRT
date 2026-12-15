@@ -40,6 +40,7 @@ p.write_text(s.replace(f'VERSION = "{old}"',f'VERSION = "{new}"'))
 PY
     while IFS= read -r -d '' p; do node --check "$p"; done < <(find htdocs -type f -name '*.js' -print0)
     sh -n root/usr/libexec/rpcd/dementre.wallpaper
+    python3 "$work/main/tools/check-wallpaper-transport.py" root/usr/libexec/rpcd/dementre.wallpaper
     python3 -m json.tool root/usr/share/rpcd/acl.d/luci-theme-dementre.json >/dev/null
     node tools/check.js
     node tools/check-login.js
@@ -74,7 +75,7 @@ s=Path("README.md");t=s.read_text().replace(old,new).replace(old.replace("-","--
 if old=="0.7.25-1": t=t.replace("v0.7.25","v0.7.26")
 t=t.replace("## В разработке — фоны и адаптивная палитра","## Фоны и адаптивная палитра")
 t=t.replace("Эти изменения пока доступны только в исходниках, не в опубликованных пакетах. ","")
-t=re.sub(r"Доступны пять тёмных фонов — [^.]+\\.", "Доступны 15 встроенных фонов и собственное изображение.", t)
+t=re.sub(r"Доступны пять тёмных фонов — [^.]+", "Доступны 15 встроенных фонов и собственное изображение.", t)
 s.write_text(t)
 PY
     python3 tools/check-install.py
