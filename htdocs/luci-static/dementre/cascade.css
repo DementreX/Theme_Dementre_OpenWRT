@@ -1532,3 +1532,55 @@ body.dm-glass > #dm-side {
 	#view .cbi-title-section > .cbi-title-buttons:has(> button:only-child),
 	#view .cbi-title-buttons > button:only-child { width: 100%; }
 }
+
+
+/* Адаптивная палитра и дополнительные лёгкие фоны (без сетевых запросов). */
+[data-dm-wallpaper="sunset"] { --dm-picture: radial-gradient(circle at 72% 45%, #ffd39a 0 9%, transparent 9.5%), linear-gradient(172deg, transparent 63%, #4e294f 63.5% 76%, #251e3e 76.5%), linear-gradient(145deg,#412c68,#ed785d 63%,#f6ba76); --dm-focus: 62%; }
+[data-dm-wallpaper="ocean"] { --dm-picture: radial-gradient(ellipse at 75% -15%,#7ef4ea 0,transparent 58%), repeating-linear-gradient(165deg,transparent 0 42px,#7be8ef12 43px 47px,transparent 49px 90px), linear-gradient(150deg,#08738b,#082c59 58%,#07142b); --dm-focus: 62%; }
+[data-dm-wallpaper="desert"] { --dm-picture: radial-gradient(ellipse at 12% 130%,#9f5536 0 48%,transparent 49%), radial-gradient(ellipse at 88% 110%,#e0a267 0 52%,transparent 53%), linear-gradient(150deg,#5b4b61,#e9ba8a); --dm-focus: 62%; }
+[data-dm-wallpaper="sakura"] { --dm-picture: radial-gradient(circle at 76% 21%,#ffe4e9 0 8%,transparent 8.5%), radial-gradient(ellipse at 95% 100%,#853c68 0 27%,transparent 28%), radial-gradient(ellipse at 3% 15%,#e68bab 0 22%,transparent 23%), linear-gradient(130deg,#65496f,#ecb7cb); --dm-focus: 62%; }
+[data-dm-wallpaper="nebula"] { --dm-picture: radial-gradient(ellipse at 80% 34%,#c97ce488,transparent 47%), radial-gradient(ellipse at 25% 65%,#4263c7b0,transparent 48%), radial-gradient(circle at 63% 18%,#fff 0 1px,transparent 2px), linear-gradient(145deg,#11112d,#301648,#101d39); --dm-focus: 62%; }
+[data-dm-wallpaper="cyber"] { --dm-picture: repeating-linear-gradient(90deg,transparent 0 54px,#f747d020 55px 57px), radial-gradient(ellipse at 80% 12%,#f747d080,transparent 52%), radial-gradient(ellipse at 13% 95%,#05d9e880,transparent 54%), linear-gradient(145deg,#130b2e,#252042); --dm-focus: 62%; }
+[data-dm-wallpaper="glacier"] { --dm-picture: linear-gradient(148deg,transparent 53%,#bfdff0 53.5% 64%,#6ba5ca 64.5% 76%,#34638c 76.5%), linear-gradient(25deg,#142c53,#c8e9f5); --dm-focus: 62%; }
+[data-dm-wallpaper="graphite"] { --dm-picture: repeating-linear-gradient(135deg,#ffffff06 0 1px,transparent 1px 9px), radial-gradient(ellipse at 70% 20%,#555b65,transparent 64%), linear-gradient(145deg,#121416,#292e36); --dm-focus: 62%; }
+[data-dm-wallpaper="emerald"] { --dm-picture: radial-gradient(ellipse at 10% 110%,#0b342d 0 44%,transparent 45%), radial-gradient(ellipse at 87% 1%,#69d6a0 0,transparent 55%), linear-gradient(135deg,#10352f,#1d7858,#0b2426); --dm-focus: 62%; }
+[data-dm-wallpaper="abstract"] { --dm-picture: radial-gradient(ellipse at 95% 105%,#5f52ae 0 31%,transparent 32%), radial-gradient(ellipse at 15% 120%,#e1a3e4 0 39%,transparent 40%), radial-gradient(ellipse at 100% -30%,#5bb1d8 0 47%,transparent 48%), linear-gradient(145deg,#27294f,#8c68b8); --dm-focus: 62%; }
+[data-dm-wallpaper="custom"] { --dm-picture: var(--dm-user-picture, linear-gradient(135deg,#27374c,#768aa3)); --dm-focus: 50%; }
+:root[data-dm-palette-active="1"] {
+	--ink: var(--dm-palette-ink); --muted: var(--dm-palette-muted); --line: var(--dm-palette-line);
+	--panel: var(--dm-palette-panel); --accent: var(--dm-palette-accent);
+	--dm-page: var(--dm-palette-page); --dm-text: var(--dm-palette-text);
+	--dm-sidebar: var(--dm-palette-sidebar); --dm-header: var(--dm-palette-header);
+	--dm-nav: var(--dm-palette-nav); --dm-selected: var(--dm-palette-selected);
+	--dm-hover: var(--dm-palette-hover); --dm-row: var(--dm-palette-row);
+	--dm-track: var(--dm-palette-track); --dm-label: var(--dm-palette-label);
+	--dm-button-text: var(--dm-palette-button-text); --dm-button-hover: var(--dm-palette-accent-hover);
+	--dm-switch-off: var(--dm-palette-track); --dm-glass-base: var(--dm-palette-glass);
+	--dm-wall-tint: var(--dm-palette-tint);
+	--primary-color-high: var(--accent); --primary-color-medium: var(--accent); --primary-color-low: var(--accent);
+	--background-color-high: var(--panel); --background-color-medium: var(--dm-row); --background-color-low: var(--dm-page);
+	--text-color-high: var(--ink); --text-color-medium: var(--dm-text); --text-color-low: var(--muted);
+}
+:root[data-dm-palette-active="1"] body[data-dm-wallpaper],
+:root[data-dm-palette-active="1"] body.dm-glass {
+	--muted: var(--dm-palette-muted); --line: var(--dm-palette-line);
+}
+:root[data-dm-palette-active="1"] body[data-dm-wallpaper]:not([data-dm-wallpaper="default"]) { background: var(--dm-page); }
+:root[data-dm-palette-active="1"] body.dm-glass {
+	--dm-field: rgb(var(--dm-glass-base) / calc(100% - var(--dm-transparency, 55%) * .52));
+	--dm-float: rgb(var(--dm-glass-base) / 96%);
+	--dm-shine: linear-gradient(125deg,#ffffff12,transparent 70%);
+}
+:root[data-dm-palette-active="1"] body.dm-glass[data-dm-wallpaper="default"] {
+	background: radial-gradient(ellipse at 75% 12%,var(--dm-palette-selected),transparent 65%),var(--dm-page);
+}
+:root[data-dm-palette-active="1"] body.dm-glass > #dm-side { background-color: var(--dm-sidebar); background-color: color-mix(in srgb,var(--dm-sidebar) calc(100% - var(--dm-sidebar-transparency,55%) * .45),transparent); }
+:root[data-dm-palette-active="1"] body.dm-glass #topmenu a[aria-current],
+:root[data-dm-palette-active="1"] #cbi-dementre .dm-wallpapers input:checked ~ span { background: var(--dm-selected); color: var(--accent); }
+:root[data-dm-palette-active="1"] body.dm-glass select option { background: var(--dm-palette-panel); color: var(--ink); }
+:root[data-dm-palette-active="1"] #cbi-dementre .dm-wallpapers .cbi-radio > span { background: var(--dm-palette-panel); border-color: var(--line); }
+:root[data-dm-palette-active="1"] #cbi-dementre .dm-wallpapers input:checked ~ span { border-color: var(--accent); }
+:root[data-dm-palette-active="1"] #cbi-dementre .dm-wallpapers input:checked ~ span::after { color: var(--dm-button-text); }
+#cbi-dementre input[type="color"] { width: 74px; height: 40px; padding: 3px; cursor: pointer; }
+#cbi-dementre .dm-own-wallpaper { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
+#cbi-dementre .dm-own-wallpaper input { max-width:100%; min-width:0; }

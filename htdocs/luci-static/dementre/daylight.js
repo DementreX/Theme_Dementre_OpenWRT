@@ -5,6 +5,74 @@
 	const root = document.documentElement;
 	let timer;
 
+	// Палитра вычисляется локально; цвета статусов и графиков сохраняют смысл.
+	const seeds = {"aurora":"#43b9a2","peaks":"#7a9bc9","eclipse":"#e49b66","forest":"#6ba77d","waves":"#649cdb","sunset":"#e97c59","ocean":"#29a9c7","desert":"#c18a57","sakura":"#ce739f","nebula":"#946de2","cyber":"#d750e2","glacier":"#82bde0","graphite":"#8c99aa","emerald":"#39ad83","abstract":"#8470db"};
+	const customKey = 'dementre.wallpaper.v1';
+	const hex = value => /^#[0-9a-f]{6}$/i.test(value || '');
+	const defaults = { accent: '#40bfa5', surface: '#526b8b', sidebar: '#526b8b' };
+	function custom() {
+		try {
+			const value = JSON.parse(localStorage.getItem(customKey) || 'null');
+			if (value && hex(value.color) && typeof value.image === 'string' &&
+				value.image.length <= 1800000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(value.image)) return value;
+		} catch {}
+		return null;
+	}
+	function hsl(value) {
+		const [r,g,b] = [1,3,5].map(i => parseInt(value.slice(i,i+2),16)/255);
+		const max = Math.max(r,g,b), min = Math.min(r,g,b), d = max-min, l = (max+min)/2;
+		let h = 0;
+		if (d) h = max === r ? (g-b)/d : max === g ? (b-r)/d+2 : (r-g)/d+4;
+		return [(h*60+360)%360, d ? d/(1-Math.abs(2*l-1))*100 : 0];
+	}
+	function palette() {
+		const data = root.dataset, dark = data.darkmode === 'true';
+		const saved = custom();
+		const name = data.dmWallpaper || 'default';
+		const picture = name === 'custom' && saved ? saved.image : null;
+		if (picture) root.style.setProperty('--dm-user-picture', 'url("' + picture + '")');
+		else if (saved) root.style.setProperty('--dm-user-picture', 'url("' + saved.image + '")');
+		else root.style.removeProperty('--dm-user-picture');
+		const seed = name === 'custom' ? saved?.color : seeds[name];
+		const manual = data.dmPalette === 'manual';
+		const enabled = manual || !!seed;
+		root.dataset.dmPaletteActive = enabled ? '1' : '0';
+		if (document.body) document.body.dataset.dmWallpaper = name === 'custom' && !saved ? 'default' : name;
+		if (!enabled) return;
+		const pick = (key) => manual ? (hex(data['dm' + key[0].toUpperCase() + key.slice(1)]) ? data['dm' + key[0].toUpperCase() + key.slice(1)] : defaults[key]) : seed;
+		const [ah,as] = hsl(pick('accent')), [sh,ss] = hsl(pick('surface')), [nh,ns] = hsl(pick('sidebar'));
+		const s = Math.min(42, ss*.48), n = Math.min(42, ns*.48);
+		const a = Math.min(82, Math.max(as, 5));
+		const col = (h,s,l) => 'hsl(' + h.toFixed(1) + ' ' + s.toFixed(1) + '% ' + l + '%)';
+		const surface = l => col(sh,s,l), nav = l => col(nh,n,l);
+		const accent = l => col(ah,a,l);
+		const vars = {
+			accent: accent(dark?76:31), 'accent-hover': accent(dark?84:24),
+			page: surface(dark?10:94), panel: surface(dark?16:98), sidebar: nav(dark?14:97),
+			header: nav(dark?13:96), row: surface(dark?19:93), hover: surface(dark?23:89),
+			selected: col(ah,Math.min(a,38),dark?24:87), line: surface(dark?29:82),
+			track: surface(dark?27:86), ink: surface(dark?96:12), text: surface(dark?88:20),
+			muted: surface(dark?76:34), nav: nav(dark?86:23), label: surface(dark?79:32),
+			'button-text': dark?'#101418':'#ffffff',
+			'glass': (() => { const sat=s/100,l=(dark?13:96)/100,c=(1-Math.abs(2*l-1))*sat,x=c*(1-Math.abs((sh/60)%2-1)),m=l-c/2;
+				const rgb=sh<60?[c,x,0]:sh<120?[x,c,0]:sh<180?[0,c,x]:sh<240?[0,x,c]:sh<300?[x,0,c]:[c,0,x];
+				return rgb.map(v=>Math.round((v+m)*255)).join(' '); })(),
+			tint: dark ? surface(7).replace(')', ' / .69)') + ', ' + surface(9).replace(')', ' / .40)') + ' 62%, ' + surface(8).replace(')', ' / .57)') :
+				surface(96).replace(')', ' / .86)') + ', ' + surface(96).replace(')', ' / .70)') + ' 62%, ' + surface(94).replace(')', ' / .63)')
+		};
+		for (const [k,v] of Object.entries(vars)) root.style.setProperty('--dm-palette-' + k,v);
+	}
+	document.addEventListener('dm-appearance', event => {
+		const d = event.detail || {};
+		for (const key of ['Wallpaper','Palette','Accent','Surface','Sidebar'])
+			if (typeof d[key.toLowerCase()] === 'string') root.dataset['dm'+key] = d[key.toLowerCase()];
+		palette();
+		document.dispatchEvent(new Event('dm-palette'));
+	});
+	document.addEventListener('DOMContentLoaded', palette);
+	window.addEventListener('storage', event => { if (event.key === customKey) palette(); });
+
+
 	function update() {
 		clearTimeout(timer);
 		const mode = root.dataset.dmMode;
@@ -23,6 +91,7 @@
 		root.dataset.darkmode = String(dark);
 		// В сумерках сближаем оттенки фона, сохраняя контраст текста.
 		root.style.setProperty('--dm-twilight', (Math.min(light, 1 - light) * 200).toFixed(2) + '%');
+		palette();
 		if (changed) {
 			if (document.querySelector('.zm-wrap')) root.classList.toggle('zm-theme-dark', dark);
 			document.dispatchEvent(new Event('dm-palette'));

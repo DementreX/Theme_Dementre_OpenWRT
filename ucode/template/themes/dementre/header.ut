@@ -14,7 +14,11 @@
 	// На странице входа используем только оформление из разрешённого набора.
 	const theme = cursor().get_all('dementre', 'main');
 	const mode = theme?.mode in ['light', 'auto'] ? theme.mode : 'dark';
-	const wallpaper = theme?.wallpaper in ['aurora', 'peaks', 'eclipse', 'forest', 'waves'] ? theme.wallpaper : 'default';
+	const wallpaper = theme?.wallpaper in ['aurora','peaks','eclipse','forest','waves','sunset','ocean','desert','sakura','nebula','cyber','glacier','graphite','emerald','abstract','custom'] ? theme.wallpaper : 'default';
+	const palette = theme?.palette == 'manual' ? 'manual' : 'auto';
+	const accent = match(theme?.palette_accent ?? '', /^#[0-9a-fA-F]{6}$/) ? theme.palette_accent : '#40bfa5';
+	const surface = match(theme?.palette_surface ?? '', /^#[0-9a-fA-F]{6}$/) ? theme.palette_surface : '#526b8b';
+	const sidebar = match(theme?.palette_sidebar ?? '', /^#[0-9a-fA-F]{6}$/) ? theme.palette_sidebar : '#526b8b';
 	const glass = theme?.glass == '1';
 	const transparency = match(theme?.transparency ?? '', /^([0-9]|[1-7][0-9]|8[0-5])$/) ? int(theme.transparency) : 55;
 	const sidebar_transparency = match(theme?.sidebar_transparency ?? '', /^([0-9]|[1-7][0-9]|8[0-5])$/) ? int(theme.sidebar_transparency) : 55;
@@ -26,7 +30,7 @@
 	http.prepare_content('text/html; charset=UTF-8');
 -%}
 <!DOCTYPE html>
-<html lang="{{ dispatcher.lang }}" data-darkmode="{{ mode == 'light' ? 'false' : 'true' }}" data-dm-mode="{{ mode }}">
+<html lang="{{ dispatcher.lang }}" data-darkmode="{{ mode == 'light' ? 'false' : 'true' }}" data-dm-mode="{{ mode }}" data-dm-wallpaper="{{ wallpaper }}" data-dm-palette="{{ palette }}" data-dm-accent="{{ accent }}" data-dm-surface="{{ surface }}" data-dm-sidebar="{{ sidebar }}">
 <head>
 	<meta charset="utf-8">
 	<title>{{ entityencode(boardinfo.hostname ?? '?', true) }} · Dementre LuCI</title>
