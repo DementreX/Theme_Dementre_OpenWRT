@@ -54,7 +54,7 @@ function render(route, options = {}) {
 	const L = { env: { dispatchpath: route.split('/') }, url: (...parts) => parts.join('/') };
 	const renderMenu = new Function('ui', 'document', 'L', 'E', '_',
 		menuSource + 'return render;');
-	renderMenu(ui, document, L, element, title => title)(tree, new Set(options.pins));
+	renderMenu(ui, document, L, element, title => title)(tree, new Set([...(options.nested ? [] : ['zapret-manager']), ...(options.pins || [])]));
 	return { heading: elements['dm-path'].textContent, nav: elements.topmenu.children, tabs: elements.tabmenu.children[0]?.children.map(li => li.children[0]) || [] };
 }
 
@@ -181,6 +181,16 @@ store.set('dementre.menu.test', JSON.stringify({ hidden: ['admin/network'], pins
 assert.ok(read(nav).pins.has('dns'));
 store.set('dementre.personal.test', '1');
 assert.ok(read(nav).hidden.has('admin/network'));
+assert.ok(read(nav).pins.has('zapret-manager'));
+store.set('dementre.menu.test', JSON.stringify({ version: 2, hidden: [], pins: [] }));
 assert.equal(read(nav).pins.size, 0);
 store.set('dementre.personal.test', '0');
 assert.ok(read(nav).hidden.has('admin/system'));
+
+const nested = render(managerPath, { nested: true, alone: true });
+assert.equal(nested.nav.length, 1);
+assert.deepEqual(nested.nav[0].children.map(n => n.textContent), ['Службы', 'Zapret Manager']);
+assert.equal(nested.tabs[0].href, managerPath + '/dashboard');
+assert.equal(nested.tabs[0]['aria-current'], 'page');
+assert.equal(render(managerPath + '/system', { nested: true }).tabs[1]['aria-current'], 'page');
+assert.ok(read(nav).pins.has('zapret-manager'));

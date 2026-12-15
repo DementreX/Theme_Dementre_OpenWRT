@@ -224,7 +224,10 @@ function decodeMenu(raw) {
 	let value;
 	try { value = JSON.parse(raw); } catch { value = null; }
 	const items = list => new Set(Array.isArray(list) ? list.filter(id => typeof id === 'string') : []);
-	return { hidden: items(value?.hidden), pins: items(value?.pins) };
+	const pins = items(value?.pins);
+	// В старых раскладках менеджер всегда был отдельным пунктом.
+	if (value?.version !== 2) pins.add('zapret-manager');
+	return { hidden: items(value?.hidden), pins };
 }
 
 function readMenu(nav) {
@@ -236,7 +239,7 @@ function readMenu(nav) {
 			if (raw) return decodeMenu(raw);
 			// Старый персональный список доступен при первом выборе режима устройства.
 			const legacy = localStorage.getItem('dementre.hidden.' + suffix);
-			if (legacy) return decodeMenu(JSON.stringify({ hidden: JSON.parse(legacy), pins: [...shared.pins] }));
+			if (legacy) return decodeMenu(JSON.stringify({ version: 2, hidden: JSON.parse(legacy), pins: [...shared.pins] }));
 		}
 	} catch {
 		// В приватном режиме используем настройки роутера.
@@ -246,7 +249,7 @@ function readMenu(nav) {
 
 function setupVisibility(nav, pins, hidden) {
 	function saveMenu() {
-		const raw = JSON.stringify({ hidden: [...hidden], pins: [...pins] });
+		const raw = JSON.stringify({ version: 2, hidden: [...hidden], pins: [...pins] });
 		nav.dispatchEvent(new CustomEvent('dm-save-menu', { detail: raw }));
 	}
 	nav.addEventListener('dm-reload-menu', () => {
@@ -400,16 +403,21 @@ function render(tree, pins = new Set()) {
 				current && path[2] === service.name ? active : null);
 		}
 		const manager = children.find(child => child.name === 'zapret-manager');
-		if (manager) separate(nav, manager);
-		const available = children.filter(child => child !== manager);
+		const available = manager ? [manager, ...children.filter(child => child !== manager)] : children;
 		function draw(target) {
 			const rest = [];
+			let active = current && !pins.has(path[2]) ? path : null;
 			for (const service of available) {
 				if (pins.has(service.name)) separate(target, service);
-				else rest.push(service);
+				else if (service === manager) {
+					// Для обычного пункта «Служб» восстанавливаем вкладки исходного узла LuCI.
+					const original = group.children[service.name];
+					rest.push({ ...service, children: original.children });
+					if (active?.[2] === service.name && active.length === 3 && original.action?.type === 'alias')
+						active = original.action.path.split('/');
+				} else rest.push(service);
 			}
-			if (rest.length) addSection(target, group, url, rest,
-				current && path[2] !== 'zapret-manager' && !pins.has(path[2]) ? path : null);
+			if (rest.length) addSection(target, group, url, rest, active);
 		}
 		const start = nav.children.length;
 		draw(nav);

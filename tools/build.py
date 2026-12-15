@@ -7,7 +7,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 PACKAGE = "luci-theme-dementre"
-VERSION = "0.8.17-r1"
+VERSION = "0.8.18-r1"
 EPOCH = int(os.environ.get("SOURCE_DATE_EPOCH", "1797206400"))
 DEPENDS = "luci-base luci-theme-bootstrap luci-mod-status ca-bundle uclient-fetch jsonfilter apk"
 OUTPUT = ROOT / "dist" / f"{PACKAGE}-{VERSION}.apk"
