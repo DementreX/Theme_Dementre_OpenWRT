@@ -149,7 +149,63 @@ function sensor(raw) {
 	return other;
 }
 
+function recordTemperature(samples, reading, now) {
+	const last = samples.at(-1);
+	// Не соединяем разные датчики и замеры после паузы.
+	if (!reading || last && (last.name !== reading.name || now - last.time > 25000))
+		samples.length = 0;
+	if (!reading) return;
+	if (samples.length && now - last.time < 1000) samples.pop();
+	samples.push({ ...reading, time: now });
+	while (samples[0].time < now - 300000 || samples.length > 21) samples.shift();
+}
+
+function drawTemperature(canvas, samples) {
+	const w = canvas.clientWidth, h = canvas.clientHeight;
+	if (!w || !h || !samples.length) return;
+	const scale = window.devicePixelRatio || 1;
+	canvas.width = w * scale;
+	canvas.height = h * scale;
+	const ctx = canvas.getContext('2d');
+	ctx.scale(scale, scale);
+	const values = samples.map(s => s.value);
+	const low = Math.min(...values), high = Math.max(...values);
+	const center = (high + low) / 2;
+	const span = Math.max(4, high - low);
+	const duration = samples.at(-1).time - samples[0].time;
+	const color = getComputedStyle(canvas).getPropertyValue('--tone').trim();
+	let x, y;
+	ctx.beginPath();
+	for (const point of samples) {
+		x = duration ? 4 + (w - 8) * (point.time - samples[0].time) / duration : w - 4;
+		y = h / 2 - (point.value - center) * (h - 8) / span;
+		ctx.lineTo(x, y);
+	}
+	ctx.strokeStyle = color;
+	ctx.lineWidth = 2;
+	ctx.lineJoin = 'round';
+	ctx.stroke();
+	if (duration) {
+		ctx.lineTo(x, h);
+		ctx.lineTo(4, h);
+		const fill = ctx.createLinearGradient(0, 0, 0, h);
+		fill.addColorStop(0, color);
+		fill.addColorStop(1, 'transparent');
+		ctx.globalAlpha = 0.3;
+		ctx.fillStyle = fill;
+		ctx.fill();
+		ctx.globalAlpha = 1;
+	}
+	ctx.beginPath();
+	ctx.arc(x, y, 3, 0, 2 * Math.PI);
+	ctx.fillStyle = color;
+	ctx.fill();
+}
+
 function temperature(card) {
+	const chart = card.querySelector('canvas');
+	const samples = [];
+	new ResizeObserver(() => drawTemperature(chart, samples)).observe(chart);
 	const text = card.querySelector('strong');
 	const label = card.querySelector('small');
 	let busy = false;
@@ -159,6 +215,9 @@ function temperature(card) {
 		try {
 			const reading = sensor(await telemetry('temperature'));
 			text.textContent = reading ? reading.value.toLocaleString('ru-RU', { maximumFractionDigits: 1 }) + ' °C' : '—';
+			recordTemperature(samples, reading, performance.now());
+			chart.hidden = !reading;
+			drawTemperature(chart, samples);
 			label.textContent = reading ? reading.name : 'Нет данных датчика';
 		} finally { busy = false; }
 	};
@@ -433,7 +492,7 @@ function mount() {
 			</article>
 			<article class="dm-metric"><label>Хранилище</label><strong id="dm-storage">—</strong><div class="dm-track"><div></div></div></article>
 			<article class="dm-metric"><label>Клиенты Wi-Fi</label><strong id="dm-wifi">—</strong><div>Сейчас на точках доступа</div></article>
-			<article class="dm-metric dm-temp"><label>Температура</label><strong id="dm-temp">—</strong><small>Проверка датчика…</small></article>
+			<article class="dm-metric dm-temp"><label>Температура</label><strong id="dm-temp">—</strong><canvas hidden role="img" aria-label="Температура за последние 5 минут, °C"></canvas><small>Проверка датчика…</small></article>
 			<article id="dm-map">
 				<div class="dm-map-head"><h2>Карта домашней сети</h2><button class="btn" type="button" aria-label="Обновить карту">Обновить</button></div>
 				<label class="dm-active-only"><input type="checkbox">Только активные устройства</label>
