@@ -102,7 +102,7 @@ const SettingsMap = form.Map.extend({
 			const detail = { wallpaper:selected?.value || 'default', palette:mode };
 			for (const [name,field] of Object.entries(colors)) detail[name]=field.value;
 			for (const [name,field] of Object.entries(controls)) detail['control'+name]=field.value;
-			for (const [name,radios] of Object.entries(controlModes)) detail['control'+name]=Array.from(radios).find(r=>r.checked)?.value || 'auto';
+			for (const [name,radios] of Object.entries(controlModes)) detail['control'+name]=Array.from(radios).find(r=>r.checked)?.value || (name==='buttons'?'standard':'auto');
 			document.dispatchEvent(new CustomEvent('dm-appearance',{detail}));
 		}
 		for (const radio of paletteRadios) radio.addEventListener('change',previewPalette);
@@ -358,7 +358,7 @@ return view.extend({
 		}
 
 		{
-			choices(section,'appearance','control_buttons','Режим: кнопки','Независимо от общей палитры.',{auto:'По общей палитре',manual:'Вручную'},'auto');
+			choices(section,'appearance','control_buttons','Цветовая схема кнопок','Стандартные цвета Dementre до адаптивной палитры, оттенок выбранного фона или собственные цвета.',{standard:'По стандарту',auto:'По фону',manual:'Вручную'},'standard');
 			{
 				const field=section.taboption('appearance',form.Value,'control_button','Основные кнопки','Применяется в ручном режиме этой группы.');
 				field.default='#40bfa5'; field.rmempty=false;

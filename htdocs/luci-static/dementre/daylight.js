@@ -34,8 +34,8 @@
 			};
 			return .2126*f(0)+.7152*f(8)+.0722*f(4);
 		}
-		function color(key,seed) {
-			const raw=d['dmControl'+key];
+		function color(key,seed,fromWallpaper=false) {
+			const raw=fromWallpaper?seed:d['dmControl'+key];
 			const [h,s0]=hsl(hex(raw)?raw:seed),s=Math.min(82,s0);
 			const css=l=>'hsl('+h.toFixed(1)+' '+s.toFixed(1)+'% '+l+'%)';
 			// Conservative lightness bounds for readable labels in both modes.
@@ -52,11 +52,19 @@
 			root.style.setProperty(p+'-text',text);
 			root.style.setProperty(p+'-hover',css(hover));
 		}
+		// Button modes are independent of the global palette. No wallpaper seed means classic.
+		const wallpaperSeed=d.dmWallpaper==='custom'?custom()?.color:seeds[d.dmWallpaper];
+		const buttonMode=['manual','auto'].includes(d.dmControlbuttons)?d.dmControlbuttons:'standard';
+		const fromWallpaper=buttonMode==='auto'&&hex(wallpaperSeed);
+		const standard=buttonMode==='standard'||(buttonMode==='auto'&&!fromWallpaper);
+		root.setAttribute('data-dm-buttons-standard',standard?'1':'0');
 		for(const [group,fields] of Object.entries(groups)) {
 			const manual=d['dmControl'+group]==='manual';
-			root.setAttribute('data-dm-control-'+group+'-active',manual?'1':'0');
+			const automatic=group==='buttons'&&fromWallpaper;
+			root.setAttribute('data-dm-control-'+group+'-active',manual||automatic?'1':'0');
 			for(const [key,seed] of Object.entries(fields)) {
-				if(manual) color(key,seed);
+				if(automatic) color(key,wallpaperSeed,true);
+				else if(manual) color(key,seed);
 				else for(const suffix of ['','-text','-hover']) root.style.removeProperty('--dm-control-'+key+suffix);
 			}
 		}
