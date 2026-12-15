@@ -5,7 +5,28 @@
 'require form';
 'require rpc';
 
-const replaceWallpaper = rpc.declare({ object: 'dementre.wallpaper', method: 'replace', params: ['image', 'color'], expect: { '': {} } });
+// Не превышаем лимит HTTP ubus (64 КиБ) даже на штатном uhttpd.
+const beginWallpaper = rpc.declare({ object: 'dementre.wallpaper', method: 'begin', expect: { '': {} } });
+const appendWallpaper = rpc.declare({ object: 'dementre.wallpaper', method: 'append', params: ['token', 'index', 'image'], expect: { '': {} } });
+const commitWallpaper = rpc.declare({ object: 'dementre.wallpaper', method: 'replace', params: ['token', 'color'], expect: { '': {} } });
+const abortWallpaper = rpc.declare({ object: 'dementre.wallpaper', method: 'abort', params: ['token'], expect: { '': {} } });
+async function replaceWallpaper(image, color) {
+	const session = await beginWallpaper();
+	const token = session?.token;
+	if (session?.status !== 'ready' || !/^[0-9a-f]{32}$/.test(token || '')) throw new Error('upload');
+	try {
+		for (let offset=0,index=0; offset<image.length; offset+=32768,index++) {
+			const result = await appendWallpaper(token,index,image.slice(offset,offset+32768));
+			if (result?.status !== 'appended') throw new Error(result?.status || 'upload');
+		}
+		const result = await commitWallpaper(token,color);
+		if (result?.status !== 'saved') throw new Error(result?.status || 'upload');
+		return result;
+	} catch (error) {
+		try { await abortWallpaper(token); } catch {}
+		throw error;
+	}
+}
 const removeWallpaper = rpc.declare({ object: 'dementre.wallpaper', method: 'remove', expect: { '': {} } });
 
 const modes = { light: 'Светлая', dark: 'Тёмная', auto: 'Время суток' };

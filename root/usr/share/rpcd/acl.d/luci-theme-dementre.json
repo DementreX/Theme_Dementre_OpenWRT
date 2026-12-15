@@ -73,7 +73,10 @@
 			],
 			"ubus": {
 				"dementre.wallpaper": [
+					"begin",
+					"append",
 					"replace",
+					"abort",
 					"remove"
 				]
 			}

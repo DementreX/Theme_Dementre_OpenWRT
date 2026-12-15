@@ -1,36 +1,72 @@
 #!/bin/sh
-# Fixed filename only; rpcd enforces session ACL.
+# Fixed paths; rpcd checks session ACL. Upload pieces stay in RAM.
 umask 077
 export LC_ALL=C
 dir=/www/luci-static/dementre
 target=$dir/custom-wallpaper.jpg
+pending=/tmp/dementre-wallpaper-upload
 reply() { printf '{"status":"%s"}\n' "$1"; exit 0; }
 case "$1" in
-list) printf '%s\n' '{"replace":{"image":"String","color":"String"},"remove":{}}'; exit 0 ;;
+list) printf '%s\n' '{"begin":{},"append":{"token":"String","index":0,"image":"String"},"replace":{"token":"String","color":"String"},"abort":{"token":"String"},"remove":{}}'; exit 0 ;;
 call) ;;
 *) exit 1 ;;
 esac
-case "$2" in replace|remove) ;; *) reply invalid ;; esac
+case "$2" in begin|append|replace|abort|remove) ;; *) reply invalid ;; esac
 exec 9>/var/lock/dementre-wallpaper.lock || reply storage
 flock -n 9 || reply busy
 if [ "$2" = remove ]; then
 	rm -f "$target" || reply storage
+	rm -rf "$pending"
 	reply removed
 fi
 [ -d "$dir" ] || reply storage
+if [ "$2" = begin ]; then
+	# A new upload cancels any unfinished upload; it never touches the current image.
+	rm -rf "$pending" || reply storage
+	mkdir -m 700 "$pending" || reply storage
+	token=$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')
+	printf '%s\n' "$token" | grep -Eq '^[0-9a-f]{32}$' || { rm -rf "$pending"; reply storage; }
+	printf '%s\n' "$token" > "$pending/token" &&
+	printf '0\n' > "$pending/index" &&
+	: > "$pending/b64" || { rm -rf "$pending"; reply storage; }
+	printf '{"status":"ready","token":"%s"}\n' "$token"
+	exit 0
+fi
 work=$(mktemp -d /tmp/dementre-wallpaper.XXXXXX) || reply storage
 stage=
 trap 'rm -rf "$work"; [ -z "$stage" ] || rm -f "$stage"' EXIT
 trap 'exit 1' INT TERM HUP
-head -c 400000 > "$work/request" || reply invalid
-[ "$(wc -c < "$work/request")" -lt 400000 ] || reply invalid
+head -c 40000 > "$work/request" || reply invalid
+[ "$(wc -c < "$work/request")" -lt 40000 ] || reply invalid
+token=$(jsonfilter -i "$work/request" -e '@.token') || reply invalid
+[ "$(printf '%s' "$token" | wc -c)" -eq 32 ] || reply invalid
+printf '%s\n' "$token" | grep -Eq '^[0-9a-f]{32}$' || reply invalid
+[ -f "$pending/token" ] && [ "$(cat "$pending/token")" = "$token" ] || reply expired
+case "$2" in
+abort) rm -rf "$pending"; reply aborted ;;
+append)
+	index=$(jsonfilter -i "$work/request" -e '@.index') || reply invalid
+	printf '%s\n' "$index" | grep -Eq '^(0|[1-9][0-9]?)$' || reply invalid
+	[ "$index" = "$(cat "$pending/index")" ] || reply invalid
+	jsonfilter -i "$work/request" -e '@.image' > "$work/part" || reply invalid
+	[ "$(wc -l < "$work/part")" -eq 1 ] || reply invalid
+	grep -Eq '^[A-Za-z0-9+/]+={0,2}$' "$work/part" || reply invalid
+	tr -d '\n' < "$work/part" > "$work/chunk" || reply invalid
+	part=$(wc -c < "$work/chunk")
+	total=$(wc -c < "$pending/b64")
+	[ "$part" -gt 0 ] && [ "$part" -le 32768 ] &&
+	[ $((part % 4)) -eq 0 ] && [ $((total + part)) -le 349450 ] || reply invalid
+	if [ "$total" -gt 0 ] && [ "$(tail -c 1 "$pending/b64")" = "=" ]; then reply invalid; fi
+	cat "$work/chunk" >> "$pending/b64" &&
+	printf '%s\n' "$((index + 1))" > "$pending/index" || { rm -rf "$pending"; reply storage; }
+	reply appended
+	;;
+replace) ;;
+esac
 color=$(jsonfilter -i "$work/request" -e '@.color') || reply invalid
 [ "$(printf '%s' "$color" | wc -c)" -eq 7 ] || reply invalid
 printf '%s\n' "$color" | grep -Eq '^#[0-9a-fA-F]{6}$' || reply invalid
-jsonfilter -i "$work/request" -e '@.image' > "$work/b64" || reply invalid
-[ "$(wc -c < "$work/b64")" -le 349529 ] || reply invalid
-grep -Eq '^[A-Za-z0-9+/]+={0,2}$' "$work/b64" || reply invalid
-base64 -d "$work/b64" > "$work/image" || reply invalid
+base64 -d "$pending/b64" > "$work/image" || reply invalid
 size=$(wc -c < "$work/image")
 [ "$size" -ge 128 ] && [ "$size" -le 262144 ] || reply invalid
 first=$(head -c 3 "$work/image" | od -An -tx1 | tr -d ' \n')
@@ -44,4 +80,5 @@ stage=$(mktemp "$dir/.wallpaper.XXXXXX") || reply storage
 chmod 644 "$stage" || reply storage
 mv -f "$stage" "$target" || reply storage
 stage=
+rm -rf "$pending"
 printf '{"status":"saved","color":"%s","revision":"%s"}\n' "$color" "$hash"
