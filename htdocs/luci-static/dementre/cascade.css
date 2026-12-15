@@ -16,6 +16,7 @@
 	--dm-track: #273448;
 	--dm-label: #b6c4d7;
 	--dm-button-text: #0b2924;
+	--dm-switch-off: #465873;
 	--dm-button-hover: #81edd4;
 	--dm-glass-base: 13 25 44;
 	--dm-wall-tint: #040b19a6, #040b1959 62%, #040b197a;
@@ -47,6 +48,7 @@
 	--dm-track: #dbe5ed;
 	--dm-label: #435c75;
 	--dm-button-text: #fff;
+	--dm-switch-off: #879aae;
 	--dm-button-hover: #005445;
 	--dm-glass-base: 255 255 255;
 	--dm-wall-tint: #f1f8ffda, #eff7ffac 62%, #e8f4ff99;
@@ -364,7 +366,7 @@ input, select, textarea, .cbi-dropdown, .btn, .cbi-button { border-radius: 7px; 
 #cbi-dementre .cbi-value-field { display: contents; }
 #cbi-dementre .cbi-value-description { color: var(--muted); font: 13px/1.5 system-ui; margin: 0; padding: 0; }
 #cbi-dementre .cbi-checkbox { grid-area: 1 / 2 / 3; align-self: center; }
-#cbi-dementre .cbi-checkbox input {
+:is(#cbi-dementre, .cbi-value > .cbi-value-field) .cbi-checkbox > input[type="checkbox"] {
 	appearance: none;
 	display: block;
 	width: 42px;
@@ -374,11 +376,11 @@ input, select, textarea, .cbi-dropdown, .btn, .cbi-button { border-radius: 7px; 
 	box-sizing: border-box;
 	border-radius: 20px;
 	border: none;
-	background: #465873;
+	background: var(--dm-switch-off);
 	cursor: pointer;
 }
-#cbi-dementre .cbi-checkbox input::after { display: none; }
-#cbi-dementre .cbi-checkbox input::before {
+:is(#cbi-dementre, .cbi-value > .cbi-value-field) .cbi-checkbox > input[type="checkbox"]::after { display: none; }
+:is(#cbi-dementre, .cbi-value > .cbi-value-field) .cbi-checkbox > input[type="checkbox"]::before {
 	position: static;
 	border: none;
 	content: '';
@@ -388,10 +390,135 @@ input, select, textarea, .cbi-dropdown, .btn, .cbi-button { border-radius: 7px; 
 	border-radius: 50%;
 	background: var(--ink);
 }
-#cbi-dementre .cbi-checkbox input:checked { background: var(--accent); }
-#cbi-dementre .cbi-checkbox input:checked::before { background: #0c302a; transform: translateX(18px); }
-#cbi-dementre .cbi-checkbox input:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
-#cbi-dementre .cbi-checkbox input:disabled { opacity: .55; cursor: default; }
+:is(#cbi-dementre, .cbi-value > .cbi-value-field) .cbi-checkbox > input[type="checkbox"]:checked { background: var(--accent); }
+:is(#cbi-dementre, .cbi-value > .cbi-value-field) .cbi-checkbox > input[type="checkbox"]:checked::before { background: var(--dm-button-text); transform: translateX(18px); }
+:is(#cbi-dementre, .cbi-value > .cbi-value-field) .cbi-checkbox > input[type="checkbox"]:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+:is(#cbi-dementre, .cbi-value > .cbi-value-field) .cbi-checkbox > input[type="checkbox"]:disabled { opacity: .55; cursor: default; }
+
+/* Виджеты LuCI и плагины, которые используют переменные Bootstrap. */
+body.dm-admin {
+	--background-color-high: var(--panel);
+	--background-color-medium: var(--dm-row);
+	--background-color-low: var(--dm-hover);
+	--text-color-highest: var(--ink);
+	--text-color-high: var(--dm-text);
+	--text-color-medium: var(--dm-label);
+	--text-color-low: var(--muted);
+	--border-color-low: var(--line);
+	--border-color-medium: var(--line);
+	--border-color-high: var(--line);
+}
+:is(#maincontent, .modal) :is(.cbi-map-descr, .cbi-section-descr, .cbi-value-description) {
+	color: var(--muted);
+	line-height: 1.5;
+}
+:is(#maincontent, .modal) .cbi-value-title { color: var(--ink); font-weight: 550; }
+:is(#maincontent, .modal) :is(input[type="text"], input[type="password"], input[type="number"],
+	input[type="search"], input[type="email"], input[type="url"], input[type="tel"], textarea, select,
+	.cbi-dropdown:not(.btn, .cbi-button)):not(.cbi-value-error *, .cbi-input-invalid, :disabled, [aria-invalid="true"], [style*="background"]) {
+	background-color: var(--dm-field, var(--dm-row));
+	border-color: var(--line);
+	color: var(--ink);
+}
+:is(#maincontent, .modal) :is(input, select, textarea, .cbi-dropdown):not(.cbi-value-error *, .cbi-input-invalid, [aria-invalid="true"]):is(:focus, [open]) {
+	border-color: var(--accent);
+	outline: 2px solid var(--accent);
+	outline-offset: 1px;
+}
+:is(#maincontent, .modal) :is(input, textarea)::placeholder { color: var(--muted); opacity: 1; }
+:is(#maincontent, .modal) :is(.cbi-button-apply, .cbi-button-positive, .btn.primary):not(:disabled, .negative, .cbi-button-negative) {
+	background: var(--accent);
+	color: var(--dm-button-text);
+	border-color: transparent;
+}
+:is(#maincontent, .modal) :is(.cbi-button-apply, .cbi-button-positive, .btn.primary):not(:disabled, .negative, .cbi-button-negative):hover {
+	background: var(--dm-button-hover);
+}
+
+/* Для динамических карточек действуют те же правила, что для обычных секций.
+   Не перекрашиваем состояния, графики и элементы с явным отказом от оформления. */
+:is(#maincontent, .modal) :is(.card, .panel, .box, .widget, .tile, .well, .portlet, .panel-default,
+	[class$="-card"], [class*="-card "], [class$="-panel"], [class*="-panel "],
+	[class$="-tile"], [class*="-tile "], .zm-mon-hcard, .zm-vcard, [data-dm-glass="panel"]):not(
+	.active, .selected, .error, .warning, .danger, .success, .alert, .zm-active, .zm-tile-off,
+	.zm-rm-danger, .zm-find-card-warn, .zm-z2-panel, .zm-dlg, [aria-selected="true"],
+	[role="alert"], [data-dm-glass="off"], [style*="background"]) {
+	box-sizing: border-box;
+	min-width: 0;
+	background: var(--dm-card-background, var(--panel));
+	border: 1px solid var(--line);
+	border-radius: 13px;
+	box-shadow: var(--dm-edge, none);
+	-webkit-backdrop-filter: var(--dm-blur, none);
+	backdrop-filter: var(--dm-blur, none);
+	color: var(--dm-text);
+	overflow-wrap: anywhere;
+}
+#maincontent :is(.panel-heading, .card-header, .panel-body, .card-body, .card-footer, .panel-footer):not(
+	[data-dm-glass="off"] *, .error, .warning, .danger, .success, [role="alert"]) {
+	background: transparent;
+	border-color: var(--line);
+	color: inherit;
+}
+#maincontent :is(.card-title, .panel-title, .zm-card h3) { color: var(--ink); font: 600 16px/1.4 system-ui, sans-serif; }
+#maincontent :is(.card, .panel, .widget, .zm-card) :is(.text-muted, .help-block, .description) { color: var(--muted); }
+body.dm-admin :is(.modal, .zm-dlg-wrap .zm-card.zm-dlg):not(.alert-message, .error, .warning, .danger, .success) {
+	background: var(--dm-float, var(--panel));
+	color: var(--dm-text);
+	border: 1px solid var(--line);
+	border-radius: 13px;
+}
+
+/* Встроенные стили Zapret Manager загружаются после темы. */
+#view .zm-wrap { color: var(--dm-text); font-family: system-ui, sans-serif; }
+#view .zm-header h2 { color: var(--ink); font-weight: 600; }
+#view .zm-header-links a { background: var(--dm-selected); color: var(--accent); border-color: var(--line); }
+:is(#view, .zm-dlg) :is(.zm-hint, .zm-header-by, .zm-row .zm-label, .zm-zc-label, .zm-dlg-intro, .zm-mon-table th) {
+	color: var(--muted);
+	opacity: 1;
+}
+/* Короткие статусы помещаются рядом с названием даже на телефоне. */
+#view .zm-kv .zm-row:has(> .zm-label:first-child + .zm-badge:last-child) {
+	display: grid;
+	grid-template-columns: minmax(0, 40%) minmax(0, 1fr);
+}
+#view .zm-kv .zm-row:has(> .zm-badge:last-child) > .zm-label:first-child { min-width: 0; overflow-wrap: anywhere; }
+#view .zm-kv .zm-row > .zm-badge:last-child { justify-self: start; max-width: 100%; box-sizing: border-box; }
+#view .zm-mon-table td { border-color: var(--line); }
+#view .zm-mon-table tr:nth-child(odd) td { background-color: var(--dm-field, var(--dm-row)); }
+#view :is(.zm-svc, .zm-node, .zm-dom-list, .zm-seg-item):not(.zm-active, .zm-svc-on, .zm-disabled) {
+	color: var(--dm-text);
+	background: var(--dm-field, var(--dm-row));
+	border-color: var(--line);
+}
+#view :is(.zm-svc.zm-svc-on, .zm-node.zm-active, .zm-seg-item.zm-active),
+body.dm-admin .zm-dlg :is(.zm-dlg-opt, .zm-dlg-card).zm-active {
+	background: var(--dm-selected);
+	border-color: var(--accent);
+	color: var(--accent);
+}
+#view :is(.zm-header-links a:hover, .zm-svc:hover, .zm-node:hover) { border-color: var(--accent); }
+#view .zm-switch { background: var(--dm-switch-off); }
+#view .zm-switch.zm-switch-on { background: var(--accent); }
+#view .zm-switch.zm-switch-on > span { background: var(--dm-button-text); }
+@media (max-width: 854px) {
+	/* Отдельный переключатель ставим справа. Списки флажков сохраняют свою разметку. */
+	#view .cbi-value:not([hidden], .hidden, :where(#cbi-dementre *)):has(> .cbi-value-title + .cbi-value-field:last-child > .cbi-checkbox:only-child) {
+		display: grid;
+		grid-template-columns: minmax(0, 1fr) auto;
+		align-items: center;
+		column-gap: 12px;
+	}
+	#view .cbi-value:has(> .cbi-value-field > .cbi-checkbox:only-child) > .cbi-value-title {
+		grid-area: 1 / 1;
+		text-align: left;
+		width: auto;
+	}
+	#view .cbi-value > .cbi-value-field:has(> .cbi-checkbox:only-child) {
+		grid-area: 1 / 2;
+		margin-left: 0;
+	}
+}
 
 /* Длинные адреса, имена устройств и подписи должны оставаться внутри карточек. */
 #maincontent, .modal, body > header, body > footer {
@@ -655,16 +782,42 @@ input, textarea, select, .control-group, .cbi-section-create, .cbi-dropdown { ma
 	color: var(--accent);
 }
 #cbi-dementre [data-tab="glass"] .cbi-value-description { grid-column: 1; }
-#cbi-dementre .cbi-tabmenu { display: flex; padding: 0; gap: 5px; border: 0; }
-#cbi-dementre .cbi-tabmenu li {
+/* Вкладки настроек, модальных окон и подключаемых модулей. */
+:is(#maincontent, .modal) :is(.tabs, .cbi-tabmenu) {
+	padding: 0;
+	gap: 5px;
+	border: 0;
+	background: transparent;
+}
+:is(#maincontent, .modal) :is(.tabs, .cbi-tabmenu) > li {
 	background: transparent;
 	border: 1px solid transparent;
 	border-radius: 9px;
 	margin: 0;
 }
-#cbi-dementre .cbi-tabmenu li a { padding: 9px 12px; color: var(--muted); }
-#cbi-dementre .cbi-tabmenu .cbi-tab { background: #40e3bb16; border-color: #40e3bb55; }
-#cbi-dementre .cbi-tabmenu .cbi-tab a { color: var(--accent); }
+:is(#maincontent, .modal) :is(.tabs, .cbi-tabmenu) > li > a {
+	padding: 9px 12px;
+	color: var(--muted);
+}
+:is(#maincontent, .modal) :is(.tabs, .cbi-tabmenu) > li:not(.active, .cbi-tab):hover,
+#view :is(.zm-seg-item:not(.zm-active, .zm-ow-dis), .zm-tabgrp .cbi-button-neutral):hover {
+	background: var(--dm-hover);
+	border-color: var(--accent);
+}
+:is(#maincontent, .modal) :is(.tabs > .active, .cbi-tabmenu > .cbi-tab),
+#view :is(.zm-tabgrp, .zm-actions[data-dm-tabs]) > .cbi-button-positive:not(:disabled) {
+	background: var(--dm-selected);
+	border-color: var(--accent);
+	color: var(--accent);
+	border-radius: 9px;
+}
+:is(#maincontent, .modal) :is(.tabs > .active, .cbi-tabmenu > .cbi-tab) > a { color: var(--accent); }
+#view :is(.zm-tabgrp, .zm-actions[data-dm-tabs]) > .cbi-button-neutral {
+	background: var(--dm-field, var(--panel));
+	color: var(--dm-text);
+	border-color: var(--line);
+	border-radius: 9px;
+}
 
 /* Меняем только фон панелей. Для браузеров без размытия оставляем тёмную подложку. */
 body.dm-glass {
@@ -781,6 +934,7 @@ body[data-dm-wallpaper]:not([data-dm-wallpaper="default"])::before {
 
 /* Общая палитра LuCI наследуется и динамически созданными виджетами плагинов. */
 body.dm-glass {
+	--dm-card-background: var(--dm-shine), rgb(var(--dm-glass-base) / var(--dm-tint));
 	--dm-tint: calc(100% - var(--dm-transparency, 55%) * .52);
 	--dm-field: rgb(8 19 36 / calc(100% - var(--dm-transparency, 55%) * .78));
 	--dm-float: rgb(12 23 42 / calc(100% - var(--dm-transparency, 55%) * .26));
@@ -803,11 +957,8 @@ body.dm-glass #view > :is(.table, table, fieldset, section, article),
 body.dm-glass #view > .cbi-map > .table,
 body.dm-glass #maincontent > :is(.table, table, fieldset),
 body.dm-glass #maincontent :is(.cbi-section, .cbi-page-actions, .dm-versions > div, .actions,
-	.card, .panel, .box, .widget, .tile, .well, .portlet, .panel-default, .panel-body, .panel-heading,
-	[class$="-card"], [class*="-card "], [class$="-panel"], [class*="-panel "],
-	[class$="-tile"], [class*="-tile "], .zm-mon-chartbox, .zm-mon-tablebox, .zm-mon-hcard, .zm-vcard,
-	[data-dm-glass="panel"]):not(.active, .selected, .error, .warning, .danger, .success, [data-dm-glass="off"]) {
-	background: var(--dm-shine), rgb(var(--dm-glass-base) / var(--dm-tint));
+	.zm-mon-chartbox, .zm-mon-tablebox):not(.active, .selected, .error, .warning, .danger, .success, [data-dm-glass="off"]) {
+	background: var(--dm-card-background);
 	border-color: #c1eaff38;
 	box-shadow: var(--dm-edge);
 	-webkit-backdrop-filter: var(--dm-blur, none);
@@ -815,10 +966,10 @@ body.dm-glass #maincontent :is(.cbi-section, .cbi-page-actions, .dm-versions > d
 }
 body.dm-glass #topmenu a[aria-current] { background: #0c393ed9; }
 body.dm-glass .cbi-page-actions { border-radius: 13px; }
-body.dm-glass #maincontent :is(.cbi-section, .card, .panel, .zm-card) :is(.cbi-section, .card, .panel, .zm-card) {
+body.dm-glass #maincontent :is(.cbi-section, .card, .panel, .zm-card) :is(.cbi-section, .card, .panel, .zm-card):not(.active, .selected, .error, .warning, .danger, .success, .zm-active, [data-dm-glass="off"]) {
 	-webkit-backdrop-filter: none;
 	backdrop-filter: none;
-	background-color: #08142635;
+	background-color: rgb(var(--dm-glass-base) / 22%);
 	box-shadow: inset 0 1px 0 #d6ecff13;
 }
 
@@ -830,22 +981,19 @@ body.dm-glass :is(.cbi-rowstyle-2, .tr.table-titles, .tr.cbi-section-table-title
 body.dm-glass :is(.cbi-section-table, .table) .tr:hover .td:not([style*="background"]) { background-color: #a4d5ff18; }
 body.dm-glass :is(.ifacebox, .ifacebadge, .cbi-dynlist > .item, .cbi-select, .cbi-dropdown:not(.btn):not(.cbi-button),
 	pre, textarea, select, input[type="text"], input[type="number"], input[type="password"], input[type="search"],
-	input[type="email"], input[type="url"], input[type="tel"], .tabs > li:not(.active), .cbi-tab-disabled,
-	.zm-seg, .zm-s2-nav, .zm-mon-tabs, .zm-tabsplit, .zm-dom-list, .zm-actions .cbi-button-neutral):not([style*="background"]) {
+	input[type="email"], input[type="url"], input[type="tel"],
+	.zm-dom-list, .zm-actions .cbi-button-neutral):not(.cbi-value-error *, .cbi-input-invalid, [aria-invalid="true"], [style*="background"]) {
 	background-color: var(--dm-field);
 	border-color: #b2d8ff3b;
 	color: var(--ink);
 }
-body.dm-glass :is(input, textarea, select):focus { border-color: var(--accent); }
+body.dm-glass :is(input, textarea, select):not(.cbi-value-error *, .cbi-input-invalid, [aria-invalid="true"]):focus { border-color: var(--accent); }
 body.dm-glass select option { background: #0d192c; color: var(--ink); }
-body.dm-glass :is(.tabs, .cbi-tabmenu) { background: transparent; }
-body.dm-glass :is(.tabs > .active, .cbi-tabmenu .cbi-tab) { background: #145149a8; border-color: #40e3bb6b; }
-body.dm-glass :is(.tabs > .active, .cbi-tabmenu .cbi-tab) a { color: #77f8da; }
 body.dm-glass :is(.btn, .cbi-button):not(.active, [disabled], [style*="background"]) {
 	box-shadow: inset 0 1px 0 #cef6ff18;
 }
 /* Диалоги, подсказки и списки поверх других панелей требуют более плотного фона. */
-body.dm-glass :is(.modal, dialog, .zm-dlg-card, .zm-find-card, .zm-find, .zm-mon-xtip, .cbi-dropdown[open] > ul.dropdown,
+body.dm-glass :is(.modal, dialog, .zm-dlg-card:not(.zm-active), .zm-find-card:not(.zm-find-card-warn), .zm-find, .zm-mon-xtip, .cbi-dropdown[open] > ul.dropdown,
 	.cbi-tooltip:not(.error, .warning, .success), .alert-message.notice) {
 	background: var(--dm-shine), var(--dm-float);
 	border-color: #aaccff42;
@@ -854,7 +1002,7 @@ body.dm-glass :is(.modal, dialog, .zm-dlg-card, .zm-find-card, .zm-find, .zm-mon
 	backdrop-filter: var(--dm-blur, none);
 	color: var(--ink);
 }
-body.dm-glass #maincontent :is(.zm-dlg-card, .zm-find-card) { background-color: var(--dm-float); }
+body.dm-glass #maincontent :is(.zm-dlg-card:not(.zm-active), .zm-find-card:not(.zm-find-card-warn)) { background-color: var(--dm-float); }
 body.dm-glass .modal .cbi-section { background-color: #06132430; }
 body.dm-glass #maincontent :is(.cbi-section, .zm-card, .card, .panel):has(.cbi-dropdown[open]) {
 	position: relative;
@@ -886,14 +1034,9 @@ body.dm-glass #maincontent :is(.cbi-section, .zm-card, .card, .panel):has(.cbi-d
 	--muted: #263d57;
 	background: #ebf4ff;
 }
-:root[data-darkmode="false"] body.dm-glass #topmenu a[aria-current],
-:root[data-darkmode="false"] body.dm-glass :is(.tabs > .active, .cbi-tabmenu .cbi-tab) { background: #d5f8eeeb; }
-:root[data-darkmode="false"] body.dm-glass :is(.tabs > .active, .cbi-tabmenu .cbi-tab) a { color: var(--accent); }
+:root[data-darkmode="false"] body.dm-glass #topmenu a[aria-current] { background: #d5f8eeeb; }
 :root[data-darkmode="false"] body.dm-glass select option { background: white; }
-:root[data-darkmode="false"] #cbi-dementre .cbi-tabmenu .cbi-tab { background: var(--dm-selected); border-color: #07836b70; }
-:root[data-darkmode="false"] #cbi-dementre .cbi-checkbox input { background: #879aae; }
-:root[data-darkmode="false"] #cbi-dementre .cbi-checkbox input:checked { background: var(--accent); }
-:root[data-darkmode="false"] #cbi-dementre .cbi-checkbox input::before { background: white; }
+:root[data-darkmode="false"] :is(#cbi-dementre, .cbi-value > .cbi-value-field) .cbi-checkbox > input[type="checkbox"]::before { background: white; }
 :root[data-darkmode="false"] #cbi-dementre .dm-wallpapers .cbi-radio > span { background: #ffffffa6; border-color: #98afc7; }
 :root[data-darkmode="false"] #cbi-dementre .dm-wallpapers input:checked ~ span { color: var(--accent); background: var(--dm-selected); }
 :root[data-darkmode="false"] #cbi-dementre .dm-wallpapers input:checked ~ span::after { color: white; }
