@@ -81,11 +81,21 @@ const SettingsMap = form.Map.extend({
 			field.addEventListener('input', previewPalette);
 			field.addEventListener('change', previewPalette);
 		}
+		const controls = {};
+		for (const name of ["buttons","button","secondary","toggles","toggleon","toggleoff","selectors","selector"]) {
+			const field=element.querySelector('[data-name="control_'+name+'"] :is(input.cbi-input-text,select)');
+			if (!field) continue;
+			if (field.tagName==='INPUT') field.type='color';
+			controls[name]=field;
+			field.addEventListener('input',previewPalette);
+			field.addEventListener('change',previewPalette);
+		}
 		function previewPalette() {
 			const selected = gallery.querySelector('input:checked');
 			const mode = Array.from(paletteRadios).find(r=>r.checked)?.value || 'auto';
 			const detail = { wallpaper:selected?.value || 'default', palette:mode };
 			for (const [name,field] of Object.entries(colors)) detail[name]=field.value;
+			for (const [name,field] of Object.entries(controls)) detail['control'+name]=field.value;
 			document.dispatchEvent(new CustomEvent('dm-appearance',{detail}));
 		}
 		for (const radio of paletteRadios) radio.addEventListener('change',previewPalette);
@@ -102,6 +112,9 @@ const SettingsMap = form.Map.extend({
 		const glass = block('Жидкое стекло', ['glass', 'transparency', 'sidebar_transparency']);
 		block('Фоны', ['wallpaper', '_own_wallpaper']);
 		block('Цветовая гамма', ['palette', 'palette_accent', 'palette_surface', 'palette_sidebar']);
+		block('Кнопки', ["control_buttons","control_button","control_secondary"]);
+		block('Тумблеры', ["control_toggles","control_toggleon","control_toggleoff"]);
+		block('Переключатели вариантов', ["control_selectors","control_selector"]);
 		const toggle = glass.querySelector('input[type="checkbox"]');
 		function range(name, property) {
 			const slider = glass.querySelector('[data-name="' + name + '"] input.cbi-input-text');
@@ -328,7 +341,7 @@ return view.extend({
 			'Автоматическая палитра зависит от фона. В ручном режиме оттенки задаются отдельно; контраст адаптируется к светлой и тёмной теме.',
 			{ auto:'По фону', manual:'Вручную' }, 'auto');
 		for (const [key,label,value] of [
-			['palette_accent','Акцент: кнопки, ссылки, выделение','#40bfa5'],
+			['palette_accent','Общий акцент: ссылки и выделение','#40bfa5'],
 			['palette_surface','Панели, поля, таблицы и текст','#526b8b'],
 			['palette_sidebar','Боковое меню и шапка','#526b8b']
 		]) {
@@ -337,6 +350,43 @@ return view.extend({
 			field.validate = (sectionId, color) => /^#[0-9a-f]{6}$/i.test(color || '') || 'Нужен цвет #RRGGBB.';
 		}
 
+		{
+			const mode=section.taboption('appearance',form.ListValue,'control_buttons','Режим: кнопки','Независимо от общей палитры.');
+			mode.value('auto','По общей палитре'); mode.value('manual','Вручную'); mode.default='auto'; mode.rmempty=false;
+			{
+				const field=section.taboption('appearance',form.Value,'control_button','Основные кнопки','Применяется в ручном режиме этой группы.');
+				field.default='#40bfa5'; field.rmempty=false;
+				field.validate=(sid,color)=>/^#[0-9a-f]{6}$/i.test(color||'')||'Нужен цвет #RRGGBB.';
+			}
+			{
+				const field=section.taboption('appearance',form.Value,'control_secondary','Второстепенные кнопки','Применяется в ручном режиме этой группы.');
+				field.default='#526b8b'; field.rmempty=false;
+				field.validate=(sid,color)=>/^#[0-9a-f]{6}$/i.test(color||'')||'Нужен цвет #RRGGBB.';
+			}
+		}
+		{
+			const mode=section.taboption('appearance',form.ListValue,'control_toggles','Режим: тумблеры','Независимо от общей палитры.');
+			mode.value('auto','По общей палитре'); mode.value('manual','Вручную'); mode.default='auto'; mode.rmempty=false;
+			{
+				const field=section.taboption('appearance',form.Value,'control_toggleon','Включено','Применяется в ручном режиме этой группы.');
+				field.default='#40bfa5'; field.rmempty=false;
+				field.validate=(sid,color)=>/^#[0-9a-f]{6}$/i.test(color||'')||'Нужен цвет #RRGGBB.';
+			}
+			{
+				const field=section.taboption('appearance',form.Value,'control_toggleoff','Выключено','Применяется в ручном режиме этой группы.');
+				field.default='#526b8b'; field.rmempty=false;
+				field.validate=(sid,color)=>/^#[0-9a-f]{6}$/i.test(color||'')||'Нужен цвет #RRGGBB.';
+			}
+		}
+		{
+			const mode=section.taboption('appearance',form.ListValue,'control_selectors','Режим: переключатели вариантов','Независимо от общей палитры.');
+			mode.value('auto','По общей палитре'); mode.value('manual','Вручную'); mode.default='auto'; mode.rmempty=false;
+			{
+				const field=section.taboption('appearance',form.Value,'control_selector','Активный вариант, радиокнопки и вкладки','Применяется в ручном режиме этой группы.');
+				field.default='#40bfa5'; field.rmempty=false;
+				field.validate=(sid,color)=>/^#[0-9a-f]{6}$/i.test(color||'')||'Нужен цвет #RRGGBB.';
+			}
+		}
 		return map.render();
 	}
 });

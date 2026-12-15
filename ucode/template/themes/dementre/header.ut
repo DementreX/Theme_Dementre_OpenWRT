@@ -26,6 +26,14 @@
 	const accent = match(theme?.palette_accent ?? '', /^#[0-9a-fA-F]{6}$/) ? theme.palette_accent : '#40bfa5';
 	const surface = match(theme?.palette_surface ?? '', /^#[0-9a-fA-F]{6}$/) ? theme.palette_surface : '#526b8b';
 	const sidebar = match(theme?.palette_sidebar ?? '', /^#[0-9a-fA-F]{6}$/) ? theme.palette_sidebar : '#526b8b';
+	const control_buttons = theme?.control_buttons == 'manual' ? 'manual' : 'auto';
+	const control_button = match(theme?.control_button ?? '', /^#[0-9a-fA-F]{6}$/) ? theme.control_button : '#40bfa5';
+	const control_secondary = match(theme?.control_secondary ?? '', /^#[0-9a-fA-F]{6}$/) ? theme.control_secondary : '#526b8b';
+	const control_toggles = theme?.control_toggles == 'manual' ? 'manual' : 'auto';
+	const control_toggleon = match(theme?.control_toggleon ?? '', /^#[0-9a-fA-F]{6}$/) ? theme.control_toggleon : '#40bfa5';
+	const control_toggleoff = match(theme?.control_toggleoff ?? '', /^#[0-9a-fA-F]{6}$/) ? theme.control_toggleoff : '#526b8b';
+	const control_selectors = theme?.control_selectors == 'manual' ? 'manual' : 'auto';
+	const control_selector = match(theme?.control_selector ?? '', /^#[0-9a-fA-F]{6}$/) ? theme.control_selector : '#40bfa5';
 	const glass = theme?.glass == '1';
 	const transparency = match(theme?.transparency ?? '', /^([0-9]|[1-7][0-9]|8[0-5])$/) ? int(theme.transparency) : 55;
 	const sidebar_transparency = match(theme?.sidebar_transparency ?? '', /^([0-9]|[1-7][0-9]|8[0-5])$/) ? int(theme.sidebar_transparency) : 55;
@@ -37,7 +45,7 @@
 	http.prepare_content('text/html; charset=UTF-8');
 -%}
 <!DOCTYPE html>
-<html lang="{{ dispatcher.lang }}" data-darkmode="{{ mode == 'light' ? 'false' : 'true' }}" data-dm-mode="{{ mode }}" data-dm-wallpaper="{{ wallpaper }}" data-dm-palette="{{ palette }}" data-dm-accent="{{ accent }}" data-dm-surface="{{ surface }}" data-dm-sidebar="{{ sidebar }}" data-dm-custom-color="{{ custom_color }}" data-dm-custom-revision="{{ custom_revision }}">
+<html lang="{{ dispatcher.lang }}" data-darkmode="{{ mode == 'light' ? 'false' : 'true' }}" data-dm-mode="{{ mode }}" data-dm-wallpaper="{{ wallpaper }}" data-dm-palette="{{ palette }}" data-dm-accent="{{ accent }}" data-dm-surface="{{ surface }}" data-dm-sidebar="{{ sidebar }}" data-dm-custom-color="{{ custom_color }}" data-dm-custom-revision="{{ custom_revision }}" data-dm-controlbuttons="{{ control_buttons }}" data-dm-controlbutton="{{ control_button }}" data-dm-controlsecondary="{{ control_secondary }}" data-dm-controltoggles="{{ control_toggles }}" data-dm-controltoggleon="{{ control_toggleon }}" data-dm-controltoggleoff="{{ control_toggleoff }}" data-dm-controlselectors="{{ control_selectors }}" data-dm-controlselector="{{ control_selector }}">
 <head>
 	<meta charset="utf-8">
 	<meta name="darkreader-lock">

@@ -1646,3 +1646,49 @@ body.dm-glass > #dm-side {
 	#cbi-dementre .dm-own-wallpaper { grid-template-columns: minmax(0, 1fr); }
 	#cbi-dementre .dm-own-wallpaper button { width: 100%; }
 }
+
+/* Независимые цвета элементов управления; семантические ошибки/опасные действия не перекрашиваем. */
+:root[data-dm-control-buttons-active="1"] :is(.cbi-button-apply,.cbi-button-positive,.cbi-button-save,.btn.primary):not(:disabled,.negative,.danger,.warning,.error,.cbi-button-negative,.cbi-button-remove,.cbi-button-reset,[style*="background"]) {
+	background: var(--dm-control-button); color: var(--dm-control-button-text); border-color: transparent;
+}
+:root[data-dm-control-buttons-active="1"] :is(#maincontent,.modal) :is(.cbi-button-apply,.cbi-button-positive,.cbi-button-save,.btn.primary):not(:disabled,.negative,.danger,.warning,.error,.cbi-button-negative,.cbi-button-remove,.cbi-button-reset,[style*="background"]) {
+	background: var(--dm-control-button); color: var(--dm-control-button-text); border-color: transparent;
+}
+:root[data-dm-control-buttons-active="1"] :is(#maincontent,.modal) :is(.cbi-button-apply,.cbi-button-positive,.cbi-button-save,.btn.primary):not(:disabled,.negative,.danger,.warning,.error,.cbi-button-negative,.cbi-button-remove,.cbi-button-reset,[style*="background"]):is(:hover,:focus-visible) {
+	background: var(--dm-control-button-hover); color: var(--dm-control-button-text);
+}
+:root[data-dm-control-buttons-active="1"] :is(#maincontent,.modal) :is(.cbi-button-neutral,.btn:not(.cbi-button,.primary,.positive,.negative,.danger,.warning,.error,.success,.active,[aria-pressed],[role="tab"])):not(:disabled,[style*="background"],.zm-tabgrp *,.zm-actions[data-dm-tabs] *) {
+	background: var(--dm-control-secondary); color: var(--dm-control-secondary-text); border-color: transparent;
+}
+:root[data-dm-control-buttons-active="1"] :is(#maincontent,.modal) :is(.cbi-button-neutral,.btn:not(.cbi-button,.primary,.positive,.negative,.danger,.warning,.error,.success,.active,[aria-pressed],[role="tab"])):not(:disabled,[style*="background"],.zm-tabgrp *,.zm-actions[data-dm-tabs] *):is(:hover,:focus-visible) {
+	background: var(--dm-control-secondary-hover); color: var(--dm-control-secondary-text);
+}
+:root[data-dm-control-toggles-active="1"] :is(#cbi-dementre,.cbi-value > .cbi-value-field) .cbi-checkbox > input[type="checkbox"]:not(:disabled),
+:root[data-dm-control-toggles-active="1"] #view .zm-switch:not(.zm-switch-on) {
+	background: var(--dm-control-toggleoff);
+}
+:root[data-dm-control-toggles-active="1"] :is(#cbi-dementre,.cbi-value > .cbi-value-field) .cbi-checkbox > input[type="checkbox"]:not(:disabled)::before,
+:root[data-dm-control-toggles-active="1"] #view .zm-switch:not(.zm-switch-on) > span { background: var(--dm-control-toggleoff-text); }
+:root[data-dm-control-toggles-active="1"] :is(#cbi-dementre,.cbi-value > .cbi-value-field) .cbi-checkbox > input[type="checkbox"]:checked:not(:disabled),
+:root[data-dm-control-toggles-active="1"] #view .zm-switch.zm-switch-on { background: var(--dm-control-toggleon); }
+:root[data-dm-control-toggles-active="1"] :is(#cbi-dementre,.cbi-value > .cbi-value-field) .cbi-checkbox > input[type="checkbox"]:checked:not(:disabled)::before,
+:root[data-dm-control-toggles-active="1"] #view .zm-switch.zm-switch-on > span { background: var(--dm-control-toggleon-text); }
+:root[data-dm-control-toggles-active="1"] input[type="checkbox"]:not(:disabled) { accent-color: var(--dm-control-toggleon); }
+:root[data-dm-control-selectors-active="1"] :is(input[type="radio"],input[type="range"]):not(:disabled) { accent-color: var(--dm-control-selector); }
+:root[data-dm-control-selectors-active="1"] :is(#maincontent,.modal) :is(.tabs > .active,.cbi-tabmenu > .cbi-tab),
+:root[data-dm-control-selectors-active="1"] #view :is(.zm-seg-item.zm-active,.zm-tabgrp > .cbi-button-positive,.zm-actions[data-dm-tabs] > .cbi-button-positive):not(:disabled),
+:root[data-dm-control-selectors-active="1"] #cbi-dementre :is(.dm-modes,.dm-wallpapers) input:checked ~ span,
+:root[data-dm-control-selectors-active="1"] #view .dm-service-filters .btn[aria-pressed="true"] {
+	background: var(--dm-control-selector); color: var(--dm-control-selector-text); border-color: var(--dm-control-selector);
+}
+:root[data-dm-control-selectors-active="1"] :is(#maincontent,.modal) :is(.tabs > .active,.cbi-tabmenu > .cbi-tab) > a { color: var(--dm-control-selector-text); }
+:root[data-dm-control-selectors-active="1"] #cbi-dementre .dm-wallpapers input:checked ~ span::after { background: var(--dm-control-selector-text); color: var(--dm-control-selector); }
+:root[data-dm-control-selectors-active="1"] #cbi-dementre .dm-wallpapers input:checked ~ span { box-shadow: 0 0 0 1px var(--dm-control-selector); }
+:root[data-dm-control-selectors-active="1"] #cbi-dementre .dm-glass-range input[type="range"] { accent-color: var(--dm-control-selector); }
+#cbi-dementre .dm-appearance-block .cbi-value[data-name^="control_"] {
+	grid-template-columns: minmax(0,1fr); min-width: 0; gap: 8px;
+}
+#cbi-dementre .dm-appearance-block .cbi-value[data-name^="control_"] :is(.cbi-value-title,.cbi-value-description) {
+	grid-column: 1 / -1; min-width: 0; width: auto; max-width: 100%; white-space: normal; word-break: normal; overflow-wrap: break-word;
+}
+#cbi-dementre .dm-appearance-block .cbi-value[data-name^="control_"] select { width: 100%; max-width: 320px; min-height: 44px; }
