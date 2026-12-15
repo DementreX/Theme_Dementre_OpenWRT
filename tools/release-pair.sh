@@ -16,7 +16,7 @@ for branch in openwrt-24 openwrt-25 main; do git worktree add --detach "$work/$b
 export STAGING_DIR_HOST
 test -x "$STAGING_DIR_HOST/bin/apk"
 test -x "$STAGING_DIR_HOST/bin/fakeroot"
-for tag in v0.7.27 v0.8.25; do
+for tag in v0.7.28 v0.8.26; do
   if git rev-parse --verify "refs/tags/$tag" >/dev/null 2>&1; then echo "Tag $tag already exists; refusing to overwrite"; exit 1; fi
 done
 # Both builds and tests must finish before changing any public download link.
@@ -24,9 +24,9 @@ for branch in openwrt-24 openwrt-25; do
   (
     cd "$work/$branch"
     if [[ "$branch" == openwrt-24 ]]; then
-      old=0.7.26-1; new=0.7.27-1; folder=packages/v0.7.27; file=luci-theme-dementre_0.7.27-1_all.ipk
+      old=0.7.27-1; new=0.7.28-1; folder=packages/v0.7.28; file=luci-theme-dementre_0.7.28-1_all.ipk
     else
-      old=0.8.24-r1; new=0.8.25-r1; folder=packages/apk; file=luci-theme-dementre-0.8.25-r1.apk
+      old=0.8.25-r1; new=0.8.26-r1; folder=packages/apk; file=luci-theme-dementre-0.8.26-r1.apk
     fi
     export old new folder file
     python3 - <<'PY'
@@ -45,6 +45,7 @@ PY
     node tools/check.js
     node tools/check-login.js
     node tools/check-menu.js
+    node tools/check-control-colors.js
     python3 "$work/main/tools/check-wallpaper-layout.py" htdocs/luci-static/dementre/cascade.css
     python3 tools/build.py
     mkdir -p "$folder"
@@ -57,23 +58,25 @@ old,new,folder,file=(os.environ[k] for k in ("old","new","folder","file"))
 p=Path(folder)
 digest=hashlib.sha256((p/file).read_bytes()).hexdigest()
 notes=[
- "Исправлена мобильная вёрстка загрузки собственного изображения: заголовок и описание занимают всю ширину.",
- "Поле выбора файла и кнопка удаления больше не выходят за границы карточки; на телефоне располагаются друг под другом.",
- "Исправлена ширина полей ручной цветовой гаммы."
+ "Добавлены независимые настройки цветов основных и второстепенных кнопок.",
+ "Добавлен раздельный выбор цветов включённых и выключенных тумблеров.",
+ "Добавлен цвет активных вариантов, радиокнопок и вкладок.",
+ "Каждая группа поддерживает автоматический и ручной режим, с сохранением настроек на роутере.",
+ "Ручные цвета сохраняются при смене фона; контраст адаптируется к светлой и тёмной теме."
 ]
 (p/f"changes-{new}.json").write_text(json.dumps({"version":new,"changes":notes},ensure_ascii=False,indent=2)+"\n")
 s=Path("install.sh")
 t=s.read_text()
 assert f"version={old}\n" in t
 t=t.replace(old,new)
-if old=="0.7.26-1": t=t.replace("v0.7.26","v0.7.27")
+if old=="0.7.27-1": t=t.replace("v0.7.27","v0.7.28")
 t,n=re.subn(r"(?m)^digest=[0-9a-f]{64}$",f"digest={digest}",t)
 assert n==1
 s.write_text(t)
 s=Path("README.md");t=s.read_text().replace(old,new).replace(old.replace("-","--"),new.replace("-","--"))
-if old=="0.7.26-1": t=t.replace("v0.7.26","v0.7.27")
-t=t.replace("## В разработке — мобильная вёрстка фонов","## Фоны и адаптивная палитра")
-t=t.replace("Эти изменения пока доступны только в исходниках, не в опубликованных пакетах. ","")
+if old=="0.7.27-1": t=t.replace("v0.7.27","v0.7.28")
+t=t.replace("## В разработке — независимые цвета элементов управления","## Независимые цвета элементов управления")
+t=t.replace("Эти изменения пока доступны только в исходниках, не в опубликованных пакетах. ","").replace("Изменения ещё не выпущены в пакетах.","")
 t=re.sub(r"Доступны пять тёмных фонов — [^.]+", "Доступны 15 встроенных фонов и собственное изображение.", t)
 s.write_text(t)
 PY
@@ -81,8 +84,8 @@ PY
     if [[ "$branch" == openwrt-25 ]]; then python3 tools/check-package.py; fi
     git add tools/build.py install.sh README.md "$folder/$file" "$folder/SHA256SUMS" "$folder/changes-$new.json"
     git diff --cached --check
-    git commit -m "Dementre $new — мобильная вёрстка фонов"
-    if [[ "$branch" == openwrt-24 ]]; then git tag v0.7.27 HEAD; else git tag v0.8.25 HEAD; fi
+    git commit -m "Dementre $new — независимые цвета элементов управления"
+    if [[ "$branch" == openwrt-24 ]]; then git tag v0.7.28 HEAD; else git tag v0.8.26 HEAD; fi
   )
 done
 (
@@ -90,25 +93,27 @@ done
   python3 - <<'PY'
 from pathlib import Path
 p=Path("README.md")
-s=p.read_text().replace("0.7.26-1","0.7.27-1").replace("v0.7.26","v0.7.27").replace("0.8.24-r1","0.8.25-r1")
+s=p.read_text().replace("0.7.27-1","0.7.28-1").replace("v0.7.27","v0.7.28").replace("0.8.25-r1","0.8.26-r1")
 s=s.replace("Пять встроенных фонов","Пятнадцать встроенных фонов")
 s=s.replace("Тёмные фоны |","Фоны и палитра |")
+if "Независимые цвета элементов управления |" not in s:
+    s=s.replace("| Фоны и палитра |","| Независимые цвета элементов управления | Цвета кнопок, тумблеров и переключателей с независимым автоматическим или ручным режимом. |\n| Фоны и палитра |")
 p.write_text(s)
 PY
   git add README.md
   git diff --cached --check
-  git commit -m "Обновить ссылки на Dementre 0.7.27 и 0.8.25"
+  git commit -m "Обновить ссылки на Dementre 0.7.28 и 0.8.26"
 )
 if [[ "$mode" == --build-only ]]; then
   mkdir -p "$PWD/dist"
   cp "$work/openwrt-24/dist/"*.ipk "$work/openwrt-25/dist/"*.apk "$PWD/dist/"
-  git tag -d v0.7.27 v0.8.25
+  git tag -d v0.7.28 v0.8.26
   echo "Packages built; nothing published."
   exit 0
 fi
 # No force: reject concurrent changes. Publish branches and tags together.
-git push --atomic origin "$(git -C "$work/openwrt-24" rev-parse HEAD):refs/heads/openwrt-24" "$(git -C "$work/openwrt-25" rev-parse HEAD):refs/heads/openwrt-25" "$(git -C "$work/main" rev-parse HEAD):refs/heads/main" refs/tags/v0.7.27 refs/tags/v0.8.25
-notes='Исправлена мобильная вёрстка загрузки фона и настроек цветовой гаммы.'
+git push --atomic origin "$(git -C "$work/openwrt-24" rev-parse HEAD):refs/heads/openwrt-24" "$(git -C "$work/openwrt-25" rev-parse HEAD):refs/heads/openwrt-25" "$(git -C "$work/main" rev-parse HEAD):refs/heads/main" refs/tags/v0.7.28 refs/tags/v0.8.26
+notes='Раздельные цвета кнопок, тумблеров и переключателей: автоматический и ручной режим для каждой группы, сохранение на роутере.'
 # Important: releases/latest is used by OpenWrt 24; APK must not become latest.
-gh release create v0.8.25 --repo "$repo" --verify-tag --latest=false --title 'Dementre 0.8.25-r1 — OpenWrt 25.12' --notes "$notes" "$work/openwrt-25/packages/apk/luci-theme-dementre-0.8.25-r1.apk"
-gh release create v0.7.27 --repo "$repo" --verify-tag --latest --title 'Dementre 0.7.27-1 — OpenWrt 24.10' --notes "$notes" "$work/openwrt-24/packages/v0.7.27/luci-theme-dementre_0.7.27-1_all.ipk"
+gh release create v0.8.26 --repo "$repo" --verify-tag --latest=false --title 'Dementre 0.8.26-r1 — OpenWrt 25.12' --notes "$notes" "$work/openwrt-25/packages/apk/luci-theme-dementre-0.8.26-r1.apk"
+gh release create v0.7.28 --repo "$repo" --verify-tag --latest --title 'Dementre 0.7.28-1 — OpenWrt 24.10' --notes "$notes" "$work/openwrt-24/packages/v0.7.28/luci-theme-dementre_0.7.28-1_all.ipk"

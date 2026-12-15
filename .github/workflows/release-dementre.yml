@@ -1,4 +1,4 @@
-name: Release Dementre 0.7.27 and 0.8.25
+name: Release Dementre 0.7.28 and 0.8.26
 on:
   workflow_dispatch:
   push:
