@@ -1584,5 +1584,65 @@ body.dm-glass > #dm-side {
 :root[data-dm-palette-active="1"] #cbi-dementre .dm-wallpapers input:checked ~ span { border-color: var(--accent); }
 :root[data-dm-palette-active="1"] #cbi-dementre .dm-wallpapers input:checked ~ span::after { color: var(--dm-button-text); }
 #cbi-dementre input[type="color"] { width: 74px; height: 40px; padding: 3px; cursor: pointer; }
-#cbi-dementre .dm-own-wallpaper { display:flex; flex-wrap:wrap; gap:10px; align-items:center; }
-#cbi-dementre .dm-own-wallpaper input { max-width:100%; min-width:0; }
+
+/* Поля фона и палитры не должны сжимать подписи до ширины одной буквы.
+ * DummyValue выводит собственный виджет вместо стандартного CBI.Value. */
+#cbi-dementre .dm-appearance-block .cbi-value:is([data-name="_own_wallpaper"], [data-name="palette"], [data-name="palette_accent"], [data-name="palette_surface"], [data-name="palette_sidebar"]) {
+	grid-template-columns: minmax(0, 1fr);
+	min-width: 0;
+	gap: 8px;
+}
+#cbi-dementre .dm-appearance-block .cbi-value:is([data-name="_own_wallpaper"], [data-name="palette"], [data-name="palette_accent"], [data-name="palette_surface"], [data-name="palette_sidebar"]) > .cbi-value-title,
+#cbi-dementre .dm-appearance-block .cbi-value:is([data-name="_own_wallpaper"], [data-name="palette"], [data-name="palette_accent"], [data-name="palette_surface"], [data-name="palette_sidebar"]) .cbi-value-description {
+	grid-column: 1 / -1;
+	min-width: 0;
+	width: auto;
+	max-width: 100%;
+	white-space: normal;
+	overflow-wrap: break-word;
+	word-break: normal;
+}
+#cbi-dementre .dm-own-wallpaper {
+	grid-column: 1 / -1;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) minmax(0, max-content);
+	width: 100%;
+	min-width: 0;
+	max-width: 100%;
+	gap: 10px;
+	align-items: center;
+	box-sizing: border-box;
+}
+#cbi-dementre .dm-own-wallpaper input[type="file"] {
+	display: block;
+	width: 100%;
+	min-width: 0;
+	max-width: 100%;
+	box-sizing: border-box;
+	min-height: 44px;
+	overflow: hidden;
+}
+#cbi-dementre .dm-own-wallpaper button {
+	min-width: 0;
+	max-width: 100%;
+	min-height: 44px;
+	height: auto;
+	padding: 9px 12px;
+	margin: 0;
+	white-space: normal;
+	overflow-wrap: break-word;
+	line-height: 1.4;
+}
+#cbi-dementre .dm-own-wallpaper [role="status"] {
+	grid-column: 1 / -1;
+	min-width: 0;
+	max-width: 100%;
+	color: var(--muted);
+	white-space: normal;
+	overflow-wrap: break-word;
+}
+#cbi-dementre .dm-own-wallpaper [role="status"]:empty { display: none; }
+@media (max-width: 700px) {
+	#cbi-dementre .dm-own-wallpaper { grid-template-columns: minmax(0, 1fr); }
+	#cbi-dementre .dm-own-wallpaper button { width: 100%; }
+}

@@ -80,12 +80,30 @@ with sync_playwright() as pw:
             return css.backgroundColor === 'rgba(0, 0, 0, 0)' && css.backgroundImage === 'none'
                 && css.boxShadow === 'none' && css.borderTopWidth === '0px';
         }""")
-        for tab, count in [('appearance', 5), ('sidebar', 3)]:
+        for tab, count in [('appearance', 6), ('sidebar', 3)]:
             cards = page.locator(f'#cbi-dementre-main > [data-tab="{tab}"] > :is(.dm-appearance-block, .cbi-value)')
             assert cards.count() == count
             assert cards.evaluate_all("""els => els.every(e =>
                 getComputedStyle(e).backgroundColor !== 'rgba(0, 0, 0, 0)')""")
     check_blocks()
+    # Реальный CBI.DummyValue с длинной подписью и нативным file input.
+    for width in (320, 375, 390, 430, 700, 1024):
+        page.set_viewport_size({"width": width, "height": 844})
+        row = page.locator('[data-name="_own_wallpaper"]')
+        assert row.evaluate("""e => {
+            const row = e.getBoundingClientRect();
+            const title = e.querySelector('.cbi-value-title').getBoundingClientRect();
+            const desc = e.querySelector('.cbi-value-description').getBoundingClientRect();
+            const controls = e.querySelector('.dm-own-wallpaper').getBoundingClientRect();
+            const file = e.querySelector('input[type=file]').getBoundingClientRect();
+            const button = e.querySelector('button').getBoundingClientRect();
+            return title.width >= row.width * .9 && desc.width >= row.width * .9
+                && controls.width <= row.width + 1
+                && file.right <= row.right + 1 && button.right <= row.right + 1
+                && (innerWidth > 700 || button.top >= file.bottom);
+        }"""), f"Wallpaper layout at {width}px"
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), width
+    page.set_viewport_size({"width": 320, "height": 844})
     root = page.locator("html")
     mode = page.locator(".dm-modes input:checked")
     expect(mode).to_have_value("dark")
@@ -94,7 +112,7 @@ with sync_playwright() as pw:
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
     expect(page.locator('.dm-wallpapers input:checked')).to_have_value('default')
     assert page.locator('.dm-wallpapers .cbi-radio').evaluate_all(
-        'xs => xs.length === 6 && xs.every(x => x.offsetHeight > 70)')
+        'xs => xs.length === 17 && xs.every(x => x.offsetHeight > 70)')
     for name in ("waves", "eclipse", "forest", "peaks", "aurora"):
         page.locator(f'.dm-wallpapers input[value="{name}"]').check()
         assert page.evaluate("document.body.dataset.dmWallpaper") == name
