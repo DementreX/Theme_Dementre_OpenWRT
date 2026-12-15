@@ -398,9 +398,112 @@ function homeMap(card, count) {
 	return update;
 }
 
+function pingStats(raw) {
+	const loss = /(\d+(?:\.\d+)?)% packet loss/.exec(raw);
+	const avg = /(?:round-trip|rtt).*?=\s*[\d.]+\/([\d.]+)\//.exec(raw);
+	return loss ? [avg ? number(+avg[1]) + ' мс' : '—', loss[1] + ' %'] : null;
+}
+
+function statusRows(card, rows) {
+	const list = card.querySelector('.dm-readings');
+	list.replaceChildren();
+	if (!rows.length) list.textContent = 'Нет данных';
+	for (const [title, value, state] of rows) {
+		const row = node('div', '');
+		row.append(node('span', '', title), node('span', state || '', value));
+		list.append(row);
+	}
+}
+
+function diagnostics(find) {
+	const quality = find('quality'), external = find('external'), services = find('services');
+	const key = 'dementre.services.' + L.env.scriptname;
+	let selected = ['dnsmasq', 'dropbear', 'uhttpd'], states = new Map(), busy = false;
+	try {
+		const saved = JSON.parse(localStorage.getItem(key));
+		if (Array.isArray(saved)) selected = saved.filter(s => typeof s === 'string');
+	} catch { /* Используем исходный список. */ }
+	function showServices() {
+		statusRows(services, selected.map(name => {
+			const state = states.get(name);
+			return state === 'running' ? [name, 'Работает', 'dm-good'] :
+				state === 'stopped' ? [name, 'Остановлена', 'dm-off'] : [name, 'Нет данных'];
+		}));
+		if (!selected.length) services.querySelector('.dm-readings').textContent = 'Выберите службы';
+	}
+	services.querySelector('button').onclick = () => {
+		const list = node('div', 'dm-widget-list');
+		const draft = new Set(selected);
+		for (const name of [...new Set([...states.keys(), ...selected])].sort()) {
+			const label = node('label', 'dm-active-only');
+			const box = node('input', '');
+			box.type = 'checkbox';
+			box.checked = draft.has(name);
+			box.onchange = () => box.checked ? draft.add(name) : draft.delete(name);
+			label.append(box, document.createTextNode(name));
+			list.append(label);
+		}
+		ui.showModal('Службы на панели', [list, button('Сохранить', () => {
+			selected = [...draft];
+			ui.hideModal();
+			showServices();
+			try { localStorage.setItem(key, JSON.stringify(selected)); }
+			catch { ui.addNotification(null, node('p', '', 'Выбор действует до обновления страницы.')); }
+		}), button('Отмена', () => ui.hideModal())]);
+	};
+	for (const card of [quality, external]) {
+		const run = card.querySelector('button');
+		run.onclick = async () => {
+			run.disabled = true;
+			const list = card.querySelector('.dm-readings');
+			list.textContent = 'Проверка…';
+			try {
+				if (card === quality) {
+					const result = pingStats(await telemetry('quality'));
+					if (!result) throw new Error();
+					statusRows(card, [['Задержка', result[0]], ['Потери', result[1]]]);
+				} else {
+					const data = JSON.parse(await telemetry('external'));
+					if (!data?.success || !data.ip) throw new Error();
+					statusRows(card, [['Адрес', data.ip], ['Провайдер', data.connection?.isp || '—'], ['Страна', data.country || '—']]);
+				}
+				card.querySelector('time').textContent = 'Проверено в ' + new Date().toLocaleTimeString('ru-RU');
+			} catch {
+				list.textContent = 'Не удалось получить данные';
+				card.querySelector('time').textContent = '';
+			} finally { run.disabled = false; }
+		};
+	}
+	return async function() {
+		if (document.hidden || busy) return;
+		busy = true;
+		try {
+			const ports = find('ports');
+			if (!ports.hidden) {
+				const rows = (await telemetry('ports')).trim().split('\n').filter(Boolean).map(line => {
+					const [name, state, speed] = line.split(' ');
+					if (state === 'down' || state === 'lowerlayerdown') return [name, 'Нет связи', 'dm-off'];
+					if (state !== 'up') return [name, 'Нет данных'];
+					return [name, +speed > 0 ? speed + ' Мбит/с' : 'Подключён', 'dm-good'];
+				});
+				statusRows(ports, rows);
+			}
+			if (!services.hidden) {
+				states = new Map();
+				for (const line of (await telemetry('services')).split('\n')) {
+					const [state, name] = line.split(' ');
+					if (name) states.set(name, state);
+				}
+				showServices();
+			}
+		} finally { busy = false; }
+	};
+}
+
 const widgets = { rx: 'Приём', tx: 'Передача', load: 'Нагрузка за 1 мин', ram: 'Память',
 	traffic: 'Сетевой трафик', model: 'Устройство', map: 'Карта домашней сети',
-	storage: 'Хранилище', wifi: 'Клиенты Wi-Fi', temp: 'Температура роутера' };
+	storage: 'Хранилище', wifi: 'Клиенты Wi-Fi', temp: 'Температура роутера',
+	quality: 'Качество связи', external: 'Внешний IP', connections: 'Подключения', ports: 'Порты LAN/WAN', services: 'Службы' };
 
 function layout(saved) {
 	const ids = Object.keys(widgets);
@@ -493,6 +596,24 @@ function mount() {
 			<article class="dm-metric"><label>Хранилище</label><strong id="dm-storage">—</strong><div class="dm-track"><div></div></div></article>
 			<article class="dm-metric"><label>Клиенты Wi-Fi</label><strong id="dm-wifi">—</strong><div>Сейчас на точках доступа</div></article>
 			<article class="dm-metric dm-temp"><label>Температура</label><strong id="dm-temp">—</strong><canvas hidden role="img" aria-label="Температура за последние 5 минут, °C"></canvas><small>Проверка датчика…</small></article>
+			<article id="dm-quality" class="dm-status">
+				<div class="dm-map-head"><h2>Качество связи</h2><button type="button" class="btn">Проверить</button></div>
+				<small>Трафик · <b id="dm-link"></b></small>
+				<p id="dm-rate"></p>
+				<small>5 запросов к 1.1.1.1 по маршруту роутера</small>
+				<div class="dm-readings" role="status"></div><time></time>
+			</article>
+			<article id="dm-external" class="dm-status">
+				<div class="dm-map-head"><h2>Внешний IP</h2><button type="button" class="btn">Узнать</button></div>
+				<small>По кнопке роутер отправит запрос на ipwho.is для определения IP, провайдера и страны.</small>
+				<div class="dm-readings" role="status"></div><time></time>
+			</article>
+			<article id="dm-connections" class="dm-status"><h2>Подключения</h2><div class="dm-readings"></div></article>
+			<article id="dm-ports" class="dm-status"><h2>Порты LAN/WAN</h2><div class="dm-readings"></div></article>
+			<article id="dm-services" class="dm-status">
+				<div class="dm-map-head"><h2>Службы</h2><button type="button" class="btn">Выбрать</button></div>
+				<div class="dm-readings"></div>
+			</article>
 			<article id="dm-map">
 				<div class="dm-map-head"><h2>Карта домашней сети</h2><button class="btn" type="button" aria-label="Обновить карту">Обновить</button></div>
 				<label class="dm-active-only"><input type="checkbox">Только активные устройства</label>
@@ -530,6 +651,8 @@ function mount() {
 		if (ticket !== epoch) return;
 		traffic = rates(rows);
 		const last = traffic[traffic.length - 1];
+		set('link', item?.interface);
+		set('rate', last ? '↓ ' + number(last[1]) + '   ↑ ' + number(last[2]) + ' Мбит/с' : '—');
 		set('rx', number(last?.[1]));
 		set('tx', number(last?.[2]));
 		find('empty').textContent = traffic.length >= 2 ? '' : !item ? 'Нет данных об интерфейсах' :
@@ -555,6 +678,11 @@ function mount() {
 		set('storage', percent == null ? null : percent + ' %');
 		find('storage').nextElementSibling.firstElementChild.style.width = (percent || 0) + '%';
 		devices = dump.filter(d => d.interface && d.interface !== 'loopback');
+		if (!find('connections').hidden) statusRows(find('connections'), devices.map(d => {
+			const address = interfaceAddress(d)[1];
+			return [d.interface, d.pending ? 'Подключение…' : d.up ? 'Подключено' + (address ? ' · ' + address : '') : 'Отключено',
+				d.pending ? '' : d.up ? 'dm-good' : 'dm-off'];
+		}));
 		const names = devices.map(d => d.interface);
 		if (JSON.stringify(names) !== JSON.stringify(Array.from(picker.options, o => o.value)))
 			picker.replaceChildren(...names.map(name => new Option(name, name)));
@@ -575,12 +703,15 @@ function mount() {
 		set('hub', board.hostname || board.model || 'Роутер');
 		set('release', [board.release?.distribution, board.release?.version].filter(Boolean).join(' '));
 	});
+	const refreshStatus = diagnostics(find);
+	poll.add(refreshStatus, 15);
 	const refreshTemp = temperature(find('temp').closest('article'));
 	poll.add(refreshTemp, 15);
 	const refreshMap = homeMap(find('map'), find('wifi'));
 	customize(panel, () => {
 		paint();
 		refreshTemp();
+		refreshStatus();
 		refreshMap(true);
 	});
 	poll.add(() => refreshMap(), 30);
