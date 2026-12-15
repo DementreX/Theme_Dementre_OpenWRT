@@ -779,7 +779,7 @@ input, textarea, select, .control-group, .cbi-section-create, .cbi-dropdown { ma
 	font-variant-numeric: tabular-nums;
 	color: var(--accent);
 }
-#cbi-dementre [data-tab="glass"] .cbi-value-description { grid-column: 1; }
+#cbi-dementre .dm-appearance-block .cbi-value-description { grid-column: 1; }
 /* Вкладки настроек, модальных окон и подключаемых модулей. */
 :is(#maincontent, .modal) :is(.tabs, .cbi-tabmenu) {
 	padding: 0;
@@ -852,7 +852,7 @@ body[data-dm-wallpaper]:not([data-dm-wallpaper="default"])::before {
 	background: linear-gradient(var(--dm-wall-tint)),
 		var(--dm-picture) var(--dm-focus) center / cover no-repeat;
 }
-#cbi-dementre div[data-tab="wallpaper"] .cbi-value { grid-template-columns: minmax(0, 1fr); gap: 12px; }
+#cbi-dementre .dm-appearance-block [data-name="wallpaper"] { grid-template-columns: minmax(0, 1fr); gap: 12px; }
 #cbi-dementre .dm-wallpapers {
 	display: grid;
 	grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -1008,7 +1008,7 @@ body.dm-glass #maincontent :is(.cbi-section, .zm-card, .card, .panel):has(.cbi-d
 }
 @media (max-width: 1020px) {
 	body.dm-glass.dm-open #dm-side {
-		background-color: var(--dm-float);
+		background-color: rgb(var(--dm-glass-base) / calc(100% - var(--dm-sidebar-transparency, 55%) * .4));
 		box-shadow: 0 0 0 100vmax #02061199, inset -1px 0 #dcf4ff1c;
 	}
 }
@@ -1178,3 +1178,20 @@ body.dm-glass #maincontent :is(.cbi-section, .zm-card, .card, .panel):has(.cbi-d
 	#cbi-dementre [data-tab="sidebar"] .cbi-value { grid-template-columns: minmax(0, 1fr); gap: 10px; }
 	#dm-menu-settings { justify-content: center; width: 100%; }
 }
+
+/* Прозрачность меню не зависит от остальных панелей. */
+body.dm-glass > #dm-side {
+	background-color: rgb(var(--dm-glass-base) / calc(100% - var(--dm-sidebar-transparency, 55%) * .52));
+}
+@supports ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+	body.dm-glass > #dm-side { background-color: rgb(var(--dm-glass-base) / calc(100% - var(--dm-sidebar-transparency, 55%))); }
+}
+#cbi-dementre .dm-appearance-block {
+	margin-top: 20px;
+	padding: 14px;
+	border: 1px solid var(--line);
+	border-radius: 12px;
+}
+#cbi-dementre .dm-appearance-block h3 { margin: 0; padding: 0; color: var(--accent); font-size: 16px; }
+#cbi-dementre .dm-appearance-block .cbi-value:last-child { border-bottom: 0; }
+#cbi-dementre .dm-appearance-block .cbi-value:not([data-name="glass"]) { grid-template-columns: minmax(0, 1fr); }
