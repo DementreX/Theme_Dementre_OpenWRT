@@ -1246,3 +1246,7 @@ body.dm-glass > #dm-side {
 .dm-client[data-state="online"] { --dot: #23bb80; }
 .dm-client[data-state="recent"] { --dot: #eba928; }
 .dm-client[data-state="failed"] { --dot: #ed5565; }
+
+#dm-panel .dm-temp canvas[hidden] { display: none; }
+.dm-temp canvas { margin-bottom: 6px; }
+:root[data-darkmode="false"] #dm-panel .dm-metric.dm-temp { --tone: #b4520b; }

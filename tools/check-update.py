@@ -9,7 +9,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
 SCRIPT = ROOT / "root/usr/libexec/dementre-update"
-NAME = "luci-theme-dementre_0.7.15-1_all.ipk"
+NAME = "luci-theme-dementre_0.7.16-1_all.ipk"
 
 
 def stub(name, text):
@@ -36,11 +36,11 @@ with tempfile.TemporaryDirectory() as directory:
 case "$1" in
     status)
         if [ -e installing ]; then
-            [ -s luci-theme-dementre_0.7.15-1_all.ipk ] || exit 1
+            [ -s luci-theme-dementre_0.7.16-1_all.ipk ] || exit 1
             case "${RESULT:-}" in
                 unknown) exit 1 ;;
                 previous) echo 'Version: 0.2.0-1' ;;
-                *) echo 'Version: 0.7.15-1' ;;
+                *) echo 'Version: 0.7.16-1' ;;
             esac
             echo "Status: install user ${STATE:-installed}"
         else
@@ -48,22 +48,22 @@ case "$1" in
         fi ;;
     install)
         test "$#" -eq 2
-        test "$2" -ef luci-theme-dementre_0.7.15-1_all.ipk
+        test "$2" -ef luci-theme-dementre_0.7.16-1_all.ipk
         touch installing
         case "${RESULT:-}" in
             error) exit 1 ;;
             replaced)
                 echo other > other
-                mv other luci-theme-dementre_0.7.15-1_all.ipk ;;
+                mv other luci-theme-dementre_0.7.16-1_all.ipk ;;
         esac ;;
-    compare-versions) [ "$3" = '<<' ] && [ "$2" = 0.2.0-1 ] && [ "$4" = 0.7.15-1 ] ;;
+    compare-versions) [ "$3" = '<<' ] && [ "$2" = 0.2.0-1 ] && [ "$4" = 0.7.16-1 ] ;;
     *) exit 1 ;;
 esac
 """)
     stub("jsonfilter", """
 if [ "$1" = -i ] && [ "${2##*/}" = notes ]; then
     case "$3 $4" in
-        "-e @.version") echo "${NOTES_VERSION:-0.7.15-1}" ;;
+        "-e @.version") echo "${NOTES_VERSION:-0.7.16-1}" ;;
         "-t @.changes") echo "${NOTES_TYPE:-array}" ;;
         "-e @.changes") cat "$2" ;;
         *) exit 1 ;;
@@ -75,20 +75,20 @@ fi
 [ "$6" = -O ] && [ -z "${OFFLINE:-}" ] || exit 1
 case "$8" in
     https://api.github.com/repos/DementreX/Theme_Dementre_OpenWRT/releases/latest)
-        echo "${TAG:-v0.7.15}" > "$7" ;;
-    https://raw.githubusercontent.com/DementreX/Theme_Dementre_OpenWRT/v0.7.15/packages/v0.7.15/SHA256SUMS)
+        echo "${TAG:-v0.7.16}" > "$7" ;;
+    https://raw.githubusercontent.com/DementreX/Theme_Dementre_OpenWRT/v0.7.16/packages/v0.7.16/SHA256SUMS)
         cp sums "$7" ;;
-    */changes-0.7.15-1.json)
+    */changes-0.7.16-1.json)
         [ -z "${NO_NOTES:-}" ] || exit 1
         echo '["Описание"]' > "$7" ;;
-    https://raw.githubusercontent.com/DementreX/Theme_Dementre_OpenWRT/v0.7.15/packages/v0.7.15/luci-theme-dementre_0.7.15-1_all.ipk)
+    https://raw.githubusercontent.com/DementreX/Theme_Dementre_OpenWRT/v0.7.16/packages/v0.7.16/luci-theme-dementre_0.7.16-1_all.ipk)
         cp package "$7" ;;
     *) exit 1 ;;
 esac
 """)
-    data = (ROOT / "packages/v0.7.15" / NAME).read_bytes()
-    notes = json.loads((ROOT / "packages/v0.7.15/changes-0.7.15-1.json").read_text())
-    assert notes["version"] == "0.7.15-1" and isinstance(notes["changes"], list)
+    data = (ROOT / "packages/v0.7.16" / NAME).read_bytes()
+    notes = json.loads((ROOT / "packages/v0.7.16/changes-0.7.16-1.json").read_text())
+    assert notes["version"] == "0.7.16-1" and isinstance(notes["changes"], list)
     assert notes["changes"] and all(isinstance(s, str) and s.strip() for s in notes["changes"])
     (temp / "package").write_bytes(data)
     digest = hashlib.sha256(data).hexdigest()
@@ -96,19 +96,19 @@ esac
     check("status", "installed", OFFLINE="1")
     check("install", "invalid")
     check("check", "network", OFFLINE="1")
-    check("check", "metadata", TAG="../v0.7.15")
-    check("check", "metadata", TAG="v0.7.15-rc1")
+    check("check", "metadata", TAG="../v0.7.16")
+    check("check", "metadata", TAG="v0.7.16-rc1")
     assert check("check", "available")["changes"] == ["Описание"]
     assert check("check", "available", NO_NOTES="1")["changes"] == []
     assert check("check", "available", NOTES_VERSION="other")["changes"] == []
     assert check("check", "available", NOTES_TYPE="string")["changes"] == []
-    check("download", "current", VERSION="0.7.15-1")
+    check("download", "current", VERSION="0.7.16-1")
     check("download", "current", VERSION="0.10.0-1")
     assert not (temp / NAME).exists()
     assert check("download", "downloaded")["path"] == str(temp / NAME)
     (temp / "package").write_bytes(b"")
     check("download", "checksum")
-    (temp / "sums").write_text(f"{digest}  luci-theme-dementre_0.7.15-../other-1_all.ipk\n")
+    (temp / "sums").write_text(f"{digest}  luci-theme-dementre_0.7.16-../other-1_all.ipk\n")
     check("download", "metadata")
     assert (temp / NAME).read_bytes() == data
     (temp / "sums").write_text(f"{digest}  {NAME}\n")
@@ -118,7 +118,7 @@ esac
     with (temp / "dementre-update.lock").open("a") as lock:
         fcntl.flock(lock, fcntl.LOCK_EX)
         check("update", "busy")
-    check("update", "current", VERSION="0.7.15-1")
+    check("update", "current", VERSION="0.7.16-1")
     assert cached.read_bytes() == data
     cached.write_bytes(b"damaged")
     check("update", "checksum")
@@ -142,7 +142,7 @@ esac
         if direct:
             (temp / "package").write_bytes(data)
         response = check("update", "updated")
-        assert response["installed"] == "0.7.15-1" and not response["path"]
+        assert response["installed"] == "0.7.16-1" and not response["path"]
         assert not cached.exists()
         assert unrelated.read_bytes() == b"other"
         (temp / "installing").unlink()
