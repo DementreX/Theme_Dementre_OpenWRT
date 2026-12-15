@@ -26,7 +26,7 @@
 	const accent = match(theme?.palette_accent ?? '', /^#[0-9a-fA-F]{6}$/) ? theme.palette_accent : '#40bfa5';
 	const surface = match(theme?.palette_surface ?? '', /^#[0-9a-fA-F]{6}$/) ? theme.palette_surface : '#526b8b';
 	const sidebar = match(theme?.palette_sidebar ?? '', /^#[0-9a-fA-F]{6}$/) ? theme.palette_sidebar : '#526b8b';
-	const control_buttons = theme?.control_buttons == 'manual' ? 'manual' : 'auto';
+	const control_buttons = theme?.control_buttons in ['manual', 'auto'] ? theme.control_buttons : 'standard';
 	const control_button = match(theme?.control_button ?? '', /^#[0-9a-fA-F]{6}$/) ? theme.control_button : '#40bfa5';
 	const control_secondary = match(theme?.control_secondary ?? '', /^#[0-9a-fA-F]{6}$/) ? theme.control_secondary : '#526b8b';
 	const control_toggles = theme?.control_toggles == 'manual' ? 'manual' : 'auto';

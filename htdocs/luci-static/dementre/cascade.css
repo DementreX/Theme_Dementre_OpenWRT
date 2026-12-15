@@ -1690,3 +1690,24 @@ body.dm-glass > #dm-side {
 	grid-column: 1 / -1; min-width: 0; width: auto; max-width: 100%; white-space: normal; word-break: normal; overflow-wrap: break-word;
 }
 #cbi-dementre .dm-appearance-block .cbi-value[data-name^="control_"] select { width: 100%; max-width: 320px; min-height: 44px; }
+
+/* Classic button palette from Dementre v0.7.25 / v0.8.23.
+ * Scope tokens to actual buttons: no changes to the wallpaper, panels or selectors. */
+:root[data-darkmode="true"][data-dm-buttons-standard="1"] :is(button,.btn,.cbi-button,input[type="button"],input[type="submit"],input[type="reset"]):not(.zm-tabgrp *,.zm-actions[data-dm-tabs] *,.zm-seg-item,.dm-service-filters [aria-pressed],[role="tab"],[role="switch"],.zm-switch) {
+	--accent:#40e3bb; --dm-button-text:#0b2924; --dm-button-hover:#81edd4;
+	--primary-color-high:#40e3bb; --primary-color-medium:#19a58a; --primary-color-low:#138575;
+	--background-color-high:hsl(219 34% 12%); --background-color-medium:hsl(219 34% 14.35%); --background-color-low:hsl(219 34% 15.92%);
+	--text-color-highest:hsl(218 32% 99%); --text-color-high:hsl(218 32% 73.9%); --text-color-medium:hsl(218 32% 48.8%); --text-color-low:hsl(218 32% 24.1%);
+	--border-color-high:hsl(219 34% 32%); --border-color-medium:hsl(219 34% 25.33%); --border-color-low:hsl(219 34% 18.67%);
+	--on-primary-color:hsl(219 34% 12%); --dm-selected:#153334; --dm-hover:#19263a; --dm-row:#162235; --panel:#131e2f; --line:#253144; --ink:#edf3fd; --dm-field:var(--dm-standard-button-field,#162235);
+}
+:root[data-darkmode="false"][data-dm-buttons-standard="1"] :is(button,.btn,.cbi-button,input[type="button"],input[type="submit"],input[type="reset"]):not(.zm-tabgrp *,.zm-actions[data-dm-tabs] *,.zm-seg-item,.dm-service-filters [aria-pressed],[role="tab"],[role="switch"],.zm-switch) {
+	--accent:#006d5c; --dm-button-text:#fff; --dm-button-hover:#005445;
+	--primary-color-high:#006c5a; --primary-color-medium:#007965; --primary-color-low:#07816c;
+	--background-color-high:#fff; --background-color-medium:hsl(213 32% 97.65%); --background-color-low:hsl(213 32% 96.08%);
+	--text-color-highest:hsl(217 41% 16%); --text-color-high:hsl(217 41% 41.1%); --text-color-medium:hsl(217 41% 66.2%); --text-color-low:hsl(217 41% 90.9%);
+	--border-color-high:hsl(213 32% 80%); --border-color-medium:hsl(213 32% 86.67%); --border-color-low:hsl(213 32% 93.33%);
+	--on-primary-color:#fff; --dm-selected:#d5f5ee; --dm-hover:#e4edf5; --dm-row:#f1f6fa; --panel:#fff; --line:#d5e0eb; --ink:#10233c; --dm-field:var(--dm-standard-button-field,#f1f6fa);
+}
+:root[data-darkmode="true"][data-dm-buttons-standard="1"] body.dm-glass { --dm-standard-button-field:rgb(13 25 44 / calc(100% - var(--dm-transparency,55%) * .52)); }
+:root[data-darkmode="false"][data-dm-buttons-standard="1"] body.dm-glass { --dm-standard-button-field:rgb(255 255 255 / calc(100% - var(--dm-transparency,55%) * .52)); }
