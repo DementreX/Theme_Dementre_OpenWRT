@@ -98,7 +98,7 @@ const SettingsMap = form.Map.extend({
 		}
 		function previewPalette() {
 			const selected = gallery.querySelector('input:checked');
-			const mode = Array.from(paletteRadios).find(r=>r.checked)?.value || 'auto';
+			const mode = Array.from(paletteRadios).find(r=>r.checked)?.value || 'standard';
 			const detail = { wallpaper:selected?.value || 'default', palette:mode };
 			for (const [name,field] of Object.entries(colors)) detail[name]=field.value;
 			for (const [name,field] of Object.entries(controls)) detail['control'+name]=field.value;
@@ -345,8 +345,8 @@ return view.extend({
 			return E('div', {class:'dm-own-wallpaper'}, [input,remove,status]);
 		};
 		choices(section, 'appearance', 'palette', 'Цветовая гамма',
-			'Автоматическая палитра зависит от фона. В ручном режиме оттенки задаются отдельно; контраст адаптируется к светлой и тёмной теме.',
-			{ auto:'По фону', manual:'Вручную' }, 'auto');
+			'Стандартная схема восстанавливает исходное оформление Dementre независимо от изображения. Автоматические группы используют стандартные цвета, ручные настройки отдельных элементов сохраняют приоритет.',
+			{ standard:'По стандарту (Dementre)', auto:'По фону', manual:'Вручную' }, 'standard');
 		for (const [key,label,value] of [
 			['palette_accent','Общий акцент: ссылки и выделение','#40bfa5'],
 			['palette_surface','Панели, поля, таблицы и текст','#526b8b'],
@@ -358,7 +358,7 @@ return view.extend({
 		}
 
 		{
-			choices(section,'appearance','control_buttons','Цветовая схема кнопок','Стандартные цвета Dementre до адаптивной палитры, оттенок выбранного фона или собственные цвета.',{standard:'По стандарту',auto:'По фону',manual:'Вручную'},'standard');
+			choices(section,'appearance','control_buttons','Цветовая схема кнопок','Стандартные цвета Dementre, оттенок выбранного фона или собственные цвета. При общей стандартной схеме автоматический режим кнопок также использует стандартные цвета; ручной сохраняет приоритет.',{standard:'По стандарту',auto:'По фону',manual:'Вручную'},'standard');
 			{
 				const field=section.taboption('appearance',form.Value,'control_button','Основные кнопки','Применяется в ручном режиме этой группы.');
 				field.default='#40bfa5'; field.rmempty=false;
