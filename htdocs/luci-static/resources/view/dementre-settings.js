@@ -7,7 +7,8 @@
 const modes = { light: 'Светлая', dark: 'Тёмная', auto: 'Время суток' };
 const wallpapers = {
 	default: 'Стандартный', aurora: 'Северное сияние', peaks: 'Лунные горы',
-	eclipse: 'Затмение', forest: 'Тихий лес', waves: 'Волны'
+	eclipse: 'Затмение', forest: 'Тихий лес', waves: 'Волны',
+	sunset: 'Закат', ocean: 'Глубина океана', desert: 'Песчаные дюны', sakura: 'Сакура', nebula: 'Космическая туманность', cyber: 'Киберпанк', glacier: 'Ледник', graphite: 'Графит', emerald: 'Изумруд', abstract: 'Абстрактные ленты', custom: 'Свой фон'
 };
 
 function choices(section, tab, key, title, description, items, fallback) {
@@ -44,11 +45,26 @@ const SettingsMap = form.Map.extend({
 			tile.parentElement.classList.add('dm-wallpapers');
 			tile.dataset.dmWallpaper = radio.value;
 			radio.setAttribute('aria-label', wallpapers[radio.value]);
-			if (radio.checked) document.body.dataset.dmWallpaper = radio.value;
-			radio.addEventListener('change', () => {
-				if (radio.checked) document.body.dataset.dmWallpaper = radio.value;
-			});
+			radio.addEventListener('change', () => { if (radio.checked) previewPalette(); });
 		}
+		const paletteRadios = element.querySelectorAll('[data-name="palette"] input[type="radio"]');
+		const colors = {};
+		for (const name of ['accent','surface','sidebar']) {
+			const field = element.querySelector('[data-name="palette_'+name+'"] input.cbi-input-text');
+			if (!field) continue;
+			field.type='color'; colors[name]=field;
+			field.addEventListener('input', previewPalette);
+			field.addEventListener('change', previewPalette);
+		}
+		function previewPalette() {
+			const selected = gallery.querySelector('input:checked');
+			const mode = Array.from(paletteRadios).find(r=>r.checked)?.value || 'auto';
+			const detail = { wallpaper:selected?.value || 'default', palette:mode };
+			for (const [name,field] of Object.entries(colors)) detail[name]=field.value;
+			document.dispatchEvent(new CustomEvent('dm-appearance',{detail}));
+		}
+		for (const radio of paletteRadios) radio.addEventListener('change',previewPalette);
+		previewPalette();
 		function block(title, names) {
 			const rows = names.map(name => element.querySelector('[data-name="' + name + '"]').closest('.cbi-value'));
 			const group = E('section', { class: 'dm-appearance-block' }, [E('h3', {}, [title])]);
@@ -59,7 +75,8 @@ const SettingsMap = form.Map.extend({
 		block('Интерфейс', ['icons', 'indicators', 'dashboard']);
 		block('Зимние эффекты', ['snow', 'snowdrifts']);
 		const glass = block('Жидкое стекло', ['glass', 'transparency', 'sidebar_transparency']);
-		block('Фоны', ['wallpaper']);
+		block('Фоны', ['wallpaper', '_own_wallpaper']);
+		block('Цветовая гамма', ['palette', 'palette_accent', 'palette_surface', 'palette_sidebar']);
 		const toggle = glass.querySelector('input[type="checkbox"]');
 		function range(name, property) {
 			const slider = glass.querySelector('[data-name="' + name + '"] input.cbi-input-text');
@@ -206,6 +223,76 @@ return view.extend({
 		choices(section, 'appearance', 'wallpaper', 'Фон интерфейса',
 			'Выберите фон для всех страниц LuCI, включая вход. Чтобы оставить его, нажмите «Сохранить и применить».',
 			wallpapers, 'default');
+
+		const own = section.taboption('appearance', form.DummyValue, '_own_wallpaper', 'Своё изображение',
+			'JPG, PNG или WebP до 15 МБ. Уменьшается до 1600 пикселей и сохраняется только в этом браузере, без записи на роутер. Выбор сохраняется сразу.');
+		own.renderWidget = function() {
+			const key = 'dementre.wallpaper.v1';
+			const input = E('input', { type:'file', accept:'image/jpeg,image/png,image/webp', 'aria-label':'Выбрать свой фон' });
+			const status = E('span', { role:'status' });
+			const remove = E('button', { type:'button', class:'btn' }, ['Удалить своё изображение']);
+			if (this.map.readonly || this.readonly) { input.disabled = true; remove.disabled = true; }
+			function refresh(select) {
+				const radio = document.querySelector('[data-name="wallpaper"] input[value="custom"]');
+				if (select && radio && !radio.disabled) radio.click();
+				document.dispatchEvent(new CustomEvent('dm-appearance', { detail: {} }));
+			}
+			let serial = 0;
+			input.addEventListener('change', async () => {
+				const token = ++serial, file = input.files[0];
+				if (!file) return;
+				if (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size > 15*1024*1024) { status.textContent = 'Допустимы JPG, PNG и WebP до 15 МБ.'; return; }
+				const url = URL.createObjectURL(file);
+				try {
+					const img = new Image();
+					await new Promise((resolve,reject) => { img.onload=resolve; img.onerror=reject; img.src=url; });
+					if (token !== serial) return;
+					if (!img.naturalWidth || !img.naturalHeight || img.naturalWidth*img.naturalHeight > 50000000) throw new Error('size');
+					const scale = Math.min(1,1600/Math.max(img.naturalWidth,img.naturalHeight));
+					const canvas = document.createElement('canvas');
+					canvas.width = Math.max(1,Math.round(img.naturalWidth*scale)); canvas.height = Math.max(1,Math.round(img.naturalHeight*scale));
+					const ctx = canvas.getContext('2d'); ctx.fillStyle='#182234';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
+					let image = canvas.toDataURL('image/jpeg',.78);
+					if (image.length > 1800000) image = canvas.toDataURL('image/jpeg',.50);
+					if (image.length > 1800000) throw new Error('size');
+					const sample = document.createElement('canvas'); sample.width=32;sample.height=32;
+					const c = sample.getContext('2d'); c.drawImage(canvas,0,0,32,32);
+					const pixels=c.getImageData(0,0,32,32).data, bins = Array.from({length:24},()=>({w:0,r:0,g:0,b:0}));
+					for(let i=0;i<pixels.length;i+=4) {
+						const r=pixels[i]/255,g=pixels[i+1]/255,b=pixels[i+2]/255,max=Math.max(r,g,b),min=Math.min(r,g,b),d=max-min,l=(max+min)/2;
+						if(d<.09 || l<.09 || l>.94) continue;
+						const h=((max===r?(g-b)/d:max===g?(b-r)/d+2:(r-g)/d+4)+6)%6;
+						const bucket=bins[Math.min(23,Math.floor(h*4))], w=d*(1-Math.abs(l-.5));
+						bucket.w+=w;bucket.r+=r*w;bucket.g+=g*w;bucket.b+=b*w;
+					}
+					const best=bins.reduce((a,b)=>a.w>b.w?a:b);
+					const color=best.w?'#'+[best.r,best.g,best.b].map(v=>Math.round(v/best.w*255).toString(16).padStart(2,'0')).join(''):'#8c99aa';
+					localStorage.setItem(key,JSON.stringify({image,color}));
+					status.textContent='Изображение сохранено в браузере. Для выбора фона нажмите «Сохранить и применить».';
+					refresh(true);
+				} catch { status.textContent='Не удалось обработать или сохранить изображение. Проверьте размер и доступ к хранилищу браузера.'; }
+				finally { URL.revokeObjectURL(url); }
+			});
+			remove.addEventListener('click', () => {
+				++serial; input.value='';
+				try { localStorage.removeItem(key); status.textContent='Собственный фон удалён.'; refresh(false); }
+				catch { status.textContent='Хранилище браузера недоступно.'; }
+			});
+			return E('div', {class:'dm-own-wallpaper'}, [input,remove,status]);
+		};
+		choices(section, 'appearance', 'palette', 'Цветовая гамма',
+			'Автоматическая палитра зависит от фона. В ручном режиме оттенки задаются отдельно; контраст адаптируется к светлой и тёмной теме.',
+			{ auto:'По фону', manual:'Вручную' }, 'auto');
+		for (const [key,label,value] of [
+			['palette_accent','Акцент: кнопки, ссылки, выделение','#40bfa5'],
+			['palette_surface','Панели, поля, таблицы и текст','#526b8b'],
+			['palette_sidebar','Боковое меню и шапка','#526b8b']
+		]) {
+			const field=section.taboption('appearance',form.Value,key,label,'Выберите основной оттенок.');
+			field.default=value;field.rmempty=false;
+			field.validate = (sectionId, color) => /^#[0-9a-f]{6}$/i.test(color || '') || 'Нужен цвет #RRGGBB.';
+		}
+
 		return map.render();
 	}
 });
