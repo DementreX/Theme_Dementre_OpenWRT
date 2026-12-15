@@ -500,33 +500,81 @@ function diagnostics(find) {
 		const saved = JSON.parse(localStorage.getItem(key));
 		if (Array.isArray(saved)) selected = saved.filter(s => typeof s === 'string');
 	} catch { /* Используем исходный список. */ }
+	function serviceStatus(name) {
+		const state = states.get(name);
+		return state === 'running' ? [name, 'Работает', 'dm-good'] :
+			state === 'stopped' ? [name, 'Остановлена', 'dm-off'] : [name, 'Нет данных'];
+	}
 	function showServices() {
-		statusRows(services, selected.map(name => {
-			const state = states.get(name);
-			return state === 'running' ? [name, 'Работает', 'dm-good'] :
-				state === 'stopped' ? [name, 'Остановлена', 'dm-off'] : [name, 'Нет данных'];
-		}));
+		statusRows(services, selected.map(serviceStatus));
 		if (!selected.length) services.querySelector('.dm-readings').textContent = 'Выберите службы';
 	}
 	services.querySelector('button').onclick = () => {
-		const list = node('div', 'dm-widget-list');
 		const draft = new Set(selected);
-		for (const name of [...new Set([...states.keys(), ...selected])].sort()) {
-			const label = node('label', 'dm-active-only');
+		const picker = node('div', 'dm-service-picker');
+		const search = node('input', '');
+		search.type = 'search';
+		search.placeholder = 'Поиск по названию';
+		search.setAttribute('aria-label', 'Поиск службы');
+		const filters = node('div', 'dm-service-filters');
+		const list = node('div', 'dm-service-list');
+		const empty = node('p', '');
+		empty.setAttribute('role', 'status');
+		let onlySelected = false;
+		const all = button('Все', () => filter(false));
+		const chosen = button('', () => filter(true));
+		filters.append(all, chosen);
+		const rows = [];
+		function updateList() {
+			const query = search.value.trim().toLowerCase();
+			let count = 0;
+			for (const [name, row] of rows) {
+				row.hidden = (onlySelected && !draft.has(name)) || !name.toLowerCase().includes(query);
+				if (!row.hidden) count++;
+			}
+			chosen.textContent = 'Выбрано · ' + draft.size;
+			all.setAttribute('aria-pressed', String(!onlySelected));
+			chosen.setAttribute('aria-pressed', String(onlySelected));
+			empty.textContent = count ? '' : onlySelected && !draft.size ? 'Нет выбранных служб' : 'Ничего не найдено';
+			empty.hidden = count > 0;
+		}
+		function filter(value) {
+			onlySelected = value;
+			updateList();
+			list.scrollTop = 0;
+		}
+		search.oninput = () => filter(onlySelected);
+		// Выбранные службы идут первыми. При нажатии строки не меняют порядок.
+		const names = [...new Set([...selected, ...[...states.keys()].sort()])];
+		for (const name of names) {
+			const row = node('label', '');
 			const box = node('input', '');
 			box.type = 'checkbox';
 			box.checked = draft.has(name);
-			box.onchange = () => box.checked ? draft.add(name) : draft.delete(name);
-			label.append(box, document.createTextNode(name));
-			list.append(label);
+			box.onchange = () => {
+				if (box.checked) draft.add(name);
+				else draft.delete(name);
+				updateList();
+			};
+			const [, status, color] = serviceStatus(name);
+			row.append(box, node('span', '', name), node('small', color || '', status));
+			rows.push([name, row]);
+			list.append(row);
 		}
-		ui.showModal('Службы на панели', [list, button('Сохранить', () => {
+		list.append(empty);
+		filter(false);
+		const actions = node('div', 'dm-menu-actions');
+		const save = button('Сохранить', () => {
 			selected = [...draft];
 			ui.hideModal();
 			showServices();
 			try { localStorage.setItem(key, JSON.stringify(selected)); }
 			catch { ui.addNotification(null, node('p', '', 'Выбор действует до обновления страницы.')); }
-		}), button('Отмена', () => ui.hideModal())]);
+		});
+		save.classList.add('cbi-button-apply');
+		actions.append(button('Отмена', () => ui.hideModal()), save);
+		picker.append(search, filters, list, actions);
+		ui.showModal('Службы на панели', [picker]);
 	};
 	const getTarget = pingTargets(quality);
 	for (const card of [quality, external]) {
