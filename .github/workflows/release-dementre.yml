@@ -33,7 +33,7 @@ jobs:
         run: |
           python3 -m pip install --break-system-packages playwright
           python3 -m playwright install --with-deps chromium
-      - name: Build, test and publish both versions
+      - name: Build, test and publish both versions (retry after README fix)
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
