@@ -86,6 +86,22 @@ form = panel("Администрирование", f"""
 pages = {"status-overview": overview, "network-network": interfaces, "status-processes": processes,
          "system-admin": form, "network-wireless": '<div class="modal cbi-modal">' + form + "</div>"}
 
+startup = '<ul class="cbi-tabmenu" data-dm-tabs><li class="cbi-tab"><a>Скрипты инициализации</a></li><li><a>Пользовательские скрипты</a></li></ul>'
+startup += '<div data-tab="init"><table class="table">' + ''.join(
+    '<tr class="tr"><td class="td" data-title="Приоритет">00</td><td class="td" data-title="Скрипт инициализации">' + name + '</td>' +
+    actions('Включено', 'Запустить', 'Перезапустить', 'Перезагрузить', 'Остановить') + '</tr>'
+    for name in ['sysfixtime', 'urngd', 'boot']) + '</table></div>'
+packages = """<div class="controls"><div><span class="control-group">
+<input type="text"><button class="btn">OK</button></span></div>
+<div><span class="control-group"><button class="btn">Обновить списки…</button>
+<button class="btn">Загрузить пакет…</button><button class="btn">Настроить opkg</button></span></div>
+</div><table class="table" id="packages">""" + ''.join(
+    '<tr class="tr"><td class="td" data-title="Имя пакета">' + name +
+    '</td><td class="td version" data-title="Версия">' + NAME +
+    '</td><td class="td size" data-title="Размер">5.12 KiB</td>' +
+    actions('Установить…') + '</tr>' for name in ['464xlat', '6in4']) + '</table>'
+pages.update({'system-startup': startup, 'system-package-manager': packages})
+
 # Проверяем также внутреннее переполнение скрытых краями ячеек и положение кнопок.
 measure = """() => {
     const issues = [];
@@ -97,7 +113,7 @@ measure = """() => {
         if (el.scrollWidth > el.clientWidth + 2 || r.right > innerWidth + 1 || r.left < -1)
             issues.push((el.className || el.tagName) + ' ' + el.scrollWidth + '/' + el.clientWidth);
         if (el.matches('#view button')) {
-            const parent = el.closest('.td,.cbi-section,.cbi-page-actions').getBoundingClientRect();
+            const parent = el.closest('.td,.cbi-section,.cbi-page-actions,.controls').getBoundingClientRect();
             if (r.left < parent.left - 1 || r.right > parent.right + 1) issues.push(el.innerText);
         }
     }
@@ -227,6 +243,11 @@ def run():
                 <span id="dm-host">OpenWrt</span></header>
                 <div class="container" id="maincontent"><div id="view">{content}</div></div>
                 </body></html>""")
+                if name in ('system-startup', 'status-processes', 'system-package-manager'):
+                    assert page.locator('#view').evaluate("e => getComputedStyle(e).backgroundColor !== 'rgba(0, 0, 0, 0)'")
+                    if width <= 700:
+                        assert page.locator('.tr:has(.td)').evaluate_all('''rows => rows.length && rows.every(row =>
+                            getComputedStyle(row).backgroundColor !== 'rgba(0, 0, 0, 0)')''')
                 issues = page.evaluate(measure)
                 if issues:
                     failures += 1
