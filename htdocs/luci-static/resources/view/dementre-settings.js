@@ -81,8 +81,14 @@ const SettingsMap = form.Map.extend({
 			field.addEventListener('input', previewPalette);
 			field.addEventListener('change', previewPalette);
 		}
+		const controlModes = {};
+		for (const name of ["buttons","toggles","selectors"]) {
+			const radios=element.querySelectorAll('[data-name="control_'+name+'"] input[type="radio"]');
+			controlModes[name]=radios;
+			for(const radio of radios) radio.addEventListener("change",previewPalette);
+		}
 		const controls = {};
-		for (const name of ["buttons","button","secondary","toggles","toggleon","toggleoff","selectors","selector"]) {
+		for (const name of ["button","secondary","toggleon","toggleoff","selector"]) {
 			const field=element.querySelector('[data-name="control_'+name+'"] :is(input.cbi-input-text,select)');
 			if (!field) continue;
 			if (field.tagName==='INPUT') field.type='color';
@@ -96,6 +102,7 @@ const SettingsMap = form.Map.extend({
 			const detail = { wallpaper:selected?.value || 'default', palette:mode };
 			for (const [name,field] of Object.entries(colors)) detail[name]=field.value;
 			for (const [name,field] of Object.entries(controls)) detail['control'+name]=field.value;
+			for (const [name,radios] of Object.entries(controlModes)) detail['control'+name]=Array.from(radios).find(r=>r.checked)?.value || 'auto';
 			document.dispatchEvent(new CustomEvent('dm-appearance',{detail}));
 		}
 		for (const radio of paletteRadios) radio.addEventListener('change',previewPalette);
@@ -351,8 +358,7 @@ return view.extend({
 		}
 
 		{
-			const mode=section.taboption('appearance',form.ListValue,'control_buttons','Режим: кнопки','Независимо от общей палитры.');
-			mode.value('auto','По общей палитре'); mode.value('manual','Вручную'); mode.default='auto'; mode.rmempty=false;
+			choices(section,'appearance','control_buttons','Режим: кнопки','Независимо от общей палитры.',{auto:'По общей палитре',manual:'Вручную'},'auto');
 			{
 				const field=section.taboption('appearance',form.Value,'control_button','Основные кнопки','Применяется в ручном режиме этой группы.');
 				field.default='#40bfa5'; field.rmempty=false;
@@ -365,8 +371,7 @@ return view.extend({
 			}
 		}
 		{
-			const mode=section.taboption('appearance',form.ListValue,'control_toggles','Режим: тумблеры','Независимо от общей палитры.');
-			mode.value('auto','По общей палитре'); mode.value('manual','Вручную'); mode.default='auto'; mode.rmempty=false;
+			choices(section,'appearance','control_toggles','Режим: тумблеры','Независимо от общей палитры.',{auto:'По общей палитре',manual:'Вручную'},'auto');
 			{
 				const field=section.taboption('appearance',form.Value,'control_toggleon','Включено','Применяется в ручном режиме этой группы.');
 				field.default='#40bfa5'; field.rmempty=false;
@@ -379,8 +384,7 @@ return view.extend({
 			}
 		}
 		{
-			const mode=section.taboption('appearance',form.ListValue,'control_selectors','Режим: переключатели вариантов','Независимо от общей палитры.');
-			mode.value('auto','По общей палитре'); mode.value('manual','Вручную'); mode.default='auto'; mode.rmempty=false;
+			choices(section,'appearance','control_selectors','Режим: переключатели вариантов','Независимо от общей палитры.',{auto:'По общей палитре',manual:'Вручную'},'auto');
 			{
 				const field=section.taboption('appearance',form.Value,'control_selector','Активный вариант, радиокнопки и вкладки','Применяется в ручном режиме этой группы.');
 				field.default='#40bfa5'; field.rmempty=false;
