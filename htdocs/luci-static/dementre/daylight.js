@@ -22,7 +22,47 @@
 		if (d) h = max === r ? (g-b)/d : max === g ? (b-r)/d+2 : (r-g)/d+4;
 		return [(h*60+360)%360, d ? d/(1-Math.abs(2*l-1))*100 : 0];
 	}
+
+	// Each control group can override the general palette even on the default wallpaper.
+	function controlPalette() {
+		const d=root.dataset, dark=d.darkmode==='true';
+		const groups={"buttons":{"button":"#40bfa5","secondary":"#526b8b"},"toggles":{"toggleon":"#40bfa5","toggleoff":"#526b8b"},"selectors":{"selector":"#40bfa5"}};
+		function luminance(h,s,l) {
+			const a=s/100*Math.min(l/100,1-l/100), f=n=>{
+				const k=(n+h/30)%12, v=l/100-a*Math.max(-1,Math.min(k-3,9-k,1));
+				return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;
+			};
+			return .2126*f(0)+.7152*f(8)+.0722*f(4);
+		}
+		function color(key,seed) {
+			const raw=d['dmControl'+key];
+			const [h,s0]=hsl(hex(raw)?raw:seed),s=Math.min(82,s0);
+			const css=l=>'hsl('+h.toFixed(1)+' '+s.toFixed(1)+'% '+l+'%)';
+			// Conservative lightness bounds for readable labels in both modes.
+			let l=dark?76:31;
+			if(key==='toggleoff'||key==='secondary') l=dark?43:48;
+			const lum=()=>luminance(h,s,l);
+			const ratio=(a,b)=>(Math.max(a,b)+.05)/(Math.min(a,b)+.05);
+			const background=dark?.055:.78;
+			while(l>0&&l<100&&ratio(lum(),background)<3) l+=dark?1:-1;
+			const text=ratio(lum(),0)>=ratio(lum(),1)?'#000000':'#ffffff';
+			const hover=Math.max(0,Math.min(100,l+(text==='#000000'?8:-8)));
+			const p='--dm-control-'+key;
+			root.style.setProperty(p,css(l));
+			root.style.setProperty(p+'-text',text);
+			root.style.setProperty(p+'-hover',css(hover));
+		}
+		for(const [group,fields] of Object.entries(groups)) {
+			const manual=d['dmControl'+group]==='manual';
+			root.setAttribute('data-dm-control-'+group+'-active',manual?'1':'0');
+			for(const [key,seed] of Object.entries(fields)) {
+				if(manual) color(key,seed);
+				else for(const suffix of ['','-text','-hover']) root.style.removeProperty('--dm-control-'+key+suffix);
+			}
+		}
+	}
 	function palette() {
+		controlPalette();
 		const data = root.dataset, dark = data.darkmode === 'true';
 		const saved = custom();
 		const name = data.dmWallpaper || 'default';
@@ -80,6 +120,14 @@
 		const d = event.detail || {};
 		for (const key of ['Wallpaper','Palette','Accent','Surface','Sidebar'])
 			if (typeof d[key.toLowerCase()] === 'string') root.dataset['dm'+key] = d[key.toLowerCase()];
+		if (typeof d.controlbuttons === 'string') root.dataset.dmControlbuttons = d.controlbuttons;
+		if (typeof d.controlbutton === 'string') root.dataset.dmControlbutton = d.controlbutton;
+		if (typeof d.controlsecondary === 'string') root.dataset.dmControlsecondary = d.controlsecondary;
+		if (typeof d.controltoggles === 'string') root.dataset.dmControltoggles = d.controltoggles;
+		if (typeof d.controltoggleon === 'string') root.dataset.dmControltoggleon = d.controltoggleon;
+		if (typeof d.controltoggleoff === 'string') root.dataset.dmControltoggleoff = d.controltoggleoff;
+		if (typeof d.controlselectors === 'string') root.dataset.dmControlselectors = d.controlselectors;
+		if (typeof d.controlselector === 'string') root.dataset.dmControlselector = d.controlselector;
 		if (typeof d.customColor === 'string') root.dataset.dmCustomColor = d.customColor;
 		if (typeof d.customRevision === 'string') root.dataset.dmCustomRevision = d.customRevision;
 		palette();

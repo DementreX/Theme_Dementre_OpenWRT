@@ -80,7 +80,7 @@ with sync_playwright() as pw:
             return css.backgroundColor === 'rgba(0, 0, 0, 0)' && css.backgroundImage === 'none'
                 && css.boxShadow === 'none' && css.borderTopWidth === '0px';
         }""")
-        for tab, count in [('appearance', 6), ('sidebar', 3)]:
+        for tab, count in [('appearance', 9), ('sidebar', 3)]:
             cards = page.locator(f'#cbi-dementre-main > [data-tab="{tab}"] > :is(.dm-appearance-block, .cbi-value)')
             assert cards.count() == count
             assert cards.evaluate_all("""els => els.every(e =>
