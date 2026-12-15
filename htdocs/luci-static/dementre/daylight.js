@@ -55,7 +55,8 @@
 		// Button modes are independent of the global palette. No wallpaper seed means classic.
 		const wallpaperSeed=d.dmWallpaper==='custom'?custom()?.color:seeds[d.dmWallpaper];
 		const buttonMode=['manual','auto'].includes(d.dmControlbuttons)?d.dmControlbuttons:'standard';
-		const fromWallpaper=buttonMode==='auto'&&hex(wallpaperSeed);
+		const globalStandard=!['auto','manual'].includes(d.dmPalette);
+		const fromWallpaper=buttonMode==='auto'&&!globalStandard&&hex(wallpaperSeed);
 		const standard=buttonMode==='standard'||(buttonMode==='auto'&&!fromWallpaper);
 		root.setAttribute('data-dm-buttons-standard',standard?'1':'0');
 		for(const [group,fields] of Object.entries(groups)) {
@@ -80,10 +81,15 @@
 		else root.style.removeProperty('--dm-user-picture');
 		const seed = name === 'custom' ? saved?.color : seeds[name];
 		const manual = data.dmPalette === 'manual';
-		const enabled = manual || !!seed;
+		const enabled = manual || (data.dmPalette === 'auto' && !!seed);
 		root.dataset.dmPaletteActive = enabled ? '1' : '0';
 		if (document.body) document.body.dataset.dmWallpaper = name === 'custom' && !saved ? 'default' : name;
-		if (!enabled) return;
+		if (!enabled) {
+			// The original stylesheet supplies every classic token. Drop stale dynamic tokens.
+			for (const key of ['accent','accent-hover','page','panel','sidebar','header','row','hover','selected','line','track','ink','text','muted','nav','label','button-text','glass','tint'])
+				root.style.removeProperty('--dm-palette-'+key);
+			return;
+		}
 		const pick = (key) => manual ? (hex(data['dm' + key[0].toUpperCase() + key.slice(1)]) ? data['dm' + key[0].toUpperCase() + key.slice(1)] : defaults[key]) : seed;
 		const [ah,as] = hsl(pick('accent')), [sh,ss] = hsl(pick('surface')), [nh,ns] = hsl(pick('sidebar'));
 		const s = Math.min(42, ss*.48), n = Math.min(42, ns*.48);
