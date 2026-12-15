@@ -62,11 +62,10 @@ function interfaceAddress(item) {
 	return v4 ? ['IPv4', v4] : v6 ? ['IPv6', v6] : ['IP', null];
 }
 
-function memoryUsage(mem) {
-	// Если ядро не сообщает MemAvailable, используем оценку штатной страницы LuCI.
-	const available = mem.available ?? (mem.free + mem.buffered);
-	if (!(mem.total > 0) || !Number.isFinite(available)) return null;
-	return Math.min(100, Math.max(0, Math.round(100 * (1 - available / mem.total))));
+function memoryUsage({ total, free }) {
+	// Повторяем формулу и порядок вычислений строки «Занято» в LuCI.
+	if (!Number.isFinite(total) || !Number.isFinite(free) || free <= 0 || free > total) return null;
+	return Math.floor((100 / total) * (total - free));
 }
 
 function draw(canvas, data, series, grid) {
@@ -195,7 +194,7 @@ function mount() {
 		set('uptime', duration(info.uptime));
 		const mem = info.memory || {};
 		const used = memoryUsage(mem);
-		set('ram', used == null ? null : (mem.available == null ? '≈ ' : '') + used + ' %');
+		set('ram', used == null ? null : used + ' %');
 		panel.querySelector('.dm-track div').style.width = (used || 0) + '%';
 		devices = dump.filter(d => d.interface && d.interface !== 'loopback');
 		const names = devices.map(d => d.interface);

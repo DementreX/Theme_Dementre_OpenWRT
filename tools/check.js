@@ -39,9 +39,13 @@ assert.deepEqual(interfaceAddress({ 'ipv6-prefix-assignment': [
 	{ 'local-address': { address: '2001:db8:1::1' } }
 ] }), ['IPv6', '2001:db8:1::1']);
 assert.deepEqual(interfaceAddress(lan), ['IP', null]);
-assert.equal(memoryUsage({ total: 128, available: 32, free: 8, buffered: 8 }), 75);
-assert.equal(memoryUsage({ total: 128, free: 16, buffered: 16 }), 75);
-assert.equal(memoryUsage({ total: 128, available: 0 }), 100);
+// На скриншоте Netis NX31 занято 194,59 из 234,63 МиБ.
+assert.equal(memoryUsage({ total: 23463, free: 4004, available: 3402 }), 82);
+assert.equal(memoryUsage({ total: 128, available: 32, free: 8, buffered: 8 }), 93);
+assert.equal(memoryUsage({ total: 128, free: 16, buffered: 16 }), 87);
+assert.equal(memoryUsage({ total: 128, free: 128 }), 0);
+assert.equal(memoryUsage({ total: 128, free: 0 }), null);
+assert.equal(memoryUsage({ total: 128, available: 32 }), null);
 assert.equal(memoryUsage({ total: 0 }), null);
 assert.equal(memoryUsage({ total: 128 }), null);
 console.log('Проверки панели мониторинга и выбора интерфейса пройдены');
