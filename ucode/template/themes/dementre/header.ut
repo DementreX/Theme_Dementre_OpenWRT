@@ -8,13 +8,20 @@
 {%
 	import { getuid, getspnam } from 'luci.core';
 	import { cursor } from 'uci';
-	import { access } from 'fs';
+	import { access, open } from 'fs';
 	const boardinfo = ubus.call('system', 'board');
 	const signedIn = !!ctx.authsession;
 	// На странице входа используем только оформление из разрешённого набора.
 	const theme = cursor().get_all('dementre', 'main');
 	const mode = theme?.mode in ['light', 'auto'] ? theme.mode : 'dark';
 	const wallpaper = theme?.wallpaper in ['aurora','peaks','eclipse','forest','waves','sunset','ocean','desert','sakura','nebula','cyber','glacier','graphite','emerald','abstract','custom'] ? theme.wallpaper : 'default';
+	// Один JPEG на роутере: цвет и ревизия читаются из служебного COM-маркера.
+	const image_file = open('/www/luci-static/dementre/custom-wallpaper.jpg', 'r');
+	const prefix = image_file ? image_file.read(77) : '';
+	if (image_file) image_file.close();
+	const image_meta = match(substr(prefix ?? '', 6), /^#[0-9a-fA-F]{6}[0-9a-f]{64}$/);
+	const custom_color = image_meta ? substr(image_meta[0], 0, 7) : '';
+	const custom_revision = image_meta ? substr(image_meta[0], 7) : '';
 	const palette = theme?.palette == 'manual' ? 'manual' : 'auto';
 	const accent = match(theme?.palette_accent ?? '', /^#[0-9a-fA-F]{6}$/) ? theme.palette_accent : '#40bfa5';
 	const surface = match(theme?.palette_surface ?? '', /^#[0-9a-fA-F]{6}$/) ? theme.palette_surface : '#526b8b';
@@ -30,7 +37,7 @@
 	http.prepare_content('text/html; charset=UTF-8');
 -%}
 <!DOCTYPE html>
-<html lang="{{ dispatcher.lang }}" data-darkmode="{{ mode == 'light' ? 'false' : 'true' }}" data-dm-mode="{{ mode }}" data-dm-wallpaper="{{ wallpaper }}" data-dm-palette="{{ palette }}" data-dm-accent="{{ accent }}" data-dm-surface="{{ surface }}" data-dm-sidebar="{{ sidebar }}">
+<html lang="{{ dispatcher.lang }}" data-darkmode="{{ mode == 'light' ? 'false' : 'true' }}" data-dm-mode="{{ mode }}" data-dm-wallpaper="{{ wallpaper }}" data-dm-palette="{{ palette }}" data-dm-accent="{{ accent }}" data-dm-surface="{{ surface }}" data-dm-sidebar="{{ sidebar }}" data-dm-custom-color="{{ custom_color }}" data-dm-custom-revision="{{ custom_revision }}">
 <head>
 	<meta charset="utf-8">
 	<title>{{ entityencode(boardinfo.hostname ?? '?', true) }} · Dementre LuCI</title>

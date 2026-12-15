@@ -3,6 +3,10 @@
 'require ui';
 'require uci';
 'require form';
+'require rpc';
+
+const replaceWallpaper = rpc.declare({ object: 'dementre.wallpaper', method: 'replace', params: ['image', 'color'], expect: { '': {} } });
+const removeWallpaper = rpc.declare({ object: 'dementre.wallpaper', method: 'remove', expect: { '': {} } });
 
 const modes = { light: 'Светлая', dark: 'Тёмная', auto: 'Время суток' };
 const wallpapers = {
@@ -225,23 +229,25 @@ return view.extend({
 			wallpapers, 'default');
 
 		const own = section.taboption('appearance', form.DummyValue, '_own_wallpaper', 'Своё изображение',
-			'JPG, PNG или WebP до 15 МБ. Уменьшается до 1600 пикселей и сохраняется только в этом браузере, без записи на роутер. Выбор сохраняется сразу.');
+			'JPG, PNG или WebP до 15 МБ. Сжимается до JPEG не более 256 КиБ и сохраняется на роутере для всех устройств. Новый файл заменяет предыдущий. Фон доступен на странице входа, не используйте личные изображения.');
 		own.renderWidget = function() {
-			const key = 'dementre.wallpaper.v1';
 			const input = E('input', { type:'file', accept:'image/jpeg,image/png,image/webp', 'aria-label':'Выбрать свой фон' });
 			const status = E('span', { role:'status' });
 			const remove = E('button', { type:'button', class:'btn' }, ['Удалить своё изображение']);
 			if (this.map.readonly || this.readonly) { input.disabled = true; remove.disabled = true; }
-			function refresh(select) {
+			const readonly = input.disabled;
+			function refresh(select, detail) {
 				const radio = document.querySelector('[data-name="wallpaper"] input[value="custom"]');
 				if (select && radio && !radio.disabled) radio.click();
-				document.dispatchEvent(new CustomEvent('dm-appearance', { detail: {} }));
+				document.dispatchEvent(new CustomEvent('dm-appearance', { detail }));
 			}
 			let serial = 0;
 			input.addEventListener('change', async () => {
 				const token = ++serial, file = input.files[0];
 				if (!file) return;
 				if (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size > 15*1024*1024) { status.textContent = 'Допустимы JPG, PNG и WebP до 15 МБ.'; return; }
+				input.disabled = remove.disabled = true;
+				status.textContent = 'Обработка и загрузка фона…';
 				const url = URL.createObjectURL(file);
 				try {
 					const img = new Image();
@@ -253,8 +259,16 @@ return view.extend({
 					canvas.width = Math.max(1,Math.round(img.naturalWidth*scale)); canvas.height = Math.max(1,Math.round(img.naturalHeight*scale));
 					const ctx = canvas.getContext('2d'); ctx.fillStyle='#182234';ctx.fillRect(0,0,canvas.width,canvas.height);ctx.drawImage(img,0,0,canvas.width,canvas.height);
 					let image = canvas.toDataURL('image/jpeg',.78);
-					if (image.length > 1800000) image = canvas.toDataURL('image/jpeg',.50);
-					if (image.length > 1800000) throw new Error('size');
+					for (let quality = .65; image.length > 349450 && quality >= .20; quality -= .10)
+						image = canvas.toDataURL('image/jpeg',quality);
+					if (image.length > 349450) {
+						const small = document.createElement('canvas');
+						small.width = Math.max(1,Math.round(canvas.width*.6)); small.height = Math.max(1,Math.round(canvas.height*.6));
+						small.getContext('2d').drawImage(canvas,0,0,small.width,small.height);
+						image = small.toDataURL('image/jpeg',.45);
+					}
+					const encoded = image.slice('data:image/jpeg;base64,'.length);
+					if (!image.startsWith('data:image/jpeg;base64,') || encoded.length > 349450) throw new Error('size');
 					const sample = document.createElement('canvas'); sample.width=32;sample.height=32;
 					const c = sample.getContext('2d'); c.drawImage(canvas,0,0,32,32);
 					const pixels=c.getImageData(0,0,32,32).data, bins = Array.from({length:24},()=>({w:0,r:0,g:0,b:0}));
@@ -267,16 +281,25 @@ return view.extend({
 					}
 					const best=bins.reduce((a,b)=>a.w>b.w?a:b);
 					const color=best.w?'#'+[best.r,best.g,best.b].map(v=>Math.round(v/best.w*255).toString(16).padStart(2,'0')).join(''):'#8c99aa';
-					localStorage.setItem(key,JSON.stringify({image,color}));
-					status.textContent='Изображение сохранено в браузере. Для выбора фона нажмите «Сохранить и применить».';
-					refresh(true);
-				} catch { status.textContent='Не удалось обработать или сохранить изображение. Проверьте размер и доступ к хранилищу браузера.'; }
-				finally { URL.revokeObjectURL(url); }
+					const result = await replaceWallpaper(encoded,color);
+					if (result?.status !== 'saved' || !/^#[0-9a-f]{6}$/i.test(result.color || '') || !/^[0-9a-f]{64}$/.test(result.revision || '')) throw new Error(result?.status || 'rpc');
+					refresh(true,{customColor:result.color,customRevision:result.revision});
+					status.textContent='Фон сохранён на роутере. Для применения на всех устройствах нажмите «Сохранить и применить».';
+				} catch { status.textContent='Не удалось обработать или сохранить фон. Проверьте права, свободное место и размер файла. Прежний файл сохраняется при ошибке записи.'; }
+				finally { URL.revokeObjectURL(url); input.value=''; input.disabled=remove.disabled=readonly; }
 			});
-			remove.addEventListener('click', () => {
-				++serial; input.value='';
-				try { localStorage.removeItem(key); status.textContent='Собственный фон удалён.'; refresh(false); }
-				catch { status.textContent='Хранилище браузера недоступно.'; }
+			remove.addEventListener('click', async () => {
+				if (readonly) return;
+				++serial; input.value=''; input.disabled=remove.disabled=true;
+				try {
+					const result=await removeWallpaper();
+					if (result?.status !== 'removed') throw new Error(result?.status || 'rpc');
+					const selected=document.querySelector('[data-name="wallpaper"] input[value="custom"]');
+					if (selected?.checked) document.querySelector('[data-name="wallpaper"] input[value="default"]')?.click();
+					refresh(false,{customColor:'',customRevision:''});
+					status.textContent='Собственный фон удалён с роутера.';
+				} catch { status.textContent='Не удалось удалить файл с роутера.'; }
+				finally { input.disabled=remove.disabled=readonly; }
 			});
 			return E('div', {class:'dm-own-wallpaper'}, [input,remove,status]);
 		};
