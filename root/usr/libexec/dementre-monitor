@@ -36,12 +36,8 @@ services)
 			print(state, " ", name, "\n");
 		}'
 	;;
-quality)
-	ping -c 5 -W 2 -w 8 1.1.1.1
-	exit 0
-	;;
-external)
-	uclient-fetch -q -T 8 -O - https://ipwho.is/ | head -c 16384
+external4|external6)
+	uclient-fetch "-${1#external}" -q -T 8 -O - https://ipwho.is/ | head -c 16384
 	;;
 temperature)
 	for zone in /sys/class/thermal/thermal_zone* /sys/class/hwmon/hwmon*/temp*_input; do

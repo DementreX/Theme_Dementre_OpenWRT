@@ -7,8 +7,8 @@
 				"/usr/libexec/dementre-monitor temperature": [ "exec" ],
 				"/usr/libexec/dementre-monitor ports": [ "exec" ],
 				"/usr/libexec/dementre-monitor services": [ "exec" ],
-				"/usr/libexec/dementre-monitor quality": [ "exec" ],
-				"/usr/libexec/dementre-monitor external": [ "exec" ],
+				"/usr/libexec/dementre-monitor external4": [ "exec" ],
+				"/usr/libexec/dementre-monitor external6": [ "exec" ],
 				"/usr/libexec/dementre-monitor network": [ "exec" ]
 			}
 		}
