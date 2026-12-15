@@ -1,4 +1,4 @@
-name: Release Dementre 0.7.26 and 0.8.24
+name: Release Dementre 0.7.27 and 0.8.25
 on:
   workflow_dispatch:
   push:
@@ -29,6 +29,10 @@ jobs:
           mkdir -p "$RUNNER_TEMP/imagebuilder"
           tar --zstd -xf "$RUNNER_TEMP/$file" -C "$RUNNER_TEMP/imagebuilder" --strip-components=1
           echo "STAGING_DIR_HOST=$RUNNER_TEMP/imagebuilder/staging_dir/host" >> "$GITHUB_ENV"
+      - name: Install browser test dependencies
+        run: |
+          python3 -m pip install --break-system-packages playwright
+          python3 -m playwright install --with-deps chromium
       - name: Build, test and publish both versions
         env:
           GH_TOKEN: ${{ github.token }}
