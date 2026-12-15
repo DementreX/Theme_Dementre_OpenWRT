@@ -1131,3 +1131,50 @@ body.dm-glass #maincontent :is(.cbi-section, .zm-card, .card, .panel):has(.cbi-d
 .dm-update .dm-changes li::marker { color: var(--accent); }
 .dm-update .dm-changes p { margin: 0; color: var(--muted); }
 .dm-offer .dm-update-actions button { min-height: 40px; }
+
+/* Редактор бокового меню доступен даже при скрытых разделах. */
+#dm-menu-settings {
+	position: absolute;
+	top: 13px;
+	right: 10px;
+	display: grid;
+	place-items: center;
+	width: 44px;
+	height: 44px;
+	padding: 0;
+	border-radius: 10px;
+	border: 1px solid var(--line);
+	background: var(--dm-field, var(--dm-row));
+	color: var(--dm-nav);
+	cursor: pointer;
+}
+#dm-menu-settings:is(:hover, :focus-visible) { color: var(--accent); border-color: var(--accent); }
+#dm-menu-settings svg { width: 23px; height: 23px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linejoin: round; }
+#topmenu > [hidden], #topmenu details a[hidden] { display: none; }
+.modal .dm-menu-list {
+	max-height: 53vh;
+	max-height: min(53dvh, 480px);
+	overflow-y: auto;
+	overscroll-behavior: contain;
+	border: 1px solid var(--line);
+	border-radius: 12px;
+}
+.dm-menu-group + .dm-menu-group { border-top: 1px solid var(--line); }
+.modal .dm-menu-group label {
+	display: flex;
+	align-items: center;
+	gap: 12px;
+	margin: 0;
+	padding: 9px 14px 9px 36px;
+	color: var(--dm-text);
+	line-height: 1.5;
+	cursor: pointer;
+	overflow-wrap: anywhere;
+}
+.modal .dm-menu-group label:first-child { padding-left: 14px; font-weight: 600; background: var(--dm-field, var(--dm-row)); color: var(--ink); }
+.modal .dm-menu-group label:has(input:disabled) { opacity: .55; cursor: default; }
+.modal .dm-menu-group input { flex: none; margin: 0; }
+.modal .dm-menu-group input:checked { --fg-color: var(--accent); }
+.dm-menu-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 16px; }
+.dm-menu-actions .btn { min-height: 40px; margin: 0; }
+.dm-menu-actions .btn:first-child { margin-right: auto; }
