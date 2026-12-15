@@ -45,7 +45,7 @@
 	{% if (!blank_page): %}
 	<aside id="dm-side">
 		<a class="dm-brand" href="{{ dispatcher.build_url('admin') }}"><img src="{{ media }}/logo.svg" alt="">Dementre</a>
-		{% if (signedIn): %}<nav id="topmenu" data-menu="{{ entityencode(theme?.sidebar_menu ?? '') }}"
+		{% if (signedIn): %}<nav id="topmenu" data-menu="{{ entityencode(theme?.sidebar_menu ?? '', true) }}"
 			data-zm="{{ offerInstall ? 'install' : (zmMenu ? 'present' : '') }}"
 			data-icons="{{ theme?.icons == '0' ? '0' : '1' }}"
 			data-indicators="{{ theme?.indicators == '0' ? '0' : '1' }}"
