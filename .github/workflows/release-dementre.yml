@@ -1,0 +1,35 @@
+name: Release Dementre 0.7.26 and 0.8.24
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: dementre-release
+  cancel-in-progress: false
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - name: Fetch and verify official OpenWrt ImageBuilder
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y zstd fakeroot
+          file=openwrt-imagebuilder-25.12.6-x86-64.Linux-x86_64.tar.zst
+          curl --fail --location --retry 3 "https://downloads.openwrt.org/releases/25.12.6/targets/x86/64/$file" -o "$RUNNER_TEMP/$file"
+          echo "a792e29bd2233cda67a0823030bfb53c0b61fbb3836b2063e88adf89730d563b  $RUNNER_TEMP/$file" | sha256sum -c -
+          mkdir -p "$RUNNER_TEMP/imagebuilder"
+          tar --zstd -xf "$RUNNER_TEMP/$file" -C "$RUNNER_TEMP/imagebuilder" --strip-components=1
+          echo "STAGING_DIR_HOST=$RUNNER_TEMP/imagebuilder/staging_dir/host" >> "$GITHUB_ENV"
+      - name: Build, test and publish both versions
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          bash tools/release-pair.sh --publish
