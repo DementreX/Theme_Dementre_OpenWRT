@@ -1290,24 +1290,12 @@ body.dm-glass > #dm-side {
 .dm-service-picker .dm-menu-actions .btn { min-height: 44px; }
 
 /* У самостоятельных таблиц LuCI нет внешней секции. Размываем фон один раз на весь блок. */
-#view .table:where(:not(.cbi-section .table, .table .table)),
-:is([data-page="admin-system-startup"], [data-page="admin-status-processes"], [data-page="admin-system-package-manager"]) #view {
+#view .table:where(:not(.cbi-section .table, .table .table)) {
 	background: var(--dm-card-background, var(--panel));
 	border-radius: 14px;
 	box-shadow: var(--dm-edge, 0 0 0 1px var(--line));
 	-webkit-backdrop-filter: var(--dm-blur, none);
 	backdrop-filter: var(--dm-blur, none);
-}
-:is([data-page="admin-system-startup"], [data-page="admin-status-processes"], [data-page="admin-system-package-manager"]) #view {
-	padding: clamp(10px, 2vw, 22px);
-	box-sizing: border-box;
-}
-body:is([data-page="admin-system-startup"], [data-page="admin-status-processes"], [data-page="admin-system-package-manager"]) #view .table {
-	border: 0;
-	background: transparent;
-	box-shadow: none;
-	-webkit-backdrop-filter: none;
-	backdrop-filter: none;
 }
 [data-page="admin-system-package-manager"] #view .controls > *, [data-page="admin-system-package-manager"] #view .controls > * > * {
 	min-width: 0;
@@ -1392,8 +1380,7 @@ body:is([data-page="admin-system-startup"], [data-page="admin-status-processes"]
 #view > ul.tabs[data-dm-tabs],
 #tabmenu > ul.tabs[data-dm-tabs],
 #view > .cbi-map > .cbi-map-descr:not(:empty),
-#view > .cbi-section-descr:not(:empty),
-[data-page="admin-system-crontab"] #view {
+#view > .cbi-section-descr:not(:empty) {
 	background: var(--dm-card-background, var(--panel));
 	border: 1px solid var(--line);
 	border-radius: 13px;
@@ -1405,13 +1392,6 @@ body:is([data-page="admin-system-startup"], [data-page="admin-status-processes"]
 	overflow-wrap: anywhere;
 	-webkit-backdrop-filter: var(--dm-blur, none);
 	backdrop-filter: var(--dm-blur, none);
-}
-[data-page="admin-system-crontab"] #view > .cbi-section-descr:not(:empty) {
-	background: none;
-	border: 0;
-	padding: 0;
-	-webkit-backdrop-filter: none;
-	backdrop-filter: none;
 }
 #view textarea { box-sizing: border-box; padding: 10px; line-height: 1.5; }
 [data-page="admin-system-crontab"] #view textarea {
@@ -1479,3 +1459,57 @@ body:is([data-page="admin-system-startup"], [data-page="admin-status-processes"]
 #view > .cbi-map > ul.cbi-tabmenu[data-dm-tabs],
 #view > ul.tabs[data-dm-tabs], #tabmenu > ul.tabs[data-dm-tabs] { padding: 5px; }
 [data-page="admin-system-crontab"] #view textarea { margin-bottom: 12px; }
+
+/* Самостоятельные блоки текста. Контейнер страницы и промежутки оставляем прозрачными. */
+.dm-auth #dm-side .dm-brand,
+#maincontent > :is(h1,h2,h3,p),
+#dm-panel > .dm-title,
+#view :is(.cbi-title-section, .nft-chain-hook, .nft-table > h3, .nft-chain > h4):not(.cbi-section *),
+#view > :is(h1,h2,h3,h4,p,dl,ul:not(.tabs,.cbi-tabmenu),label,.controls,.cbi-map-descr),
+#view > .cbi-map > :is(h1,h2,h3),
+#view > div:not(.cbi-section,.card,.panel,.cbi-map,.alert-message) > :is(h1,h2,h3,p,dl),
+#view > div:not(.cbi-section,.card,.panel,.cbi-map):not([class]) > section:not([class]),
+#view [data-tab] > p:not(.cbi-section *),
+#view #content_syslog:not(.cbi-section) > div:has(input,select),
+#view .cbi-tabmenu[data-dm-tabs]:not(.cbi-section *),
+#view > div:not([class]):not(:has(*)):not(:empty) {
+	box-sizing: border-box;
+	max-width: 100%;
+	min-width: 0;
+	padding: clamp(12px, 1.8vw, 18px);
+	margin-block: 0 14px;
+	background: var(--dm-card-background, var(--panel));
+	border-radius: 13px;
+	border: 1px solid var(--line);
+	box-shadow: var(--dm-edge, none);
+	-webkit-backdrop-filter: var(--dm-blur, none);
+	backdrop-filter: var(--dm-blur, none);
+	overflow-wrap: anywhere;
+}
+#view > label { display: block; }
+#view > p:has(> textarea:only-child) { padding: 0; border: 0; }
+#view .cbi-title-section { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+#view .cbi-title-section > h2 { margin: 0; }
+#view .cbi-title-buttons { margin-left: auto; }
+#view .cbi-tabmenu[data-dm-tabs]:not(.cbi-section *) { padding: 5px; }
+#view .nft-table > h3, #view .nft-chain > h4 { line-height: 1.4; }
+#view .nft-chain-hook > ul { margin-block: 0; padding-inline-start: 18px; }
+#view .nft-chain { margin-bottom: 18px; }
+#view > hr { border-color: var(--line); }
+#view > button.cbi-button { min-height: 42px; }
+#view #content_syslog :is(.cbi-input-text,input[type="text"],select,textarea) { min-width: 0; max-width: 100%; box-sizing: border-box; }
+#view #content_syslog > div { overflow-wrap: anywhere; }
+#view #content_syslog > div > select { margin-bottom: 0 !important; }
+#view #content_syslog > div:has(> button:only-child) { padding-block: 5px 12px !important; }
+#view #content_syslog button { min-height: 42px; }
+#view #content_syslog textarea { width: 100%; }
+@media (max-width: 700px) {
+	#view #content_syslog :is(.cbi-input-text,input[type="text"],select) { display: block; margin-top: 6px; width: 100%; }
+	#view #content_syslog button { width: 100%; }
+}
+#view #channel_graph { box-sizing: border-box; border-radius: 13px; overflow: hidden; border-color: var(--line) !important; }
+#view .cbi-title-buttons .cbi-button { min-height: 42px; }
+@media (max-width: 480px) {
+	#view .cbi-title-section > .cbi-title-buttons:has(> button:only-child),
+	#view .cbi-title-buttons > button:only-child { width: 100%; }
+}

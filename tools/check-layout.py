@@ -116,6 +116,14 @@ pages["system-flash"] = '<div id="cbi-json">' + panel("Действия", '<div 
                          panel("Резервная копия", '<div class="cbi-value-field"><output>'
                                '<button class="cbi-button">Создать архив</button></output></div>') + '</div>') + '</div>'
 
+pages.update({
+    "system-reboot": '<h2>Перезагрузка</h2><p>Нажмите кнопку для перезагрузки устройства.</p><hr>',
+    "status-nftables": '<h3>Таблица правил IPv4/IPv6</h3><h4>Цепочка фильтрации</h4><dl><dd>Политика обработки пакетов</dd></dl>',
+    "status-logs-syslog": '<h2>Системный журнал</h2><label>Не содержит <input type="text"></label>',
+    "status-channel_analysis": '<h2>Анализ каналов</h2><div>Сканирование беспроводных сетей…</div>',
+    "services-example": '<div><section>Текст сторонней службы без классов LuCI</section></div>',
+})
+
 # Проверяем также внутреннее переполнение скрытых краями ячеек и положение кнопок.
 measure = """() => {
     const issues = [];
@@ -258,7 +266,7 @@ def run():
                 <div class="container" id="maincontent"><div id="view">{content}</div></div>
                 </body></html>""")
                 if name in ('system-startup', 'status-processes', 'system-package-manager'):
-                    assert page.locator('#view').evaluate("e => getComputedStyle(e).backgroundColor !== 'rgba(0, 0, 0, 0)'")
+                    assert page.locator('#view .table').first.evaluate("e => getComputedStyle(e).backgroundColor !== 'rgba(0, 0, 0, 0)'")
                     if width <= 700:
                         assert page.locator('.tr:has(.td)').evaluate_all('''rows => rows.length && rows.every(row =>
                             getComputedStyle(row).backgroundColor !== 'rgba(0, 0, 0, 0)')''')
@@ -270,6 +278,12 @@ def run():
                     assert page.locator('[data-widget] > .cbi-section').evaluate("e => getComputedStyle(e).borderTopWidth === '0px'")
                 if name == 'system-crontab':
                     assert page.locator('textarea').evaluate("e => e.scrollWidth > e.clientWidth && e.value.length > 100")
+                assert page.locator('#maincontent, #view').evaluate_all("""els => els.every(e =>
+                    getComputedStyle(e).backgroundColor === 'rgba(0, 0, 0, 0)')"""), (width, name)
+                if name in ('system-reboot', 'status-nftables', 'status-logs-syslog',
+                            'status-channel_analysis', 'services-example'):
+                    assert page.locator('#view h2,#view h3,#view h4,#view p,#view dl,#view label,#view section,#view > div:not(:has(*))').evaluate_all(
+                        """els => els.length && els.every(e => getComputedStyle(e).backgroundColor.startsWith('rgb('))"""), (width, name)
                 issues = page.evaluate(measure)
                 if issues:
                     failures += 1
