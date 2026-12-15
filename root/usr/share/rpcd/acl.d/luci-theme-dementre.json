@@ -2,29 +2,51 @@
 	"luci-theme-dementre-monitor": {
 		"description": "Температура, сеть, службы, проверка связи и внешнего IP",
 		"read": {
-			"cgi-io": [ "exec" ],
+			"cgi-io": [
+				"exec"
+			],
 			"file": {
-				"/usr/libexec/dementre-monitor temperature": [ "exec" ],
-				"/usr/libexec/dementre-monitor ports": [ "exec" ],
-				"/usr/libexec/dementre-monitor services": [ "exec" ],
-				"/usr/libexec/dementre-monitor external4": [ "exec" ],
-				"/usr/libexec/dementre-monitor external6": [ "exec" ],
-				"/usr/libexec/dementre-monitor network": [ "exec" ]
+				"/usr/libexec/dementre-monitor temperature": [
+					"exec"
+				],
+				"/usr/libexec/dementre-monitor ports": [
+					"exec"
+				],
+				"/usr/libexec/dementre-monitor services": [
+					"exec"
+				],
+				"/usr/libexec/dementre-monitor external4": [
+					"exec"
+				],
+				"/usr/libexec/dementre-monitor external6": [
+					"exec"
+				],
+				"/usr/libexec/dementre-monitor network": [
+					"exec"
+				]
 			}
 		}
 	},
 	"luci-theme-dementre": {
 		"description": "Проверка и скачивание выпусков темы Dementre",
 		"read": {
-			"cgi-io": [ "exec" ],
+			"cgi-io": [
+				"exec"
+			],
 			"file": {
-				"/usr/libexec/dementre-update status": [ "exec" ],
-				"/usr/libexec/dementre-update check": [ "exec" ]
+				"/usr/libexec/dementre-update status": [
+					"exec"
+				],
+				"/usr/libexec/dementre-update check": [
+					"exec"
+				]
 			}
 		},
 		"write": {
 			"file": {
-				"/usr/libexec/dementre-update download": [ "exec" ]
+				"/usr/libexec/dementre-update download": [
+					"exec"
+				]
 			}
 		}
 	},
@@ -32,22 +54,44 @@
 		"description": "Установка обновлений Dementre с проверкой версии и удалением установочного файла",
 		"write": {
 			"file": {
-				"/usr/libexec/dementre-update update": [ "exec" ]
+				"/usr/libexec/dementre-update update": [
+					"exec"
+				]
 			}
 		}
 	},
 	"luci-theme-dementre-settings": {
 		"description": "Настройки оформления Dementre",
-		"read": { "uci": [ "dementre" ] },
-		"write": { "uci": [ "dementre" ] }
+		"read": {
+			"uci": [
+				"dementre"
+			]
+		},
+		"write": {
+			"uci": [
+				"dementre"
+			],
+			"ubus": {
+				"dementre.wallpaper": [
+					"replace",
+					"remove"
+				]
+			}
+		}
 	},
 	"luci-theme-dementre-zapret": {
 		"description": "Установка Zapret Manager из GitHub с правами администратора",
 		"write": {
-			"cgi-io": [ "exec" ],
+			"cgi-io": [
+				"exec"
+			],
 			"file": {
-				"/usr/libexec/dementre-zapret status": [ "exec" ],
-				"/usr/libexec/dementre-zapret install": [ "exec" ]
+				"/usr/libexec/dementre-zapret status": [
+					"exec"
+				],
+				"/usr/libexec/dementre-zapret install": [
+					"exec"
+				]
 			}
 		}
 	}

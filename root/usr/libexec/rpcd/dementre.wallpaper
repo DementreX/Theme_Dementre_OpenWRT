@@ -1,0 +1,47 @@
+#!/bin/sh
+# Fixed filename only; rpcd enforces session ACL.
+umask 077
+export LC_ALL=C
+dir=/www/luci-static/dementre
+target=$dir/custom-wallpaper.jpg
+reply() { printf '{"status":"%s"}\n' "$1"; exit 0; }
+case "$1" in
+list) printf '%s\n' '{"replace":{"image":"String","color":"String"},"remove":{}}'; exit 0 ;;
+call) ;;
+*) exit 1 ;;
+esac
+case "$2" in replace|remove) ;; *) reply invalid ;; esac
+exec 9>/var/lock/dementre-wallpaper.lock || reply storage
+flock -n 9 || reply busy
+if [ "$2" = remove ]; then
+	rm -f "$target" || reply storage
+	reply removed
+fi
+[ -d "$dir" ] || reply storage
+work=$(mktemp -d /tmp/dementre-wallpaper.XXXXXX) || reply storage
+stage=
+trap 'rm -rf "$work"; [ -z "$stage" ] || rm -f "$stage"' EXIT
+trap 'exit 1' INT TERM HUP
+head -c 400000 > "$work/request" || reply invalid
+[ "$(wc -c < "$work/request")" -lt 400000 ] || reply invalid
+color=$(jsonfilter -i "$work/request" -e '@.color') || reply invalid
+[ "$(printf '%s' "$color" | wc -c)" -eq 7 ] || reply invalid
+printf '%s\n' "$color" | grep -Eq '^#[0-9a-fA-F]{6}$' || reply invalid
+jsonfilter -i "$work/request" -e '@.image' > "$work/b64" || reply invalid
+[ "$(wc -c < "$work/b64")" -le 349529 ] || reply invalid
+grep -Eq '^[A-Za-z0-9+/]+={0,2}$' "$work/b64" || reply invalid
+base64 -d "$work/b64" > "$work/image" || reply invalid
+size=$(wc -c < "$work/image")
+[ "$size" -ge 128 ] && [ "$size" -le 262144 ] || reply invalid
+first=$(head -c 3 "$work/image" | od -An -tx1 | tr -d ' \n')
+last=$(tail -c 2 "$work/image" | od -An -tx1 | tr -d ' \n')
+[ "$first" = ffd8ff ] && [ "$last" = ffd9 ] || reply invalid
+hash=$(sha256sum "$work/image" | cut -d ' ' -f1)
+printf '%s\n' "$hash" | grep -Eq '^[0-9a-f]{64}$' || reply storage
+# COM: 2 length bytes + 7 color chars + 64 hash chars.
+stage=$(mktemp "$dir/.wallpaper.XXXXXX") || reply storage
+{ printf '\377\330\377\376\000\111%s%s' "$color" "$hash" && tail -c +3 "$work/image"; } > "$stage" || reply storage
+chmod 644 "$stage" || reply storage
+mv -f "$stage" "$target" || reply storage
+stage=
+printf '{"status":"saved","color":"%s","revision":"%s"}\n' "$color" "$hash"

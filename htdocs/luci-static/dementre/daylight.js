@@ -7,15 +7,12 @@
 
 	// Палитра вычисляется локально; цвета статусов и графиков сохраняют смысл.
 	const seeds = {"aurora":"#43b9a2","peaks":"#7a9bc9","eclipse":"#e49b66","forest":"#6ba77d","waves":"#649cdb","sunset":"#e97c59","ocean":"#29a9c7","desert":"#c18a57","sakura":"#ce739f","nebula":"#946de2","cyber":"#d750e2","glacier":"#82bde0","graphite":"#8c99aa","emerald":"#39ad83","abstract":"#8470db"};
-	const customKey = 'dementre.wallpaper.v1';
 	const hex = value => /^#[0-9a-f]{6}$/i.test(value || '');
 	const defaults = { accent: '#40bfa5', surface: '#526b8b', sidebar: '#526b8b' };
 	function custom() {
-		try {
-			const value = JSON.parse(localStorage.getItem(customKey) || 'null');
-			if (value && hex(value.color) && typeof value.image === 'string' &&
-				value.image.length <= 1800000 && /^data:image\/jpeg;base64,[A-Za-z0-9+/]+={0,2}$/.test(value.image)) return value;
-		} catch {}
+		const { dmCustomColor: color, dmCustomRevision: revision } = root.dataset;
+		if (hex(color) && /^[0-9a-f]{64}$/.test(revision || ''))
+			return { color, image: '/luci-static/dementre/custom-wallpaper.jpg?v=' + revision };
 		return null;
 	}
 	function hsl(value) {
@@ -83,11 +80,12 @@
 		const d = event.detail || {};
 		for (const key of ['Wallpaper','Palette','Accent','Surface','Sidebar'])
 			if (typeof d[key.toLowerCase()] === 'string') root.dataset['dm'+key] = d[key.toLowerCase()];
+		if (typeof d.customColor === 'string') root.dataset.dmCustomColor = d.customColor;
+		if (typeof d.customRevision === 'string') root.dataset.dmCustomRevision = d.customRevision;
 		palette();
 		document.dispatchEvent(new Event('dm-palette'));
 	});
 	document.addEventListener('DOMContentLoaded', palette);
-	window.addEventListener('storage', event => { if (event.key === customKey) palette(); });
 
 
 	function update() {
