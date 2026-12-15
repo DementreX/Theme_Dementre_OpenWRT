@@ -1372,6 +1372,8 @@ body:is([data-page="admin-system-startup"], [data-page="admin-status-processes"]
 	/* Две длинные подписи умещаются на экране, остальные группы сохраняют прокрутку. */
 	#view ul[data-dm-tabs]:has(> li:nth-child(2):last-child) > li { flex: 1 1 0; min-width: 0; }
 	#view ul[data-dm-tabs]:has(> li:nth-child(2):last-child) > li > a {
+		width: 100%;
+		max-width: 100%;
 		display: flex;
 		justify-content: center;
 		align-items: center;
@@ -1384,3 +1386,96 @@ body:is([data-page="admin-system-startup"], [data-page="admin-status-processes"]
 		box-sizing: border-box;
 	}
 }
+
+/* Пояснения вне секций должны читаться и на контрастных обоях. */
+#view > .cbi-map > ul.cbi-tabmenu[data-dm-tabs],
+#view > ul.tabs[data-dm-tabs],
+#tabmenu > ul.tabs[data-dm-tabs],
+#view > .cbi-map > .cbi-map-descr:not(:empty),
+#view > .cbi-section-descr:not(:empty),
+[data-page="admin-system-crontab"] #view {
+	background: var(--dm-card-background, var(--panel));
+	border: 1px solid var(--line);
+	border-radius: 13px;
+	padding: clamp(12px, 2vw, 20px);
+	margin-bottom: 14px;
+	line-height: 1.55;
+	color: var(--ink);
+	box-sizing: border-box;
+	overflow-wrap: anywhere;
+	-webkit-backdrop-filter: var(--dm-blur, none);
+	backdrop-filter: var(--dm-blur, none);
+}
+[data-page="admin-system-crontab"] #view > .cbi-section-descr:not(:empty) {
+	background: none;
+	border: 0;
+	padding: 0;
+	-webkit-backdrop-filter: none;
+	backdrop-filter: none;
+}
+#view textarea { box-sizing: border-box; padding: 10px; line-height: 1.5; }
+[data-page="admin-system-crontab"] #view textarea {
+	display: block;
+	height: clamp(220px, 48vh, 550px);
+	font-family: ui-monospace, monospace;
+	white-space: pre;
+	overflow: auto;
+	tab-size: 4;
+	resize: vertical;
+}
+#maincontent .cbi-page-actions:not(.hidden) {
+	border-radius: 12px;
+	padding: 9px;
+	border: 1px solid var(--line);
+	box-sizing: border-box;
+}
+#maincontent .cbi-page-actions > .cbi-button-save:only-child:not(:disabled) {
+	background: var(--accent);
+	border-color: transparent;
+	color: var(--dm-button-text);
+}
+#view .cbi-value-title .cbi-title-ref { color: var(--accent); }
+#view .cbi-value-field > output > .cbi-button { white-space: normal; height: auto; line-height: 1.4; padding-block: 8px; }
+#view .cbi-value-field > output + input[type="hidden"] + .cbi-value-description { margin-top: 7px; }
+/* На странице прошивки оставляем одну рамку вокруг вкладки с разделителями внутри. */
+[data-page="admin-system-flash"] #maincontent #view #cbi-json [data-widget="CBI.ContainerValue"] > .cbi-section {
+	background: none;
+	box-shadow: none;
+	border: 0;
+	padding: 6px 0;
+	margin: 0;
+}
+@media (max-width: 700px) {
+	#view #cbi-ddns [data-name]:is([data-name="_toggle"], [data-name="_restart"], [data-name="_refresh_services"]) > .cbi-value-title { display: none; }
+	#view :is(#cbi-ddns, #cbi-json) [data-widget="CBI.ButtonValue"] .cbi-button {
+		width: 100%;
+		min-height: 44px;
+		margin: 0;
+	}
+	#view #cbi-json .cbi-value-field > output { display: block; margin-block: 6px; }
+	#maincontent .cbi-page-actions > button { min-height: 42px; }
+}
+@media (max-width: 1100px) {
+	[data-page="admin-network-routes"] #view .cbi-map > ul[data-dm-tabs] > li > a {
+		display: flex;
+		justify-content: center;
+		align-items: center;
+		width: 100%;
+		height: 100%;
+		min-height: 44px;
+		padding: 7px 4px;
+		text-align: center;
+		white-space: normal;
+		overflow-wrap: anywhere;
+		box-sizing: border-box;
+	}
+	[data-page="admin-network-routes"] #view .cbi-map > ul[data-dm-tabs] {
+		display: grid;
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+		gap: 5px;
+	}
+	[data-page="admin-network-routes"] #view .cbi-map > ul[data-dm-tabs] > li { min-width: 0; margin: 0; }
+}
+#view > .cbi-map > ul.cbi-tabmenu[data-dm-tabs],
+#view > ul.tabs[data-dm-tabs], #tabmenu > ul.tabs[data-dm-tabs] { padding: 5px; }
+[data-page="admin-system-crontab"] #view textarea { margin-bottom: 12px; }

@@ -102,6 +102,20 @@ packages = """<div class="controls"><div><span class="control-group">
     actions('Установить…') + '</tr>' for name in ['464xlat', '6in4']) + '</table>'
 pages.update({'system-startup': startup, 'system-package-manager': packages})
 
+routes = tabs("Статические маршруты IPv4", "Статические маршруты IPv6", "Правила IPv4", "Правила IPv6")
+pages["network-routes"] = ('<div class="cbi-map"><div class="cbi-map-descr">Описание маршрутизации</div>' +
+                           routes.replace('<ul ', '<ul data-dm-tabs ') + '</div>')
+pages["system-crontab"] = ('<p class="cbi-section-descr">Планировщик</p><p><textarea style="width:100%">'
+                           + NAME * 3 + '</textarea></p><div class="cbi-page-actions">'
+                           '<button class="cbi-button cbi-button-save">Сохранить</button></div>')
+pages["services-ddns"] = '<div id="cbi-ddns">' + panel("Динамический DNS", """
+<div class="cbi-value" data-name="_refresh_services" data-widget="CBI.ButtonValue">
+<label class="cbi-value-title">&nbsp;</label><div class="cbi-value-field"><output>
+<button class="cbi-button">Обновить список служб DDNS</button></output></div></div>""") + '</div>'
+pages["system-flash"] = '<div id="cbi-json">' + panel("Действия", '<div data-widget="CBI.ContainerValue">' +
+                         panel("Резервная копия", '<div class="cbi-value-field"><output>'
+                               '<button class="cbi-button">Создать архив</button></output></div>') + '</div>') + '</div>'
+
 # Проверяем также внутреннее переполнение скрытых краями ячеек и положение кнопок.
 measure = """() => {
     const issues = [];
@@ -248,6 +262,14 @@ def run():
                     if width <= 700:
                         assert page.locator('.tr:has(.td)').evaluate_all('''rows => rows.length && rows.every(row =>
                             getComputedStyle(row).backgroundColor !== 'rgba(0, 0, 0, 0)')''')
+                if name == 'network-routes' and width <= 1100:
+                    assert page.locator('.cbi-tabmenu').evaluate("e => e.scrollWidth <= e.clientWidth + 1")
+                if name == 'services-ddns' and width <= 700:
+                    assert not page.locator('.cbi-value-title').is_visible()
+                if name == 'system-flash':
+                    assert page.locator('[data-widget] > .cbi-section').evaluate("e => getComputedStyle(e).borderTopWidth === '0px'")
+                if name == 'system-crontab':
+                    assert page.locator('textarea').evaluate("e => e.scrollWidth > e.clientWidth && e.value.length > 100")
                 issues = page.evaluate(measure)
                 if issues:
                     failures += 1
