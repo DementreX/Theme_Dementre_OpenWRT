@@ -7,6 +7,7 @@
 
 // Меню Dementre основано на модуле menu-bootstrap.js из LuCI (Apache-2.0).
 const icons = {
+	gear: 'M10 2h4l.5 2.4 1.7.7 2-1.3 2.9 2.9-1.3 2 .7 1.7L23 11v3l-2.5.5-.7 1.7 1.3 2-2.9 2.9-2-1.3-1.7.7L14 23h-4l-.5-2.5-1.7-.7-2 1.3-2.9-2.9 1.3-2-.7-1.7L1 14v-3l2.5-.6.7-1.7-1.3-2 2.9-2.9 2 1.3 1.7-.7ZM16 12.5a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
 	install: 'M12 5v14M5 12h14',
 	status: 'M3 12h4l3-9 4 18 3-9h4',
 	network: 'M9 3h6v5H9zM3 16h6v5H3zM15 16h6v5h-6zM12 8v4M6 16v-4h12v4',
@@ -160,6 +161,7 @@ function link(tag, node, path) {
 
 function menuRow(tag, node, path) {
 	const row = link(tag, node, path);
+	if (path.length) row.setAttribute('data-dm-route', path.join('/'));
 	const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
 	icon.setAttribute('viewBox', '0 0 24 24');
 	icon.setAttribute('aria-hidden', 'true');
@@ -216,6 +218,108 @@ function addSection(nav, group, url, children, activePath) {
 		section.append(item);
 	}
 	nav.append(section);
+}
+
+// Храним пути, а не переведённые подписи. Новые плагины видны по умолчанию.
+function setupVisibility(side, nav, closeMenu) {
+	const key = 'dementre.hidden.' + L.env.scriptname;
+	let hidden = new Set();
+	try {
+		const stored = JSON.parse(localStorage.getItem(key));
+		if (Array.isArray(stored)) hidden = new Set(stored.filter(id => typeof id === 'string'));
+	} catch {
+		// В приватном режиме хранилище может быть недоступно.
+	}
+
+	const groups = [];
+	for (const section of nav.children) {
+		const header = section.querySelector('summary') || section;
+		const id = header.dataset.dmRoute;
+		if (!id || id.endsWith('/logout')) continue;
+		const links = Array.from(section.querySelectorAll('a[data-dm-route]'));
+		groups.push({ section, header, id, links });
+	}
+	function apply() {
+		for (const { section, id, links } of groups) {
+			for (const item of links) item.hidden = hidden.has(item.dataset.dmRoute);
+			section.hidden = hidden.has(id) || (links.length > 0 && links.every(item => item.hidden));
+		}
+	}
+	apply();
+
+	const gear = menuRow('button', { name: 'gear', title: 'Настроить меню' }, []);
+	gear.id = 'dm-menu-settings';
+	gear.type = 'button';
+	gear.title = 'Настроить меню';
+	gear.setAttribute('aria-label', gear.title);
+	gear.setAttribute('aria-haspopup', 'dialog');
+	gear.replaceChildren(gear.firstElementChild);
+	side.insertBefore(gear, nav);
+	gear.addEventListener('click', () => {
+		closeMenu();
+		const draft = new Set(hidden);
+		const list = E('div', { class: 'dm-menu-list' });
+		const rows = [];
+		function option(container, item) {
+			const box = E('input', { type: 'checkbox' });
+			const label = E('label', {}, [box, document.createTextNode(item.textContent)]);
+			container.append(label);
+			return box;
+		}
+		function refresh() {
+			for (const { id, parent, children } of rows) {
+				parent.checked = !draft.has(id) && (!children.length || children.some(child => !draft.has(child.route)));
+				for (const { route, box } of children) {
+					box.checked = parent.checked && !draft.has(route);
+					box.disabled = !parent.checked;
+				}
+			}
+		}
+		for (const { id, header, links } of groups) {
+			const group = E('div', { class: 'dm-menu-group' });
+			const parent = option(group, header);
+			const children = links.map(item => {
+				const route = item.dataset.dmRoute;
+				const box = option(group, item);
+				box.addEventListener('change', () => {
+					if (box.checked) draft.delete(route);
+					else draft.add(route);
+					refresh();
+				});
+				return { route, box };
+			});
+			parent.addEventListener('change', () => {
+				if (parent.checked) {
+					draft.delete(id);
+					if (children.every(child => draft.has(child.route)))
+						for (const child of children) draft.delete(child.route);
+				} else draft.add(id);
+				refresh();
+			});
+			rows.push({ id, parent, children });
+			list.append(group);
+		}
+		refresh();
+		const reset = E('button', { type: 'button', class: 'btn' }, ['Показать всё']);
+		const cancel = E('button', { type: 'button', class: 'btn' }, ['Отмена']);
+		const save = E('button', { type: 'button', class: 'btn cbi-button-apply' }, ['Сохранить']);
+		reset.addEventListener('click', () => { draft.clear(); refresh(); });
+		cancel.addEventListener('click', () => ui.hideModal());
+		save.addEventListener('click', () => {
+			hidden = draft;
+			apply();
+			ui.hideModal();
+			try {
+				localStorage.setItem(key, JSON.stringify([...hidden]));
+			} catch {
+				ui.addNotification(null, E('p', {}, ['Хранилище браузера недоступно. Настройки меню действуют до перезагрузки страницы.']));
+			}
+		});
+		ui.showModal('Боковое меню', [
+			E('p', {}, ['Отметьте пункты, которые хотите видеть в этом браузере.']),
+			list, E('div', { class: 'dm-menu-actions' }, [reset, cancel, save])
+		]);
+	});
 }
 
 function render(tree) {
@@ -358,6 +462,7 @@ return baseclass.extend({
 				const nav = document.getElementById('topmenu');
 				const button = menuRow('button', { name: 'install', title: 'Установить Zapret Manager' }, []);
 				button.id = 'dm-install-zm';
+				button.dataset.dmRoute = 'admin/dementre/install-zapret';
 				button.type = 'button';
 				button.addEventListener('click', async () => {
 					show(false);
@@ -371,6 +476,7 @@ return baseclass.extend({
 				const system = nav.querySelector('a[href*="/admin/system/"]')?.closest('details');
 				nav.insertBefore(button, system?.nextElementSibling || nav.querySelector('a[href*="/admin/dementre/"]')?.closest('details') || nav.querySelector('a[href$="/logout"]'));
 			}
+			setupVisibility(side, document.getElementById('topmenu'), () => show(false));
 			revealCurrent();
 			const manager = document.getElementById('dm-zapret-menu');
 			if (manager && options.indicators !== '0') watchManager(manager);

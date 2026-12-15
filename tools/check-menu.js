@@ -132,3 +132,35 @@ for (const group of theme.nav.filter(item => item.tag === 'details')) {
 	}
 }
 console.log('Проверки меню Dementre, значков и индикаторов Zapret Manager пройдены');
+
+// Видимость запоминается по пути. Пустые разделы скрываем, выход оставляем.
+const hidden = ['admin/dementre/settings', managerPath];
+const storage = { getItem: () => JSON.stringify(hidden) };
+const setup = new Function('L', 'localStorage', 'menuRow', menuSource.slice(
+	menuSource.indexOf('function setupVisibility'), menuSource.indexOf('function render(tree)')) +
+	'\nreturn setupVisibility;')({ env: { scriptname: '/cgi-bin/luci' } }, storage, () => ({
+	setAttribute() {}, replaceChildren() {}, addEventListener() {}
+}));
+for (const node of theme.nav) {
+	node.querySelector = () => node.tag === 'details' ? node.children[0] : null;
+	node.querySelectorAll = () => node.children.filter(item => item.tag === 'a');
+	for (const item of [node, ...node.children])
+		item.dataset = { dmRoute: item['data-dm-route'] };
+}
+function applyVisibility() {
+	setup({ insertBefore() {} }, { children: theme.nav });
+}
+applyVisibility();
+assert.equal(section.hidden, false);
+assert.equal(section.children[1].hidden, true);
+assert.equal(section.children[2].hidden, false);
+assert.equal(theme.nav.find(node => node.id === 'dm-zapret-menu').hidden, true);
+hidden.push('admin/dementre/update', 'admin/logout');
+applyVisibility();
+assert.equal(section.hidden, true);
+assert.ok(!theme.nav.at(-1).hidden);
+hidden.length = 0;
+applyVisibility();
+assert.equal(section.hidden, false);
+assert.equal(section.children[1].hidden, false);
+console.log('Скрытие и восстановление пунктов бокового меню проверены');
