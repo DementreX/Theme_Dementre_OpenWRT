@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const src = fs.readFileSync(path.join(__dirname, '../htdocs/luci-static/resources/dementre.js'), 'utf8');
-const { rates, duration, preferredInterface, interfaceAddress, memoryUsage, clients, layout } = new Function('rpc', 'baseclass', src.replace('return baseclass.extend({ mount });', 'return { rates, duration, preferredInterface, interfaceAddress, memoryUsage, clients, layout };'))(
+const { rates, duration, preferredInterface, interfaceAddress, memoryUsage, clients, layout, sensor } = new Function('rpc', 'baseclass', src.replace('return baseclass.extend({ mount });', 'return { rates, duration, preferredInterface, interfaceAddress, memoryUsage, clients, layout, sensor };'))(
 	{ declare() {} }, { extend: () => ({}) }
 );
 const start = [100, 0, 0, 0, 0];
@@ -61,3 +61,14 @@ assert.equal(clients({ [mac]: {} }, null, [])[0].ap, undefined);
 assert.deepEqual(layout({ order: ['map', 'map', 'unknown'] }).order.slice(0, 2), ['map', 'rx']);
 assert.deepEqual(layout().hidden, ['storage', 'wifi']);
 assert.equal(layout({ order: ['wifi'], hidden: [] }).order[0], 'wifi');
+
+assert.equal(sensor('58000 wifi\n60400 cpu-thermal').value, 60.4);
+assert.equal(sensor('200000 cpu'), null);
+assert.equal(sensor(''), null);
+const sample = { [mac]: { ip6addrs: ['fd00::1/128', 'fd00::1', 'fd00::/62'] } };
+assert.equal(clients(sample, null, [], 'own ' + mac).length, 0);
+const host = clients(sample, null, [], 'port br-lan 2 lan2\nfdb ' + mac + ' br-lan 2 3')[0];
+assert.deepEqual([...host.addresses], ['fd00::1']);
+assert.ok(host.active && host.port === 'lan2');
+assert.equal(clients(sample, null, [], 'neighbor fd00::1 br-lan - FAILED')[0].tone, 'failed');
+assert.equal(clients(sample, null, [], 'neighbor fd00::1 br-lan ' + mac + ' REACHABLE')[0].active, true);

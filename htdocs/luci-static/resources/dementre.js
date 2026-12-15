@@ -2,6 +2,7 @@
 'require baseclass';
 'require poll';
 'require rpc';
+'require fs';
 'require ui';
 
 const systemInfo = rpc.declare({ object: 'system', method: 'info', expect: { '': {} } });
@@ -130,8 +131,89 @@ const leases = rpc.declare({ object: 'luci-rpc', method: 'getDHCPLeases', expect
 const radios = rpc.declare({ object: 'luci-rpc', method: 'getWirelessDevices', expect: { '': {} } });
 const stations = rpc.declare({ object: 'iwinfo', method: 'assoclist', params: ['device'], expect: { results: [] } });
 
+function telemetry(action) {
+	return L.resolveDefault(fs.exec_direct('/usr/libexec/dementre-monitor', [action], 'text'), '');
+}
+
+function sensor(raw) {
+	let other = null;
+	for (const line of (raw || '').split('\n')) {
+		const match = /^(-?\d+) (.+)$/.exec(line);
+		if (!match) continue;
+		const value = Number(match[1]) / 1000;
+		if (value < -40 || value > 150) continue;
+		const reading = { value, name: match[2] };
+		if (/cpu|soc|package|coretemp|tctl/i.test(reading.name)) return reading;
+		other ||= reading;
+	}
+	return other;
+}
+
+function temperature(card) {
+	const text = card.querySelector('strong');
+	const label = card.querySelector('small');
+	let busy = false;
+	return async function() {
+		if (busy || card.hidden || document.hidden) return;
+		busy = true;
+		try {
+			const reading = sensor(await telemetry('temperature'));
+			text.textContent = reading ? reading.value.toLocaleString('ru-RU', { maximumFractionDigits: 1 }) + ' °C' : '—';
+			label.textContent = reading ? reading.name : 'Нет данных датчика';
+		} finally { busy = false; }
+	};
+}
+
+function normalizeIP(ip) {
+	if (typeof ip !== 'string') return null;
+	const [addr, bits] = ip.split('/');
+	if (bits && bits !== (addr.includes(':') ? '128' : '32')) return null;
+	if (!addr.includes(':')) return addr;
+	try { return new URL('http://[' + addr + ']/').hostname.slice(1, -1); }
+	catch { return null; }
+}
+
+function evidence(entries, raw, add) {
+	const own = new Set(), ports = new Map(), failed = new Set();
+	const lines = (raw || '').trim().split('\n').map(line => line.split(' '));
+	for (const [type, key, dev, value, state] of lines) {
+		if (!key) continue;
+		if (type === 'own') own.add(key.toUpperCase());
+		if (type === 'port') ports.set(key + '/' + dev, value);
+		if (type !== 'neighbor') continue;
+		const ip = normalizeIP(key);
+		if (state === 'FAILED') failed.add(ip);
+		const mac = value.toUpperCase();
+		if (!entries.has(mac) && !/^(br-lan([.]|$)|lan\d+)/.test(dev)) continue;
+		add(mac, { ipaddr: ip });
+		const item = entries.get(mac);
+		if (!item) continue;
+		if (state === 'REACHABLE') item.reachable = true;
+		if (['STALE', 'DELAY', 'PROBE'].includes(state)) item.cached = true;
+		if (/^lan\d+$/.test(dev)) item.port = dev;
+	}
+	for (const [type, key, bridge, port, age] of lines) {
+		if (type !== 'fdb') continue;
+		const mac = key.toUpperCase();
+		if (!entries.has(mac) && bridge === 'br-lan') add(mac, {});
+		const item = entries.get(mac);
+		if (!item || (item.age != null && item.age <= Number(age))) continue;
+		item.port = ports.get(bridge + '/' + port);
+		item.age = Number(age);
+	}
+	for (const mac of own) entries.delete(mac);
+	for (const item of entries.values()) {
+		item.active = !!(item.ap || item.reachable || item.age <= 30);
+		const unreachable = item.addresses.size && [...item.addresses].every(ip => failed.has(ip));
+		item.state = item.ap ? 'Wi-Fi' : item.active ? 'Активно' :
+			item.age != null ? 'Недавняя активность' : unreachable ? 'Нет ответа ARP/NDP' :
+			item.cached ? 'В кэше соседей' : 'Статус неизвестен';
+		item.tone = item.active ? 'online' : item.age != null ? 'recent' : unreachable ? 'failed' : 'unknown';
+	}
+}
+
 // Одна карточка на MAC. Аренда DHCP и подсказка имени не подтверждают присутствие.
-function clients(hosts, dhcp, wifi) {
+function clients(hosts, dhcp, wifi, raw) {
 	const entries = new Map();
 	function add(address, info, ap) {
 		const mac = String(address || '').toUpperCase();
@@ -140,7 +222,7 @@ function clients(hosts, dhcp, wifi) {
 		item.name ||= info.hostname || info.name;
 		for (const key of ['ipaddr', 'ipaddrs', 'ipv4', 'ip6addr', 'ip6addrs', 'ipv6'])
 			for (const ip of [].concat(info[key] || []))
-				if (typeof ip === 'string' && ip) item.addresses.add(ip);
+				if (normalizeIP(ip)) item.addresses.add(normalizeIP(ip));
 		if (ap) {
 			item.ap = ap;
 			item.signal = info.signal;
@@ -154,6 +236,7 @@ function clients(hosts, dhcp, wifi) {
 	for (const [mac, info] of Object.entries(hosts || {})) add(mac, info);
 	for (const { ap, list } of wifi)
 		for (const station of list || []) add(station.mac, station, ap);
+	evidence(entries, raw, add);
 	return Array.from(entries.values()).sort((a, b) => String(a.name || a.mac).localeCompare(b.name || b.mac));
 }
 
@@ -175,6 +258,13 @@ function homeMap(card, count) {
 	const tree = card.querySelector('.dm-tree');
 	const status = card.querySelector('small');
 	const refresh = card.querySelector('button');
+	const activeOnly = card.querySelector('input');
+	const filterKey = 'dementre.active.' + L.env.scriptname;
+	try { activeOnly.checked = localStorage.getItem(filterKey) === '1'; } catch { /* Фильтр выключен. */ }
+	activeOnly.addEventListener('change', () => {
+		try { localStorage.setItem(filterKey, activeOnly.checked ? '1' : '0'); } catch { /* Только в этой вкладке. */ }
+		update(true);
+	});
 	let busy = false, last = 0;
 	function branch(title, items, opened) {
 		const group = node('div', 'dm-branch');
@@ -182,10 +272,11 @@ function homeMap(card, count) {
 		for (const item of items) {
 			const row = node('details', 'dm-client');
 			row.dataset.mac = item.mac;
+			row.dataset.state = item.tone;
 			row.open = opened.has(item.mac);
 			const summary = node('summary', '');
 			summary.append(node('b', '', item.name || item.mac),
-				node('span', '', [...item.addresses][0] || 'Адрес неизвестен'));
+				node('span', '', item.state + (item.port && !item.ap ? ' · ' + item.port : '') + (item.addresses.size ? ' · ' + [...item.addresses][0] : '')));
 			row.append(summary);
 			const fields = node('dl', '');
 			function field(key, value) {
@@ -198,7 +289,11 @@ function homeMap(card, count) {
 				if (Number.isFinite(item.signal)) field('Сигнал', item.signal + ' дБм');
 				for (const [label, rate] of [['RX', item.rx], ['TX', item.tx]])
 					if (rate > 0) field(label + ' канала', number(rate / 1000) + ' Мбит/с');
-			} else field('Подключение', 'Не подтверждено');
+			} else {
+				field('Статус', item.state);
+				if (item.port) field('Через порт', item.port);
+			}
+			if (item.age != null) field('Кадр на мосту', item.age + ' с назад');
 			row.append(fields);
 			group.append(row);
 		}
@@ -209,7 +304,7 @@ function homeMap(card, count) {
 		busy = refresh.disabled = true;
 		status.textContent = 'Обновляем список устройств…';
 		try {
-			const [hosts, dhcp, devices] = await Promise.all([card.hidden ? Promise.resolve({}) : hints(), card.hidden ? Promise.resolve({}) : leases(), radios()].map(p => L.resolveDefault(p, null)));
+			const [hosts, dhcp, devices, raw] = await Promise.all([card.hidden ? Promise.resolve({}) : hints(), card.hidden ? Promise.resolve({}) : leases(), radios(), card.hidden ? Promise.resolve(null) : telemetry('network')].map(p => L.resolveDefault(p, null)));
 			const tasks = [];
 			for (const radio of Object.values(devices || {})) {
 				for (const iface of radio.interfaces || []) {
@@ -219,17 +314,19 @@ function homeMap(card, count) {
 				}
 			}
 			const wifi = await Promise.all(tasks);
-			const items = clients(hosts, dhcp, wifi);
+			const items = clients(hosts, dhcp, wifi, raw).filter(item => !activeOnly.checked || item.active);
 			const opened = new Set(Array.from(tree.querySelectorAll('details[open]'), el => el.dataset.mac));
 			const linked = items.filter(item => item.ap);
 			count.textContent = !devices || !tasks.length || wifi.some(entry => !entry.list) ? '—' : String(linked.length);
-			const known = items.filter(item => !item.ap);
+			const lan = items.filter(item => !item.ap && item.active);
+			const known = items.filter(item => !item.active);
 			tree.replaceChildren();
 			if (linked.length) tree.append(branch('Wi-Fi сейчас', linked, opened));
+			if (lan.length) tree.append(branch('Активны в сети', lan, opened));
 			if (known.length) tree.append(branch('Другие известные устройства', known, opened));
-			const partial = !devices || !hosts || !dhcp || wifi.some(entry => !entry.list);
+			const partial = !raw || !devices || !hosts || !dhcp || wifi.some(entry => !entry.list);
 			status.textContent = (partial ? 'Часть данных недоступна. ' : '') +
-				(items.length ? 'Записи без подтверждения могут относиться к отключённым устройствам.' : 'Нет данных о клиентах.');
+				(items.length ? 'Активность по Wi-Fi, ARP/NDP и кадрам моста за последние 30 с.' : activeOnly.checked ? 'Активные устройства не обнаружены.' : 'Нет данных о клиентах.');
 		} catch {
 			count.textContent = '—';
 			status.textContent = 'Не удалось обновить карту сети.';
@@ -244,7 +341,7 @@ function homeMap(card, count) {
 
 const widgets = { rx: 'Приём', tx: 'Передача', load: 'Нагрузка за 1 мин', ram: 'Память',
 	traffic: 'Сетевой трафик', model: 'Устройство', map: 'Карта домашней сети',
-	storage: 'Хранилище', wifi: 'Клиенты Wi-Fi' };
+	storage: 'Хранилище', wifi: 'Клиенты Wi-Fi', temp: 'Температура роутера' };
 
 function layout(saved) {
 	const ids = Object.keys(widgets);
@@ -336,8 +433,10 @@ function mount() {
 			</article>
 			<article class="dm-metric"><label>Хранилище</label><strong id="dm-storage">—</strong><div class="dm-track"><div></div></div></article>
 			<article class="dm-metric"><label>Клиенты Wi-Fi</label><strong id="dm-wifi">—</strong><div>Сейчас на точках доступа</div></article>
+			<article class="dm-metric dm-temp"><label>Температура</label><strong id="dm-temp">—</strong><small>Проверка датчика…</small></article>
 			<article id="dm-map">
 				<div class="dm-map-head"><h2>Карта домашней сети</h2><button class="btn" type="button" aria-label="Обновить карту">Обновить</button></div>
+				<label class="dm-active-only"><input type="checkbox">Только активные устройства</label>
 				<div class="dm-hub" id="dm-hub">Роутер</div>
 				<div class="dm-tree"></div><small role="status"></small>
 			</article>
@@ -417,9 +516,12 @@ function mount() {
 		set('hub', board.hostname || board.model || 'Роутер');
 		set('release', [board.release?.distribution, board.release?.version].filter(Boolean).join(' '));
 	});
+	const refreshTemp = temperature(find('temp').closest('article'));
+	poll.add(refreshTemp, 15);
 	const refreshMap = homeMap(find('map'), find('wifi'));
 	customize(panel, () => {
 		paint();
+		refreshTemp();
 		refreshMap(true);
 	});
 	poll.add(() => refreshMap(), 30);

@@ -1240,3 +1240,11 @@ body.dm-glass > #dm-side {
 @media (max-width: 540px) {
 	#dm-panel .dm-title select { order: 3; width: 100%; max-width: 100%; }
 }
+
+#dm-panel .dm-metric.dm-temp { --tone: #f39d55; }
+.dm-temp small { display: block; font-size: 12px; overflow-wrap: anywhere; }
+#dm-map .dm-active-only { display: flex; align-items: center; gap: 9px; margin: 14px 0; color: var(--dm-text); cursor: pointer; }
+.dm-client summary span::before { content: ''; display: inline-block; width: 8px; height: 8px; margin-right: 6px; border-radius: 50%; background: var(--dot, var(--muted)); }
+.dm-client[data-state="online"] { --dot: #23bb80; }
+.dm-client[data-state="recent"] { --dot: #eba928; }
+.dm-client[data-state="failed"] { --dot: #ed5565; }

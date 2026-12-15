@@ -1,4 +1,14 @@
 {
+	"luci-theme-dementre-monitor": {
+		"description": "Чтение температуры и сведений о соседях в локальной сети",
+		"read": {
+			"cgi-io": [ "exec" ],
+			"file": {
+				"/usr/libexec/dementre-monitor temperature": [ "exec" ],
+				"/usr/libexec/dementre-monitor network": [ "exec" ]
+			}
+		}
+	},
 	"luci-theme-dementre": {
 		"description": "Проверка и скачивание выпусков темы Dementre",
 		"read": {

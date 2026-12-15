@@ -1,0 +1,42 @@
+#!/bin/sh
+# Только локальные данные ядра. Не выполняем активный опрос соседей.
+export LC_ALL=C
+exec 2>/dev/null
+[ "$#" = 1 ] || exit 1
+case "$1" in
+temperature)
+	for zone in /sys/class/thermal/thermal_zone* /sys/class/hwmon/hwmon*/temp*_input; do
+		case "$zone" in
+			*/temp*_input)
+				file=$zone
+				read -r name < "${zone%_input}_label" || read -r name < "${zone%/*}/name" || continue ;;
+			*)
+				file=$zone/temp
+				read -r name < "$zone/type" || continue ;;
+		esac
+		read -r value < "$file" || continue
+		printf '%s %s\n' "$value" "$name"
+	done
+	;;
+network)
+	for dev in /sys/class/net/*; do
+		read -r mac < "$dev/address" && printf 'own %s\n' "$mac"
+	done
+	ip neigh show | awk '$2=="dev" && $3 ~ /^(br-|lan|eth|wlan|phy)/ {
+		print "neighbor", $1, $3, ($4=="lladdr" ? $5 : "-"), $NF
+	}'
+	for table in /sys/class/net/*/brforward; do
+		[ -r "$table" ] || continue
+		base=${table%/*}
+		for member in "$base"/brif/*; do
+			read -r port < "$member/port_no" || continue
+			printf 'port %s %d %s\n' "${base##*/}" "$port" "${member##*/}"
+		done
+		# Структура __fdb_entry ядра Linux, 16 байт. Возраст записи в сотых долях секунды.
+		hexdump -v -e '6/1 "%02x:" 2/1 " %u" 1/4 " %u" 1/1 " %u" 3/1 "%_p" "\n"' "$table" |
+			awk -v br="${base##*/}" '$3==0 && $4>0 { print "fdb", substr($1,1,17), br, $2+256*int($5), int($4/100) }'
+	done
+	;;
+*) exit 1 ;;
+esac
+exit 0
