@@ -2,6 +2,7 @@
 'require baseclass';
 'require poll';
 'require rpc';
+'require ui';
 
 const systemInfo = rpc.declare({ object: 'system', method: 'info', expect: { '': {} } });
 const boardInfo = rpc.declare({ object: 'system', method: 'board', expect: { '': {} } });
@@ -70,6 +71,7 @@ function memoryUsage({ total, free }) {
 
 function draw(canvas, data, series, grid) {
 	const width = canvas.clientWidth, height = canvas.clientHeight;
+	if (!width || !height) return;
 	const ratio = window.devicePixelRatio || 1;
 	canvas.width = width * ratio;
 	canvas.height = height * ratio;
@@ -123,28 +125,221 @@ function draw(canvas, data, series, grid) {
 	}
 }
 
+const hints = rpc.declare({ object: 'luci-rpc', method: 'getHostHints', expect: { '': {} } });
+const leases = rpc.declare({ object: 'luci-rpc', method: 'getDHCPLeases', expect: { '': {} } });
+const radios = rpc.declare({ object: 'luci-rpc', method: 'getWirelessDevices', expect: { '': {} } });
+const stations = rpc.declare({ object: 'iwinfo', method: 'assoclist', params: ['device'], expect: { results: [] } });
+
+// Одна карточка на MAC. Аренда DHCP и подсказка имени не подтверждают присутствие.
+function clients(hosts, dhcp, wifi) {
+	const entries = new Map();
+	function add(address, info, ap) {
+		const mac = String(address || '').toUpperCase();
+		if (!/^([0-9A-F]{2}:){5}[0-9A-F]{2}$/.test(mac) || mac === '00:00:00:00:00:00') return;
+		const item = entries.get(mac) || { mac, addresses: new Set() };
+		item.name ||= info.hostname || info.name;
+		for (const key of ['ipaddr', 'ipaddrs', 'ipv4', 'ip6addr', 'ip6addrs', 'ipv6'])
+			for (const ip of [].concat(info[key] || []))
+				if (typeof ip === 'string' && ip) item.addresses.add(ip);
+		if (ap) {
+			item.ap = ap;
+			item.signal = info.signal;
+			item.rx = info.rx?.rate;
+			item.tx = info.tx?.rate;
+		}
+		entries.set(mac, item);
+	}
+	for (const lease of [...(dhcp?.dhcp_leases || []), ...(dhcp?.dhcp6_leases || [])])
+		add(lease.macaddr, lease);
+	for (const [mac, info] of Object.entries(hosts || {})) add(mac, info);
+	for (const { ap, list } of wifi)
+		for (const station of list || []) add(station.mac, station, ap);
+	return Array.from(entries.values()).sort((a, b) => String(a.name || a.mac).localeCompare(b.name || b.mac));
+}
+
+function node(tag, name, text) {
+	const el = document.createElement(tag);
+	el.className = name;
+	if (text != null) el.textContent = text;
+	return el;
+}
+
+function button(label, action) {
+	const el = node('button', 'btn', label);
+	el.type = 'button';
+	el.addEventListener('click', action);
+	return el;
+}
+
+function homeMap(card, count) {
+	const tree = card.querySelector('.dm-tree');
+	const status = card.querySelector('small');
+	const refresh = card.querySelector('button');
+	let busy = false, last = 0;
+	function branch(title, items, opened) {
+		const group = node('div', 'dm-branch');
+		group.append(node('h3', '', title + ' · ' + items.length));
+		for (const item of items) {
+			const row = node('details', 'dm-client');
+			row.dataset.mac = item.mac;
+			row.open = opened.has(item.mac);
+			const summary = node('summary', '');
+			summary.append(node('b', '', item.name || item.mac),
+				node('span', '', [...item.addresses][0] || 'Адрес неизвестен'));
+			row.append(summary);
+			const fields = node('dl', '');
+			function field(key, value) {
+				fields.append(node('dt', '', key), node('dd', '', value));
+			}
+			field('MAC', item.mac);
+			if (item.addresses.size) field('IP', [...item.addresses].join(', '));
+			if (item.ap) {
+				field('Wi-Fi', item.ap);
+				if (Number.isFinite(item.signal)) field('Сигнал', item.signal + ' дБм');
+				for (const [label, rate] of [['RX', item.rx], ['TX', item.tx]])
+					if (rate > 0) field(label + ' канала', number(rate / 1000) + ' Мбит/с');
+			} else field('Подключение', 'Не подтверждено');
+			row.append(fields);
+			group.append(row);
+		}
+		return group;
+	}
+	async function update(force = false) {
+		if (busy || (card.hidden && count.closest('article').hidden) || document.hidden || (!force && Date.now() - last < 30000)) return;
+		busy = refresh.disabled = true;
+		status.textContent = 'Обновляем список устройств…';
+		try {
+			const [hosts, dhcp, devices] = await Promise.all([card.hidden ? Promise.resolve({}) : hints(), card.hidden ? Promise.resolve({}) : leases(), radios()].map(p => L.resolveDefault(p, null)));
+			const tasks = [];
+			for (const radio of Object.values(devices || {})) {
+				for (const iface of radio.interfaces || []) {
+					if (!iface.ifname || (iface.config?.mode || 'ap') !== 'ap') continue;
+					const ap = iface.config?.ssid || iface.ifname;
+					tasks.push(L.resolveDefault(stations(iface.ifname), null).then(list => ({ ap, list })));
+				}
+			}
+			const wifi = await Promise.all(tasks);
+			const items = clients(hosts, dhcp, wifi);
+			const opened = new Set(Array.from(tree.querySelectorAll('details[open]'), el => el.dataset.mac));
+			const linked = items.filter(item => item.ap);
+			count.textContent = !devices || !tasks.length || wifi.some(entry => !entry.list) ? '—' : String(linked.length);
+			const known = items.filter(item => !item.ap);
+			tree.replaceChildren();
+			if (linked.length) tree.append(branch('Wi-Fi сейчас', linked, opened));
+			if (known.length) tree.append(branch('Другие известные устройства', known, opened));
+			const partial = !devices || !hosts || !dhcp || wifi.some(entry => !entry.list);
+			status.textContent = (partial ? 'Часть данных недоступна. ' : '') +
+				(items.length ? 'Записи без подтверждения могут относиться к отключённым устройствам.' : 'Нет данных о клиентах.');
+		} catch {
+			count.textContent = '—';
+			status.textContent = 'Не удалось обновить карту сети.';
+		} finally {
+			last = Date.now();
+			busy = refresh.disabled = false;
+		}
+	}
+	refresh.addEventListener('click', () => update(true));
+	return update;
+}
+
+const widgets = { rx: 'Приём', tx: 'Передача', load: 'Нагрузка за 1 мин', ram: 'Память',
+	traffic: 'Сетевой трафик', model: 'Устройство', map: 'Карта домашней сети',
+	storage: 'Хранилище', wifi: 'Клиенты Wi-Fi' };
+
+function layout(saved) {
+	const ids = Object.keys(widgets);
+	const valid = list => Array.isArray(list) ? list.filter(id => ids.includes(id)) : [];
+	return { order: [...new Set([...valid(saved?.order), ...ids])], hidden: valid(saved?.hidden ?? ['storage', 'wifi']) };
+}
+
+function customize(panel, repaint) {
+	const key = 'dementre.dashboard.' + L.env.scriptname;
+	const cards = new Map(Object.keys(widgets).map(id => [id, panel.querySelector('#dm-' + id).closest('article')]));
+	const container = panel.querySelector('.dm-layout');
+	let state = layout();
+	try { state = layout(JSON.parse(localStorage.getItem(key))); } catch { /* Используем исходный порядок. */ }
+	function apply() {
+		for (const id of state.order) {
+			const card = cards.get(id);
+			card.hidden = state.hidden.includes(id);
+			container.append(card);
+		}
+		repaint();
+	}
+	apply();
+	panel.querySelector('#dm-customize').addEventListener('click', () => {
+		let draft = layout(state);
+		const list = node('div', 'dm-widget-list');
+		function render() {
+			list.replaceChildren();
+			draft.order.forEach((id, index) => {
+				const row = node('div', 'dm-widget-row');
+				const label = node('label', '');
+				const box = node('input', '');
+				box.type = 'checkbox';
+				box.checked = !draft.hidden.includes(id);
+				box.onchange = () => {
+					draft.hidden = draft.hidden.filter(item => item !== id);
+					if (!box.checked) draft.hidden.push(id);
+				};
+				label.append(box, document.createTextNode(widgets[id]));
+				row.append(label);
+				for (const step of [-1, 1]) {
+					const move = button(step < 0 ? '↑' : '↓', () => {
+						draft.order.splice(index, 1);
+						draft.order.splice(index + step, 0, id);
+						render();
+					});
+					move.disabled = !draft.order[index + step];
+					move.setAttribute('aria-label', widgets[id] + (step < 0 ? ' вверх' : ' вниз'));
+					row.append(move);
+				}
+				list.append(row);
+			});
+		}
+		render();
+		const actions = node('div', 'dm-menu-actions');
+		const save = button('Сохранить', () => {
+			state = draft;
+			ui.hideModal();
+			apply();
+			try { localStorage.setItem(key, JSON.stringify(state)); }
+			catch { ui.addNotification(null, node('p', '', 'Настройки действуют до обновления страницы.')); }
+		});
+		save.classList.add('cbi-button-apply');
+		actions.append(button('Сбросить', () => { draft = layout(); render(); }), button('Отмена', () => ui.hideModal()), save);
+		ui.showModal('Виджеты', [node('p', '', 'Выберите карточки и измените их порядок стрелками. Раскладка сохранится в этом браузере.'), list, actions]);
+	});
+}
+
 function mount() {
 	const view = document.querySelector('#maincontent #view');
 	if (!view || document.getElementById('dm-panel')) return;
 	const panel = document.createElement('section');
 	panel.id = 'dm-panel';
 	panel.innerHTML = `
-		<div class="dm-title"><h1>Обзор сети</h1><select aria-label="Интерфейс"></select></div>
-		<div class="dm-metrics">
-			<article><label>Приём</label><strong id="dm-rx"></strong> Мбит/с<canvas id="dm-in"></canvas></article>
-			<article><label>Передача</label><strong id="dm-tx"></strong> Мбит/с<canvas id="dm-out"></canvas></article>
-			<article><label>Нагрузка за 1 мин</label><strong id="dm-load"></strong><canvas id="dm-avg"></canvas></article>
-			<article><label>Память</label><strong id="dm-ram"></strong><div class="dm-track"><div></div></div></article>
-		</div>
-		<div class="dm-panels">
-			<article><h2>Сетевой трафик</h2>
+		<div class="dm-title"><h1>Обзор сети</h1><select aria-label="Интерфейс"></select><button type="button" class="btn" id="dm-customize">Виджеты</button></div>
+		<div class="dm-layout">
+			<article class="dm-metric dm-rx-card"><label>Приём</label><strong id="dm-rx"></strong> Мбит/с<canvas id="dm-in"></canvas></article>
+			<article class="dm-metric dm-tx-card"><label>Передача</label><strong id="dm-tx"></strong> Мбит/с<canvas id="dm-out"></canvas></article>
+			<article class="dm-metric dm-load-card"><label>Нагрузка за 1 мин</label><strong id="dm-load"></strong><canvas id="dm-avg"></canvas></article>
+			<article class="dm-metric dm-ram-card"><label>Память</label><strong id="dm-ram"></strong><div class="dm-track"><div></div></div></article>
+
+			<article class="dm-plot"><h2>Сетевой трафик</h2>
 				<div class="dm-legend"><span>Приём</span><span>Передача</span>Мбит/с</div>
 				<div class="dm-chart"><canvas id="dm-traffic" aria-label="Трафик за минуту"></canvas><div id="dm-empty"></div></div>
 			</article>
-			<article><h2 id="dm-model">Устройство</h2><div class="dm-router"></div>
+			<article class="dm-board"><h2 id="dm-model">Устройство</h2><div class="dm-router"></div>
 				<dl><dt>Прошивка</dt><dd id="dm-release"></dd>
 				<dt>Время работы</dt><dd id="dm-uptime"></dd>
 				<dt id="dm-family">IP</dt><dd id="dm-ip"></dd></dl>
+			</article>
+			<article class="dm-metric"><label>Хранилище</label><strong id="dm-storage">—</strong><div class="dm-track"><div></div></div></article>
+			<article class="dm-metric"><label>Клиенты Wi-Fi</label><strong id="dm-wifi">—</strong><div>Сейчас на точках доступа</div></article>
+			<article id="dm-map">
+				<div class="dm-map-head"><h2>Карта домашней сети</h2><button class="btn" type="button" aria-label="Обновить карту">Обновить</button></div>
+				<div class="dm-hub" id="dm-hub">Роутер</div>
+				<div class="dm-tree"></div><small role="status"></small>
 			</article>
 		</div>`;
 	const title = document.querySelector('#maincontent > h2[name="content"]');
@@ -195,7 +390,12 @@ function mount() {
 		const mem = info.memory || {};
 		const used = memoryUsage(mem);
 		set('ram', used == null ? null : used + ' %');
-		panel.querySelector('.dm-track div').style.width = (used || 0) + '%';
+		find('ram').nextElementSibling.firstElementChild.style.width = (used || 0) + '%';
+		const disk = info.root;
+		const percent = disk?.total > 0 && disk.used >= 0 && disk.used <= disk.total
+			? Math.floor(100 / disk.total * disk.used) : null;
+		set('storage', percent == null ? null : percent + ' %');
+		find('storage').nextElementSibling.firstElementChild.style.width = (percent || 0) + '%';
 		devices = dump.filter(d => d.interface && d.interface !== 'loopback');
 		const names = devices.map(d => d.interface);
 		if (JSON.stringify(names) !== JSON.stringify(Array.from(picker.options, o => o.value)))
@@ -214,8 +414,15 @@ function mount() {
 	});
 	L.resolveDefault(boardInfo(), {}).then(board => {
 		set('model', board.model || board.board_name || board.hostname || board.system);
+		set('hub', board.hostname || board.model || 'Роутер');
 		set('release', [board.release?.distribution, board.release?.version].filter(Boolean).join(' '));
 	});
+	const refreshMap = homeMap(find('map'), find('wifi'));
+	customize(panel, () => {
+		paint();
+		refreshMap(true);
+	});
+	poll.add(() => refreshMap(), 30);
 	update().then(() => poll.add(update, 3));
 }
 

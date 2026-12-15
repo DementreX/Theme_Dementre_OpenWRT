@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const src = fs.readFileSync(path.join(__dirname, '../htdocs/luci-static/resources/dementre.js'), 'utf8');
-const { rates, duration, preferredInterface, interfaceAddress, memoryUsage } = new Function('rpc', 'baseclass', src.replace('return baseclass.extend({ mount });', 'return { rates, duration, preferredInterface, interfaceAddress, memoryUsage };'))(
+const { rates, duration, preferredInterface, interfaceAddress, memoryUsage, clients, layout } = new Function('rpc', 'baseclass', src.replace('return baseclass.extend({ mount });', 'return { rates, duration, preferredInterface, interfaceAddress, memoryUsage, clients, layout };'))(
 	{ declare() {} }, { extend: () => ({}) }
 );
 const start = [100, 0, 0, 0, 0];
@@ -49,3 +49,15 @@ assert.equal(memoryUsage({ total: 128, available: 32 }), null);
 assert.equal(memoryUsage({ total: 0 }), null);
 assert.equal(memoryUsage({ total: 128 }), null);
 console.log('Проверки панели мониторинга и выбора интерфейса пройдены');
+
+const mac = '00:11:22:33:44:AA';
+const rows = clients({ [mac]: { ip6addrs: ['fd00::1'] } },
+	{ dhcp_leases: [{ macaddr: mac.toLowerCase(), hostname: 'Ноутбук', ipaddr: '192.168.1.5' }] },
+	[{ ap: 'Дом', list: [{ mac, signal: -50 }] }]);
+assert.equal(rows.length, 1);
+assert.deepEqual([...rows[0].addresses], ['192.168.1.5', 'fd00::1']);
+assert.equal(rows[0].ap, 'Дом');
+assert.equal(clients({ [mac]: {} }, null, [])[0].ap, undefined);
+assert.deepEqual(layout({ order: ['map', 'map', 'unknown'] }).order.slice(0, 2), ['map', 'rx']);
+assert.deepEqual(layout().hidden, ['storage', 'wifi']);
+assert.equal(layout({ order: ['wifi'], hidden: [] }).order[0], 'wifi');
