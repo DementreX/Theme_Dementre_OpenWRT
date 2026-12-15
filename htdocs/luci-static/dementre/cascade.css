@@ -1130,16 +1130,14 @@ body.dm-glass #maincontent :is(.cbi-section, .zm-card, .card, .panel):has(.cbi-d
 .dm-update .dm-changes p { margin: 0; color: var(--muted); }
 .dm-offer .dm-update-actions button { min-height: 40px; }
 
-/* Редактор бокового меню доступен даже при скрытых разделах. */
+/* Управление видимостью находится в настройках темы. */
 #dm-menu-settings {
-	position: absolute;
-	top: 13px;
-	right: 10px;
-	display: grid;
-	place-items: center;
-	width: 44px;
-	height: 44px;
-	padding: 0;
+	display: inline-flex;
+	align-items: center;
+	gap: 9px;
+	min-height: 44px;
+	height: auto;
+	padding: 8px 14px;
 	border-radius: 10px;
 	border: 1px solid var(--line);
 	background: var(--dm-field, var(--dm-row));
@@ -1176,3 +1174,7 @@ body.dm-glass #maincontent :is(.cbi-section, .zm-card, .card, .panel):has(.cbi-d
 .dm-menu-actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; margin-top: 16px; }
 .dm-menu-actions .btn { min-height: 40px; margin: 0; }
 .dm-menu-actions .btn:first-child { margin-right: auto; }
+@media (max-width: 600px) {
+	#cbi-dementre [data-tab="sidebar"] .cbi-value { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+	#dm-menu-settings { justify-content: center; width: 100%; }
+}
