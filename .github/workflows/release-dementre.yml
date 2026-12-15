@@ -1,4 +1,4 @@
-name: Release Dementre 0.7.28 and 0.8.26
+name: Release Dementre 0.7.29 and 0.8.27
 on:
   workflow_dispatch:
   push:
@@ -33,7 +33,7 @@ jobs:
         run: |
           python3 -m pip install --break-system-packages playwright
           python3 -m playwright install --with-deps chromium
-      - name: Build, test and publish both versions (retry after README fix)
+      - name: Build, test and publish both versions
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
