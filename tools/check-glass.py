@@ -72,7 +72,20 @@ with sync_playwright() as pw:
     page.goto("http://luci.test/cgi-bin/luci/admin/dementre/settings")
     toggle = page.locator('[data-name="glass"] input[type=checkbox]')
     slider = page.get_by_role("slider", name="Прозрачность панелей")
-    panel = page.locator("#cbi-dementre .cbi-section").first
+    panel = page.locator('.dm-appearance-block:has([data-name="glass"])')
+    container = page.locator("#cbi-dementre > .cbi-section")
+    def check_blocks():
+        assert container.evaluate("""e => {
+            const css = getComputedStyle(e);
+            return css.backgroundColor === 'rgba(0, 0, 0, 0)' && css.backgroundImage === 'none'
+                && css.boxShadow === 'none' && css.borderTopWidth === '0px';
+        }""")
+        for tab, count in [('appearance', 5), ('sidebar', 3)]:
+            cards = page.locator(f'#cbi-dementre-main > [data-tab="{tab}"] > :is(.dm-appearance-block, .cbi-value)')
+            assert cards.count() == count
+            assert cards.evaluate_all("""els => els.every(e =>
+                getComputedStyle(e).backgroundColor !== 'rgba(0, 0, 0, 0)')""")
+    check_blocks()
     root = page.locator("html")
     mode = page.locator(".dm-modes input:checked")
     expect(mode).to_have_value("dark")
@@ -96,6 +109,7 @@ with sync_playwright() as pw:
     expect(slider).to_be_disabled()
     expect(slider).to_have_value("55")
     toggle.check()
+    check_blocks()
     side = page.get_by_role("slider", name="Прозрачность бокового меню")
     page.evaluate("document.body.insertAdjacentHTML('afterbegin','<aside id=dm-side></aside>')")
     def tint():

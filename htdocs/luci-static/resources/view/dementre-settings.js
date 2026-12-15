@@ -56,6 +56,8 @@ const SettingsMap = form.Map.extend({
 			group.append(...rows);
 			return group;
 		}
+		block('Интерфейс', ['icons', 'indicators', 'dashboard']);
+		block('Зимние эффекты', ['snow', 'snowdrifts']);
 		const glass = block('Жидкое стекло', ['glass', 'transparency', 'sidebar_transparency']);
 		block('Фоны', ['wallpaper']);
 		const toggle = glass.querySelector('input[type="checkbox"]');
