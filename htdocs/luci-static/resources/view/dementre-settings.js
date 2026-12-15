@@ -36,7 +36,7 @@ const SettingsMap = form.Map.extend({
 			radio.addEventListener('change', previewMode);
 			previewMode();
 		}
-		const gallery = element.querySelector('div[data-tab="wallpaper"]');
+		const gallery = element.querySelector('[data-name="wallpaper"]');
 		for (const radio of gallery.querySelectorAll('input[type="radio"]')) {
 			const tile = radio.closest('.cbi-radio');
 			tile.parentElement.classList.add('dm-wallpapers');
@@ -47,31 +47,41 @@ const SettingsMap = form.Map.extend({
 				if (radio.checked) document.body.dataset.dmWallpaper = radio.value;
 			});
 		}
-		const tab = element.querySelector('div[data-tab="glass"]');
-		const toggle = tab.querySelector('input[type="checkbox"]');
-		const slider = tab.querySelector('input.cbi-input-text');
-		const value = /^(?:[0-9]|[1-7][0-9]|8[0-5])$/.test(slider.value) ? slider.value : '55';
-		const readonly = slider.disabled || slider.readOnly;
-
-		// Сохраняем привязку штатного поля LuCI к UCI.
-		slider.min = '0';
-		slider.max = '85';
-		slider.type = 'range';
-		slider.value = value;
-		slider.parentElement.classList.add('dm-glass-range');
-		const output = E('output', { 'for': slider.id });
-		slider.parentElement.appendChild(output);
-
-		function preview() {
-			document.body.classList.toggle('dm-glass', toggle.checked);
-			document.body.style.setProperty('--dm-transparency', slider.value + '%');
-			slider.disabled = readonly || !toggle.checked;
-			output.value = slider.value + '%';
-			slider.setAttribute('aria-valuetext', output.value);
+		function block(title, names) {
+			const rows = names.map(name => element.querySelector('[data-name="' + name + '"]').closest('.cbi-value'));
+			const group = E('section', { class: 'dm-appearance-block' }, [E('h3', {}, [title])]);
+			rows[0].before(group);
+			group.append(...rows);
+			return group;
 		}
-		toggle.addEventListener('change', preview);
-		slider.addEventListener('input', preview);
-		preview();
+		const glass = block('Жидкое стекло', ['glass', 'transparency', 'sidebar_transparency']);
+		block('Фоны', ['wallpaper']);
+		const toggle = glass.querySelector('input[type="checkbox"]');
+		function range(name, property) {
+			const slider = glass.querySelector('[data-name="' + name + '"] input.cbi-input-text');
+			const value = /^(?:[0-9]|[1-7][0-9]|8[0-5])$/.test(slider.value) ? slider.value : '55';
+			const readonly = slider.disabled || slider.readOnly;
+			slider.min = '0';
+			slider.max = '85';
+			slider.type = 'range';
+			slider.value = value;
+			slider.parentElement.classList.add('dm-glass-range');
+			const output = E('output', { 'for': slider.id });
+			slider.parentElement.appendChild(output);
+			function preview() {
+				document.body.style.setProperty(property, slider.value + '%');
+				slider.disabled = readonly || !toggle.checked;
+				output.value = slider.value + '%';
+				slider.setAttribute('aria-valuetext', output.value);
+			}
+			toggle.addEventListener('change', preview);
+			slider.addEventListener('input', preview);
+			preview();
+		}
+		toggle.addEventListener('change', () => document.body.classList.toggle('dm-glass', toggle.checked));
+		document.body.classList.toggle('dm-glass', toggle.checked);
+		range('transparency', '--dm-transparency');
+		range('sidebar_transparency', '--dm-sidebar-transparency');
 
 		// У поля и его контейнера разные идентификаторы.
 		for (const row of element.querySelectorAll('.cbi-value')) {
@@ -89,8 +99,6 @@ return view.extend({
 		const section = map.section(form.NamedSection, 'main', 'theme');
 		section.tab('appearance', 'Оформление');
 		section.tab('sidebar', 'Боковое меню');
-		section.tab('glass', 'Жидкое стекло');
-		section.tab('wallpaper', 'Фоны');
 		const menu = section.taboption('sidebar', form.DummyValue, '_sidebar', 'Видимость пунктов',
 			'Выберите разделы и подпункты для этого браузера. Изменения сохраняются в окне выбора.');
 		menu.renderWidget = function() {
@@ -119,16 +127,21 @@ return view.extend({
 			flag.default = enabled ? flag.enabled : flag.disabled;
 			flag.rmempty = false;
 		}
-		const glass = section.taboption('glass', form.Flag, 'glass', 'Жидкое стекло',
+		const glass = section.taboption('appearance', form.Flag, 'glass', 'Включить эффект',
 			'Добавить полупрозрачные панели, мягкое размытие фона и блики по краям.');
 		glass.default = glass.disabled;
 		glass.rmempty = false;
-		const amount = section.taboption('glass', form.Value, 'transparency', 'Прозрачность панелей',
+		const amount = section.taboption('appearance', form.Value, 'transparency', 'Прозрачность панелей',
 			'Чем выше значение, тем лучше виден фон. Текст и значки остаются непрозрачными.');
 		amount.default = '55';
 		amount.datatype = 'range(0,85)';
 		amount.rmempty = false;
-		choices(section, 'wallpaper', 'wallpaper', 'Фон интерфейса',
+		const sidebar = section.taboption('appearance', form.Value, 'sidebar_transparency', 'Прозрачность бокового меню',
+			'Откройте меню, чтобы увидеть результат. На телефоне подложка плотнее для читаемости.');
+		sidebar.default = '55';
+		sidebar.datatype = 'range(0,85)';
+		sidebar.rmempty = false;
+		choices(section, 'appearance', 'wallpaper', 'Фон интерфейса',
 			'Выберите фон для всех страниц LuCI, включая вход. Чтобы оставить его, нажмите «Сохранить и применить».',
 			wallpapers, 'default');
 		return map.render();
