@@ -1288,3 +1288,99 @@ body.dm-glass > #dm-side {
 :root[data-darkmode="false"] .dm-service-list .dm-off { color: #ad3131; }
 .dm-service-picker .dm-menu-actions { margin: 0; }
 .dm-service-picker .dm-menu-actions .btn { min-height: 44px; }
+
+/* У самостоятельных таблиц LuCI нет внешней секции. Размываем фон один раз на весь блок. */
+#view .table:where(:not(.cbi-section .table, .table .table)),
+:is([data-page="admin-system-startup"], [data-page="admin-status-processes"], [data-page="admin-system-package-manager"]) #view {
+	background: var(--dm-card-background, var(--panel));
+	border-radius: 14px;
+	box-shadow: var(--dm-edge, 0 0 0 1px var(--line));
+	-webkit-backdrop-filter: var(--dm-blur, none);
+	backdrop-filter: var(--dm-blur, none);
+}
+:is([data-page="admin-system-startup"], [data-page="admin-status-processes"], [data-page="admin-system-package-manager"]) #view {
+	padding: clamp(10px, 2vw, 22px);
+	box-sizing: border-box;
+}
+body:is([data-page="admin-system-startup"], [data-page="admin-status-processes"], [data-page="admin-system-package-manager"]) #view .table {
+	border: 0;
+	background: transparent;
+	box-shadow: none;
+	-webkit-backdrop-filter: none;
+	backdrop-filter: none;
+}
+[data-page="admin-system-package-manager"] #view .controls > *, [data-page="admin-system-package-manager"] #view .controls > * > * {
+	min-width: 0;
+	max-width: 100%;
+	white-space: normal;
+	overflow-wrap: anywhere;
+}
+#view #packages .td:is(.version, .size) { white-space: normal; overflow-wrap: anywhere; }
+#view #packages .cbi-section-actions .btn {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	text-align: center;
+}
+[data-page="admin-system-package-manager"] #view .control-group {
+	display: flex;
+	gap: 6px;
+	align-items: stretch;
+}
+[data-page="admin-system-package-manager"] #view .control-group > input {
+	min-width: 0;
+	flex: 1 1 0;
+	height: auto;
+}
+[data-page="admin-system-package-manager"] #view .control-group > button {
+	flex: 0 0 auto;
+	min-width: 44px;
+	min-height: 42px;
+	margin: 0;
+	border-radius: 7px;
+}
+[data-page="admin-system-package-manager"] #view .control-group > button:not(:only-of-type) {
+	flex: 1 1 100px;
+}
+[data-page="admin-system-package-manager"] #view .control-group {
+	flex-wrap: wrap;
+}
+[data-page="admin-system-package-manager"] #view .control-group > button:only-of-type {
+	white-space: nowrap;
+}
+@media (max-width: 700px) {
+	:is(#view .table:not(.cbi-section .table, .table .table),
+		[data-page="admin-system-startup"] #view .table, #view #packages,
+		[data-page="admin-status-processes"] #view .table) .tr:not(.hidden, .table-titles, .cbi-section-table-titles, .cbi-section-table-descr, [hidden]) {
+		box-sizing: border-box;
+		width: 100%;
+		margin: 10px 0 0;
+		padding: 6px;
+		border: 1px solid var(--line);
+		border-radius: 11px;
+		background-color: var(--dm-field, var(--dm-row));
+	}
+	:is(#view .table:not(.cbi-section .table, .table .table),
+		[data-page="admin-system-startup"] #view .table, #view #packages,
+		[data-page="admin-status-processes"] #view .table) .tr > .td:not([style*="background"], .error, .warning, .success, .danger, .selected) {
+		background-color: transparent;
+	}
+	#view .table .td.cbi-section-actions .btn { min-height: 42px; }
+	[data-page="admin-system-package-manager"] #view .controls > * { flex-basis: 100%; gap: 6px; }
+	#view #packages .tr > .td:is(.version, .size) { flex: 1 1 45% !important; }
+	#view #packages .tr > .td:first-child { flex-basis: 100% !important; }
+	/* Две длинные подписи умещаются на экране, остальные группы сохраняют прокрутку. */
+	#view ul[data-dm-tabs]:has(> li:nth-child(2):last-child) > li { flex: 1 1 0; min-width: 0; }
+	#view ul[data-dm-tabs]:has(> li:nth-child(2):last-child) > li > a {
+		display: flex;
+		justify-content: center;
+		align-items: center;
+		min-height: 44px;
+		height: 100%;
+		padding: 7px 4px;
+		text-align: center;
+		white-space: normal;
+		overflow-wrap: anywhere;
+		box-sizing: border-box;
+	}
+}
