@@ -9,7 +9,7 @@ const managerPath = 'admin/services/zapret-manager';
 
 function element(tag, attrs, child) {
 	return {
-		tag, ...attrs, children: child ? [child] : [], style: {}, classList: { add() {} },
+		tag, addEventListener() {}, ...attrs, children: child ? [child] : [], style: {}, classList: { add() {} },
 		append(item) { this.children.push(item); },
 		prepend(item) { this.children.unshift(item); },
 		setAttribute(name, value) { this[name] = value; }
@@ -54,7 +54,7 @@ function render(route, options = {}) {
 	const L = { env: { dispatchpath: route.split('/') }, url: (...parts) => parts.join('/') };
 	const renderMenu = new Function('ui', 'document', 'L', 'E', '_',
 		menuSource + 'return render;');
-	renderMenu(ui, document, L, element, title => title)(tree);
+	renderMenu(ui, document, L, element, title => title)(tree, new Set(options.pins));
 	return { heading: elements['dm-path'].textContent, nav: elements.topmenu.children, tabs: elements.tabmenu.children[0]?.children.map(li => li.children[0]) || [] };
 }
 
@@ -135,12 +135,10 @@ console.log('Проверки меню Dementre, значков и индика�
 
 // Видимость запоминается по пути. Пустые разделы скрываем, выход оставляем.
 const hidden = ['admin/dementre/settings', managerPath];
-const storage = { getItem: () => JSON.stringify(hidden) };
-const setup = new Function('L', 'localStorage', 'menuRow', menuSource.slice(
-	menuSource.indexOf('function setupVisibility'), menuSource.indexOf('function render(tree)')) +
-	'\nreturn setupVisibility;')({ env: { scriptname: '/cgi-bin/luci' } }, storage, () => ({
-	setAttribute() {}, replaceChildren() {}, addEventListener() {}
-}));
+
+const setup = new Function(menuSource.slice(
+	menuSource.indexOf('function setupVisibility'), menuSource.indexOf('function render(tree,')) +
+	'\nreturn setupVisibility;')();
 for (const node of theme.nav) {
 	node.querySelector = () => node.tag === 'details' ? node.children[0] : null;
 	node.querySelectorAll = () => node.children.filter(item => item.tag === 'a');
@@ -148,7 +146,7 @@ for (const node of theme.nav) {
 		item.dataset = { dmRoute: item['data-dm-route'] };
 }
 function applyVisibility() {
-	setup({ children: theme.nav, addEventListener() {} });
+	setup({ children: theme.nav, addEventListener() {} }, new Set(), new Set(hidden));
 }
 applyVisibility();
 assert.equal(section.hidden, false);
@@ -165,3 +163,24 @@ applyVisibility();
 assert.equal(section.hidden, false);
 assert.equal(section.children[1].hidden, false);
 console.log('Скрытие и восстановление пунктов бокового меню проверены');
+
+const pinned = render('admin/services/dns/settings', { pins: ['dns', 'missing'] });
+assert.equal(pinned.nav.length, 2);
+assert.equal(pinned.nav[1].children[0].textContent, 'DNS');
+assert.equal(pinned.nav[1].children[1].href, 'admin/services/dns/settings');
+assert.equal(pinned.nav[1].children[1]['aria-current'], 'page');
+assert.equal(pinned.tabs.length, 0);
+assert.equal(render('admin/services/dns', { absent: true, pins: ['dns'] }).nav.length, 1);
+
+// Общий список по умолчанию, личный список и возврат к настройкам роутера.
+const store = new Map();
+const read = new Function('L', 'localStorage', menuSource + 'return readMenu;')(
+	{ env: { scriptname: 'test' } }, { getItem: key => store.get(key) });
+const nav = { dataset: { menu: JSON.stringify({ hidden: ['admin/system'], pins: ['dns'] }) } };
+store.set('dementre.menu.test', JSON.stringify({ hidden: ['admin/network'], pins: [] }));
+assert.ok(read(nav).pins.has('dns'));
+store.set('dementre.personal.test', '1');
+assert.ok(read(nav).hidden.has('admin/network'));
+assert.equal(read(nav).pins.size, 0);
+store.set('dementre.personal.test', '0');
+assert.ok(read(nav).hidden.has('admin/system'));
