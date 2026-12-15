@@ -1,9 +1,48 @@
 #!/bin/sh
-# Только локальные данные ядра. Не выполняем активный опрос соседей.
+# Фиксированные действия. Запросы во внешнюю сеть запускаются кнопками на панели.
 export LC_ALL=C
 exec 2>/dev/null
 [ "$#" = 1 ] || exit 1
 case "$1" in
+ports)
+	for path in /sys/class/net/*; do
+		name=${path##*/}
+		case "$name" in
+			lan*|wan*|eth[0-9]*|en[ops]*) ;;
+			*) [ -e "$path/device" ] || continue ;;
+		esac
+		[ -d "$path/wireless" ] && continue
+		[ -e "$path/phy80211" ] && continue
+		[ -f "/proc/net/vlan/$name" ] && continue
+		read -r type < "$path/type" && [ "$type" = 1 ] || continue
+		read -r state < "$path/operstate" || state=unknown
+		read -r speed < "$path/speed" || speed=0
+		echo "$name $state $speed"
+	done
+	;;
+services)
+	for file in /etc/init.d/*; do
+		[ -x "$file" ] && echo "init ${file##*/}"
+	done
+	# Передаём браузеру только названия и состояние, без аргументов запуска.
+	ubus call service list | ucode -lfs -e '
+		let services = json(fs.stdin.read("all"));
+		for (let name, svc in services) {
+			let state = "unknown";
+			for (let id, instance in svc.instances || {}) {
+				if (instance.running) { state = "running"; break; }
+				if (instance.running === false) state = "stopped";
+			}
+			print(state, " ", name, "\n");
+		}'
+	;;
+quality)
+	ping -c 5 -W 2 -w 8 1.1.1.1
+	exit 0
+	;;
+external)
+	uclient-fetch -q -T 8 -O - https://ipwho.is/ | head -c 16384
+	;;
 temperature)
 	for zone in /sys/class/thermal/thermal_zone* /sys/class/hwmon/hwmon*/temp*_input; do
 		case "$zone" in

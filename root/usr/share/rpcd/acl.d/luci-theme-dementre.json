@@ -1,10 +1,14 @@
 {
 	"luci-theme-dementre-monitor": {
-		"description": "Чтение температуры и сведений о соседях в локальной сети",
+		"description": "Температура, сеть, службы, проверка связи и внешнего IP",
 		"read": {
 			"cgi-io": [ "exec" ],
 			"file": {
 				"/usr/libexec/dementre-monitor temperature": [ "exec" ],
+				"/usr/libexec/dementre-monitor ports": [ "exec" ],
+				"/usr/libexec/dementre-monitor services": [ "exec" ],
+				"/usr/libexec/dementre-monitor quality": [ "exec" ],
+				"/usr/libexec/dementre-monitor external": [ "exec" ],
 				"/usr/libexec/dementre-monitor network": [ "exec" ]
 			}
 		}

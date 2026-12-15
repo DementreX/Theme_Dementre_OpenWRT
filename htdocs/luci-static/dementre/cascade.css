@@ -1250,3 +1250,14 @@ body.dm-glass > #dm-side {
 #dm-panel .dm-temp canvas[hidden] { display: none; }
 .dm-temp canvas { margin-bottom: 6px; }
 :root[data-darkmode="false"] #dm-panel .dm-metric.dm-temp { --tone: #b4520b; }
+
+#dm-panel .dm-status { flex: 1 1 calc(50% - 8px); min-width: min(100%, 290px); overflow-wrap: anywhere; }
+.dm-status .dm-map-head { flex-wrap: wrap; margin-bottom: 10px; }
+.dm-status small, .dm-status time { color: var(--muted); font-size: 13px; }
+.dm-status time { display: block; margin-top: 8px; }
+#dm-rate { font-size: 18px; color: var(--accent); margin: 8px 0; }
+.dm-readings > div { display: flex; justify-content: space-between; gap: 12px; border-top: 1px solid var(--line); padding: 9px 0; }
+.dm-readings > div > span:last-child { text-align: right; }
+.dm-readings .dm-good { color: var(--accent); }
+.dm-readings .dm-off { color: #ff8585; }
+:root[data-darkmode="false"] .dm-readings .dm-off { color: #ad3131; }
