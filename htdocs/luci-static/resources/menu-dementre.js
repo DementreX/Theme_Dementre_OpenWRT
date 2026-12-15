@@ -7,7 +7,6 @@
 
 // Меню Dementre основано на модуле menu-bootstrap.js из LuCI (Apache-2.0).
 const icons = {
-	gear: 'M10 2h4l.5 2.4 1.7.7 2-1.3 2.9 2.9-1.3 2 .7 1.7L23 11v3l-2.5.5-.7 1.7 1.3 2-2.9 2.9-2-1.3-1.7.7L14 23h-4l-.5-2.5-1.7-.7-2 1.3-2.9-2.9 1.3-2-.7-1.7L1 14v-3l2.5-.6.7-1.7-1.3-2 2.9-2.9 2 1.3 1.7-.7ZM16 12.5a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
 	install: 'M12 5v14M5 12h14',
 	status: 'M3 12h4l3-9 4 18 3-9h4',
 	network: 'M9 3h6v5H9zM3 16h6v5H3zM15 16h6v5h-6zM12 8v4M6 16v-4h12v4',
@@ -221,7 +220,7 @@ function addSection(nav, group, url, children, activePath) {
 }
 
 // Храним пути, а не переведённые подписи. Новые плагины видны по умолчанию.
-function setupVisibility(side, nav, closeMenu) {
+function setupVisibility(nav) {
 	const key = 'dementre.hidden.' + L.env.scriptname;
 	let hidden = new Set();
 	try {
@@ -237,6 +236,11 @@ function setupVisibility(side, nav, closeMenu) {
 		const id = header.dataset.dmRoute;
 		if (!id || id.endsWith('/logout')) continue;
 		const links = Array.from(section.querySelectorAll('a[data-dm-route]'));
+		// Прежние настройки не должны перекрывать путь к редактору меню.
+		if (id === 'admin/dementre') {
+			hidden.delete(id);
+			hidden.delete(id + '/settings');
+		}
 		groups.push({ section, header, id, links });
 	}
 	function apply() {
@@ -247,16 +251,7 @@ function setupVisibility(side, nav, closeMenu) {
 	}
 	apply();
 
-	const gear = menuRow('button', { name: 'gear', title: 'Настроить меню' }, []);
-	gear.id = 'dm-menu-settings';
-	gear.type = 'button';
-	gear.title = 'Настроить меню';
-	gear.setAttribute('aria-label', gear.title);
-	gear.setAttribute('aria-haspopup', 'dialog');
-	gear.replaceChildren(gear.firstElementChild);
-	side.insertBefore(gear, nav);
-	gear.addEventListener('click', () => {
-		closeMenu();
+	nav.addEventListener('dm-edit-menu', () => {
 		const draft = new Set(hidden);
 		const list = E('div', { class: 'dm-menu-list' });
 		const rows = [];
@@ -268,10 +263,11 @@ function setupVisibility(side, nav, closeMenu) {
 		}
 		function refresh() {
 			for (const { id, parent, children } of rows) {
+				parent.disabled = id === 'admin/dementre';
 				parent.checked = !draft.has(id) && (!children.length || children.some(child => !draft.has(child.route)));
 				for (const { route, box } of children) {
 					box.checked = parent.checked && !draft.has(route);
-					box.disabled = !parent.checked;
+					box.disabled = !parent.checked || route === 'admin/dementre/settings';
 				}
 			}
 		}
@@ -316,7 +312,7 @@ function setupVisibility(side, nav, closeMenu) {
 			}
 		});
 		ui.showModal('Боковое меню', [
-			E('p', {}, ['Отметьте пункты, которые хотите видеть в этом браузере.']),
+			E('p', {}, ['Отметьте пункты, которые хотите видеть в этом браузере. Доступ к настройкам темы и выходу сохраняется всегда.']),
 			list, E('div', { class: 'dm-menu-actions' }, [reset, cancel, save])
 		]);
 	});
@@ -476,7 +472,7 @@ return baseclass.extend({
 				const system = nav.querySelector('a[href*="/admin/system/"]')?.closest('details');
 				nav.insertBefore(button, system?.nextElementSibling || nav.querySelector('a[href*="/admin/dementre/"]')?.closest('details') || nav.querySelector('a[href$="/logout"]'));
 			}
-			setupVisibility(side, document.getElementById('topmenu'), () => show(false));
+			setupVisibility(document.getElementById('topmenu'));
 			revealCurrent();
 			const manager = document.getElementById('dm-zapret-menu');
 			if (manager && options.indicators !== '0') watchManager(manager);

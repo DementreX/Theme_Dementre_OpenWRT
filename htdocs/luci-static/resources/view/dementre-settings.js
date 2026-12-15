@@ -85,11 +85,26 @@ const SettingsMap = form.Map.extend({
 return view.extend({
 	async render() {
 		const map = new SettingsMap('dementre', 'Настройки Dementre',
-			'Настройки действуют на всех устройствах, с которых вы открываете LuCI этого роутера.');
+			'Оформление сохраняется на роутере, видимость пунктов меню — в этом браузере.');
 		const section = map.section(form.NamedSection, 'main', 'theme');
 		section.tab('appearance', 'Оформление');
+		section.tab('sidebar', 'Боковое меню');
 		section.tab('glass', 'Жидкое стекло');
 		section.tab('wallpaper', 'Фоны');
+		const menu = section.taboption('sidebar', form.DummyValue, '_sidebar', 'Видимость пунктов',
+			'Выберите разделы и подпункты для этого браузера. Изменения сохраняются в окне выбора.');
+		menu.renderWidget = function() {
+			const button = E('button', { type: 'button', class: 'btn', id: 'dm-menu-settings', 'aria-haspopup': 'dialog' }, ['Настроить меню']);
+			const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+			icon.setAttribute('viewBox', '0 0 24 24');
+			icon.setAttribute('aria-hidden', 'true');
+			const path = document.createElementNS(icon.namespaceURI, 'path');
+			path.setAttribute('d', 'M10 2h4l.5 2.4 1.7.7 2-1.3 2.9 2.9-1.3 2 .7 1.7L23 11v3l-2.5.5-.7 1.7 1.3 2-2.9 2.9-2-1.3-1.7.7L14 23h-4l-.5-2.5-1.7-.7-2 1.3-2.9-2.9 1.3-2-.7-1.7L1 14v-3l2.5-.6.7-1.7-1.3-2 2.9-2.9 2 1.3 1.7-.7ZM16 12.5a4 4 0 1 1-8 0 4 4 0 1 1 8 0');
+			icon.append(path);
+			button.prepend(icon);
+			button.addEventListener('click', () => document.getElementById('topmenu').dispatchEvent(new Event('dm-edit-menu')));
+			return button;
+		};
 		choices(section, 'appearance', 'mode', 'Режим темы',
 			'В режиме «Время суток» тема светлеет с 06:00 до 09:00 и темнеет с 18:00 до 21:00 по времени этого устройства.',
 			modes, 'dark');

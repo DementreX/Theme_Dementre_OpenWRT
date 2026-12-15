@@ -148,16 +148,17 @@ for (const node of theme.nav) {
 		item.dataset = { dmRoute: item['data-dm-route'] };
 }
 function applyVisibility() {
-	setup({ insertBefore() {} }, { children: theme.nav });
+	setup({ children: theme.nav, addEventListener() {} });
 }
 applyVisibility();
 assert.equal(section.hidden, false);
-assert.equal(section.children[1].hidden, true);
+assert.equal(section.children[1].hidden, false);
 assert.equal(section.children[2].hidden, false);
 assert.equal(theme.nav.find(node => node.id === 'dm-zapret-menu').hidden, true);
 hidden.push('admin/dementre/update', 'admin/logout');
 applyVisibility();
-assert.equal(section.hidden, true);
+assert.equal(section.hidden, false);
+assert.equal(section.children[2].hidden, true);
 assert.ok(!theme.nav.at(-1).hidden);
 hidden.length = 0;
 applyVisibility();
