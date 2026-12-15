@@ -153,7 +153,7 @@ return view.extend({
 				const nav = document.getElementById('topmenu');
 				if (nav.dispatchEvent(new Event('dm-pin-services', { cancelable: true })))
 					ui.showModal('Службы в боковом меню', [
-						E('p', {}, ['Нет других доступных служб с интерфейсом LuCI. Zapret Manager выводится отдельно автоматически.']),
+						E('p', {}, ['Нет доступных служб с интерфейсом LuCI.']),
 						E('button', { type: 'button', class: 'btn', click: () => ui.hideModal() }, ['Закрыть'])
 					]);
 			});
