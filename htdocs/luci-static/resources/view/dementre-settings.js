@@ -1,5 +1,7 @@
 'use strict';
 'require view';
+'require ui';
+'require uci';
 'require form';
 
 const modes = { light: 'Светлая', dark: 'Тёмная', auto: 'Время суток' };
@@ -94,13 +96,71 @@ const SettingsMap = form.Map.extend({
 
 return view.extend({
 	async render() {
+		const top = document.getElementById('topmenu');
+		if (top) top.addEventListener('dm-save-menu', event => {
+			if (document.getElementById('dm-menu-scope').value === 'personal') {
+				try {
+					localStorage.setItem('dementre.menu.' + L.env.scriptname, event.detail);
+				} catch {
+					top.dispatchEvent(new Event('dm-reload-menu'));
+					ui.addNotification(null, E('p', {}, ['Не удалось сохранить выбор в браузере.']));
+				}
+			} else {
+				uci.set('dementre', 'main', 'sidebar_menu', event.detail);
+				top.dataset.menu = event.detail;
+				ui.addNotification(null, E('p', {}, ['Для сохранения общего меню нажмите «Сохранить и применить».']), 'info');
+			}
+		});
 		const map = new SettingsMap('dementre', 'Настройки Dementre',
-			'Оформление сохраняется на роутере, видимость пунктов меню — в этом браузере.');
+			'Оформление сохраняется на роутере. Для бокового меню можно выбрать персональный режим.');
 		const section = map.section(form.NamedSection, 'main', 'theme');
 		section.tab('appearance', 'Оформление');
 		section.tab('sidebar', 'Боковое меню');
+		const scope = section.taboption('sidebar', form.DummyValue, '_scope', 'Применять настройки меню',
+			'Общий список сохранится после нажатия «Сохранить и применить». Личный список хранится в этом браузере и имеет приоритет над общим.');
+		scope.renderWidget = function() {
+			const nav = document.getElementById('topmenu');
+			const key = 'dementre.personal.' + L.env.scriptname;
+			const select = E('select', { id: 'dm-menu-scope', 'aria-label': 'Применять настройки меню' }, [
+				E('option', { value: 'all' }, ['Для всех устройств']),
+				E('option', { value: 'personal' }, ['Только для этого устройства'])
+			]);
+			try {
+				if (localStorage.getItem(key) === '1') select.value = 'personal';
+			} catch { select.disabled = true; }
+			function sync() {
+				if (!nav) return;
+				nav.dataset.menu = uci.get('dementre', 'main', 'sidebar_menu') || '{}';
+				nav.dispatchEvent(new Event('dm-reload-menu'));
+			}
+			select.addEventListener('change', () => {
+				try {
+					localStorage.setItem(key, select.value === 'personal' ? '1' : '0');
+					sync();
+				} catch {
+					select.value = 'all';
+					ui.addNotification(null, E('p', {}, ['Браузер заблокировал сохранение настроек.']));
+				}
+			});
+			sync();
+			return select;
+		};
+		const services = section.taboption('sidebar', form.DummyValue, '_services', 'Службы в боковом меню',
+			'Вынесите установленные службы с интерфейсом LuCI в отдельные пункты.');
+		services.renderWidget = function() {
+			const button = E('button', { type: 'button', class: 'btn', id: 'dm-services', 'aria-haspopup': 'dialog' }, ['Выбрать службы']);
+			button.addEventListener('click', () => {
+				const nav = document.getElementById('topmenu');
+				if (nav.dispatchEvent(new Event('dm-pin-services', { cancelable: true })))
+					ui.showModal('Службы в боковом меню', [
+						E('p', {}, ['Нет других доступных служб с интерфейсом LuCI. Zapret Manager выводится отдельно автоматически.']),
+						E('button', { type: 'button', class: 'btn', click: () => ui.hideModal() }, ['Закрыть'])
+					]);
+			});
+			return button;
+		};
 		const menu = section.taboption('sidebar', form.DummyValue, '_sidebar', 'Видимость пунктов',
-			'Выберите разделы и подпункты для этого браузера. Изменения сохраняются в окне выбора.');
+			'Выберите видимые разделы и подпункты для выбранного режима.');
 		menu.renderWidget = function() {
 			const button = E('button', { type: 'button', class: 'btn', id: 'dm-menu-settings', 'aria-haspopup': 'dialog' }, ['Настроить меню']);
 			const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');

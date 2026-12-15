@@ -220,29 +220,76 @@ function addSection(nav, group, url, children, activePath) {
 }
 
 // Храним пути, а не переведённые подписи. Новые плагины видны по умолчанию.
-function setupVisibility(nav) {
-	const key = 'dementre.hidden.' + L.env.scriptname;
-	let hidden = new Set();
+function decodeMenu(raw) {
+	let value;
+	try { value = JSON.parse(raw); } catch { value = null; }
+	const items = list => new Set(Array.isArray(list) ? list.filter(id => typeof id === 'string') : []);
+	return { hidden: items(value?.hidden), pins: items(value?.pins) };
+}
+
+function readMenu(nav) {
+	const shared = decodeMenu(nav.dataset.menu);
 	try {
-		const stored = JSON.parse(localStorage.getItem(key));
-		if (Array.isArray(stored)) hidden = new Set(stored.filter(id => typeof id === 'string'));
+		const suffix = L.env.scriptname;
+		if (localStorage.getItem('dementre.personal.' + suffix) === '1') {
+			const raw = localStorage.getItem('dementre.menu.' + suffix);
+			if (raw) return decodeMenu(raw);
+			// Старый персональный список доступен при первом выборе режима устройства.
+			const legacy = localStorage.getItem('dementre.hidden.' + suffix);
+			if (legacy) return decodeMenu(JSON.stringify({ hidden: JSON.parse(legacy), pins: [...shared.pins] }));
+		}
 	} catch {
-		// В приватном режиме хранилище может быть недоступно.
+		// В приватном режиме используем настройки роутера.
 	}
+	return shared;
+}
+
+function setupVisibility(nav, pins, hidden) {
+	function saveMenu() {
+		const raw = JSON.stringify({ hidden: [...hidden], pins: [...pins] });
+		nav.dispatchEvent(new CustomEvent('dm-save-menu', { detail: raw }));
+	}
+	nav.addEventListener('dm-reload-menu', () => {
+		const next = readMenu(nav);
+		hidden = next.hidden;
+		pins.clear();
+		for (const name of next.pins) pins.add(name);
+		nav.dispatchEvent(new Event('dm-redraw-services'));
+		collect();
+		apply();
+	});
 
 	const groups = [];
-	for (const section of nav.children) {
-		const header = section.querySelector('summary') || section;
-		const id = header.dataset.dmRoute;
-		if (!id || id.endsWith('/logout')) continue;
-		const links = Array.from(section.querySelectorAll('a[data-dm-route]'));
-		// Прежние настройки не должны перекрывать путь к редактору меню.
-		if (id === 'admin/dementre') {
-			hidden.delete(id);
-			hidden.delete(id + '/settings');
+	function collect() {
+		groups.length = 0;
+		for (const section of nav.children) {
+			const header = section.querySelector('summary') || section;
+			const id = header.dataset.dmRoute;
+			if (!id || id.endsWith('/logout')) continue;
+			const links = Array.from(section.querySelectorAll('a[data-dm-route]'));
+			// Прежние настройки не должны перекрывать путь к редактору меню.
+			if (id === 'admin/dementre') {
+				hidden.delete(id);
+				hidden.delete(id + '/settings');
+			}
+			groups.push({ section, header, id, links });
 		}
-		groups.push({ section, header, id, links });
 	}
+	collect();
+	nav.addEventListener('dm-services-changed', event => {
+		for (const name of event.detail) {
+			const id = 'admin/services/' + name;
+			hidden.delete(id);
+			if (!pins.has(name)) hidden.delete('admin/services');
+			const links = Array.from(nav.querySelectorAll('a[data-dm-route]'))
+				.filter(link => link.dataset.dmRoute.startsWith(id + '/'));
+			if (links.every(link => hidden.has(link.dataset.dmRoute)))
+				for (const link of links) hidden.delete(link.dataset.dmRoute);
+		}
+		collect();
+		apply();
+		saveMenu();
+	});
 	function apply() {
 		for (const { section, id, links } of groups) {
 			for (const item of links) item.hidden = hidden.has(item.dataset.dmRoute);
@@ -305,20 +352,16 @@ function setupVisibility(nav) {
 			hidden = draft;
 			apply();
 			ui.hideModal();
-			try {
-				localStorage.setItem(key, JSON.stringify([...hidden]));
-			} catch {
-				ui.addNotification(null, E('p', {}, ['Хранилище браузера недоступно. Настройки меню действуют до перезагрузки страницы.']));
-			}
+			saveMenu();
 		});
 		ui.showModal('Боковое меню', [
-			E('p', {}, ['Отметьте пункты, которые хотите видеть в этом браузере. Доступ к настройкам темы и выходу сохраняется всегда.']),
+			E('p', {}, ['Отметьте пункты, для выбранного режима. Доступ к настройкам темы и выходу сохраняется всегда.']),
 			list, E('div', { class: 'dm-menu-actions' }, [reset, cancel, save])
 		]);
 	});
 }
 
-function render(tree) {
+function render(tree, pins = new Set()) {
 	const path = L.env.dispatchpath;
 	const modes = ui.menu.getChildren(tree);
 	const mode = modes.find(item => item.name === path[0]) || modes[0];
@@ -342,23 +385,76 @@ function render(tree) {
 		const url = [mode.name, group.name];
 		const children = ui.menu.getChildren(group);
 		const current = path[1] === group.name;
-		const manager = group.name === 'services' && children.find(child => child.name === 'zapret-manager');
-		if (!manager) {
+		if (group.name !== 'services' || !children.length) {
 			addSection(nav, group, url, children, current ? path : null);
 			continue;
 		}
 
-		// В LuCI getChildren заменяет псевдоним узлом дашборда.
-		// Список доступных страниц читаем из исходного раздела приложения.
-		const original = group.children[manager.name];
-		const route = url.concat(manager.name);
-		const inManager = current && path[2] === manager.name;
-		const active = path.length === route.length && original.action?.type === 'alias'
-			? original.action.path.split('/') : path;
-		addSection(nav, manager, route, ui.menu.getChildren(original), inManager ? active : null);
-
-		const others = children.filter(child => child !== manager);
-		if (others.length) addSection(nav, group, url, others, current && !inManager ? path : null);
+		// В LuCI псевдоним может указывать на дашборд без собственных вкладок.
+		function separate(target, service) {
+			const original = group.children[service.name];
+			const route = url.concat(service.name);
+			const active = path.length === route.length && original.action?.type === 'alias'
+				? original.action.path.split('/') : path;
+			addSection(target, service, route, ui.menu.getChildren(original),
+				current && path[2] === service.name ? active : null);
+		}
+		const manager = children.find(child => child.name === 'zapret-manager');
+		if (manager) separate(nav, manager);
+		const available = children.filter(child => child !== manager);
+		function draw(target) {
+			const rest = [];
+			for (const service of available) {
+				if (pins.has(service.name)) separate(target, service);
+				else rest.push(service);
+			}
+			if (rest.length) addSection(target, group, url, rest,
+				current && path[2] !== 'zapret-manager' && !pins.has(path[2]) ? path : null);
+		}
+		const start = nav.children.length;
+		draw(nav);
+		if (path[1] === 'dementre' && available.length) {
+			let nodes = Array.from(nav.children).slice(start);
+			nav.addEventListener('dm-redraw-services', () => {
+				const fragment = document.createDocumentFragment();
+				draw(fragment);
+				const next = Array.from(fragment.children);
+				nodes[0].before(fragment);
+				for (const node of nodes) node.remove();
+				nodes = next;
+			});
+			nav.addEventListener('dm-pin-services', event => {
+				event.preventDefault();
+				const list = E('div', { class: 'dm-menu-list' });
+				const choices = available.map(service => {
+					const box = E('input', { type: 'checkbox' });
+					box.checked = pins.has(service.name);
+					const label = E('label', {}, [box, document.createTextNode(_(service.title))]);
+					list.append(E('div', { class: 'dm-menu-group' }, [label]));
+					return { box, name: service.name };
+				});
+				const cancel = E('button', { type: 'button', class: 'btn' }, ['Отмена']);
+				const save = E('button', { type: 'button', class: 'btn cbi-button-apply' }, ['Сохранить']);
+				cancel.addEventListener('click', () => ui.hideModal());
+				save.addEventListener('click', () => {
+					const changed = [];
+					for (const { box, name } of choices) {
+						if (box.checked === pins.has(name)) continue;
+						if (box.checked) pins.add(name);
+						else pins.delete(name);
+						changed.push(name);
+					}
+					ui.hideModal();
+					if (!changed.length) return;
+					nav.dispatchEvent(new Event('dm-redraw-services'));
+					nav.dispatchEvent(new CustomEvent('dm-services-changed', { detail: changed }));
+				});
+				ui.showModal('Службы в боковом меню', [
+					E('p', {}, ['Отметьте службы для отдельных пунктов. Снимите отметку, чтобы вернуть службу в раздел «Службы».']),
+					list, E('div', { class: 'dm-menu-actions' }, [cancel, save])
+				]);
+			});
+		}
 	}
 }
 
@@ -443,7 +539,8 @@ return baseclass.extend({
 			(cached && options.zm && hadManager !== (options.zm === 'present')))
 			ui.menu.flushCache();
 		ui.menu.load().then(tree => {
-			render(tree);
+			const { pins, hidden } = readMenu(document.getElementById('topmenu'));
+			render(tree, pins);
 			const groups = tree.children?.admin?.children;
 			// На странице обновления первая проверка выполняется самой формой.
 			const page = L.env.dispatchpath.join('/');
@@ -472,7 +569,7 @@ return baseclass.extend({
 				const system = nav.querySelector('a[href*="/admin/system/"]')?.closest('details');
 				nav.insertBefore(button, system?.nextElementSibling || nav.querySelector('a[href*="/admin/dementre/"]')?.closest('details') || nav.querySelector('a[href$="/logout"]'));
 			}
-			setupVisibility(document.getElementById('topmenu'));
+			setupVisibility(document.getElementById('topmenu'), pins, hidden);
 			revealCurrent();
 			const manager = document.getElementById('dm-zapret-menu');
 			if (manager && options.indicators !== '0') watchManager(manager);

@@ -1197,3 +1197,11 @@ body.dm-glass > #dm-side {
 #cbi-dementre .dm-appearance-block h3 { margin: 0; padding: 0; color: var(--accent); font-size: 16px; }
 #cbi-dementre .dm-appearance-block .cbi-value:last-child { border-bottom: 0; }
 #cbi-dementre .dm-appearance-block .cbi-value:not([data-name="glass"]) { grid-template-columns: minmax(0, 1fr); }
+
+#dm-services { min-height: 44px; height: auto; padding: 8px 14px; border-radius: 10px; }
+@media (max-width: 600px) {
+	#dm-services { width: 100%; }
+}
+
+#cbi-dementre [data-name="_scope"] { grid-template-columns: minmax(0, 1fr); gap: 10px; }
+#dm-menu-scope { width: 100%; max-width: 360px; min-height: 42px; }
