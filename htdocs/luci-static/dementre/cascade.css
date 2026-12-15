@@ -1548,7 +1548,7 @@ body.dm-glass > #dm-side {
 [data-dm-wallpaper="emerald"] { --dm-picture: radial-gradient(ellipse at 10% 110%,#0b342d 0 44%,transparent 45%), radial-gradient(ellipse at 87% 1%,#69d6a0 0,transparent 55%), linear-gradient(135deg,#10352f,#1d7858,#0b2426); --dm-focus: 62%; }
 [data-dm-wallpaper="abstract"] { --dm-picture: radial-gradient(ellipse at 95% 105%,#5f52ae 0 31%,transparent 32%), radial-gradient(ellipse at 15% 120%,#e1a3e4 0 39%,transparent 40%), radial-gradient(ellipse at 100% -30%,#5bb1d8 0 47%,transparent 48%), linear-gradient(145deg,#27294f,#8c68b8); --dm-focus: 62%; }
 [data-dm-wallpaper="custom"] { --dm-picture: var(--dm-user-picture, linear-gradient(135deg,#27374c,#768aa3)); --dm-focus: 50%; }
-:root[data-dm-palette-active="1"] {
+:root[data-darkmode][data-dm-palette-active="1"] {
 	--ink: var(--dm-palette-ink); --muted: var(--dm-palette-muted); --line: var(--dm-palette-line);
 	--panel: var(--dm-palette-panel); --accent: var(--dm-palette-accent);
 	--dm-page: var(--dm-palette-page); --dm-text: var(--dm-palette-text);
