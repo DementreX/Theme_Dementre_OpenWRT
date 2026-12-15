@@ -1261,3 +1261,7 @@ body.dm-glass > #dm-side {
 .dm-readings .dm-good { color: var(--accent); }
 .dm-readings .dm-off { color: #ff8585; }
 :root[data-darkmode="false"] .dm-readings .dm-off { color: #ad3131; }
+
+.dm-target { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 8px; }
+#dm-quality .dm-target :is(select,input) { flex: 1 1 155px; min-width: 0; width: 100%; max-width: 100%; }
+#dm-quality .dm-target [hidden] { display: none !important; }

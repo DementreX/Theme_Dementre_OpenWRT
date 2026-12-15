@@ -415,6 +415,83 @@ function statusRows(card, rows) {
 	}
 }
 
+function validHost(host) {
+	if (typeof host !== 'string' || !host || host.length > 253) return false;
+	if (host.includes(':')) {
+		if (!/^[\da-f:]+$/i.test(host)) return false;
+		try { return !!new URL('http://[' + host + ']/').hostname; } catch { return false; }
+	}
+	if (/^[\d.]+$/.test(host))
+		return host.split('.').length === 4 && host.split('.').every(n => /^(0|[1-9]\d{0,2})$/.test(n) && +n <= 255);
+	return host.split('.').every(part => /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i.test(part));
+}
+
+function pingTargets(card) {
+	const select = card.querySelector('select'), input = card.querySelector('input');
+	const key = 'dementre.targets.' + L.env.scriptname;
+	const presets = new Map([['1.1.1.1', 'Cloudflare'], ['8.8.8.8', 'Google'], ['77.88.8.8', 'Яндекс'], ['9.9.9.9', 'Quad9']]);
+	let custom = [], current = '1.1.1.1';
+	try {
+		const saved = JSON.parse(localStorage.getItem(key));
+		if (Array.isArray(saved?.custom)) custom = [...new Set(saved.custom.filter(h => validHost(h) && !presets.has(h)))];
+		if (presets.has(saved?.current) || custom.includes(saved?.current)) current = saved.current;
+	} catch { /* Используем исходные адреса. */ }
+	const remove = card.querySelector('.dm-remove');
+	function render() {
+		select.replaceChildren();
+		for (const [ip, title] of presets) select.add(new Option(title + ' · ' + ip, ip));
+		for (const host of custom) select.add(new Option(host, host));
+		select.add(new Option('Добавить свой адрес…', ''));
+		select.value = current;
+		input.hidden = !!current;
+		remove.hidden = !custom.includes(current);
+		card.querySelector('.dm-readings').replaceChildren();
+		card.querySelector('time').textContent = '';
+		if (!current) return input.focus();
+		try { localStorage.setItem(key, JSON.stringify({ custom, current })); }
+		catch { /* Выбор действует до обновления страницы. */ }
+	}
+	select.onchange = () => { current = select.value; render(); };
+	remove.onclick = () => {
+		custom = custom.filter(host => host !== current);
+		current = '1.1.1.1';
+		render();
+	};
+	input.oninput = () => input.setCustomValidity('');
+	render();
+	return () => {
+		if (current) return current;
+		const host = input.value.trim().toLowerCase();
+		if (!validHost(host)) {
+			input.setCustomValidity('Введите IPv4, IPv6 или домен без протокола и порта.');
+			input.reportValidity();
+			return null;
+		}
+		if (!presets.has(host) && !custom.includes(host)) custom.push(host);
+		current = host;
+		input.value = '';
+		render();
+		return current;
+	};
+}
+
+async function externalRows() {
+	const [v4, v6] = await Promise.all(['external4', 'external6'].map(async action => {
+		try {
+			const data = JSON.parse(await telemetry(action));
+			if (data?.success && validHost(data.ip) && (action === 'external4' ? /^[\d.]+$/.test(data.ip) : data.ip.includes(':'))) return data;
+		} catch { /* Семейство адресов может быть недоступно. */ }
+	}));
+	if (!v4 && !v6) throw new Error();
+	const rows = [['IPv4', v4?.ip || 'Нет данных'], ['IPv6', v6?.ip || 'Нет данных']];
+	for (const [label, get] of [['Провайдер', x => x?.connection?.isp], ['Страна', x => x?.country]]) {
+		const a = get(v4), b = get(v6);
+		if (v4 && v6 && a !== b) rows.push([label + ' IPv4', a || '—'], [label + ' IPv6', b || '—']);
+		else rows.push([label, a || b || '—']);
+	}
+	return rows;
+}
+
 function diagnostics(find) {
 	const quality = find('quality'), external = find('external'), services = find('services');
 	const key = 'dementre.services.' + L.env.scriptname;
@@ -451,27 +528,31 @@ function diagnostics(find) {
 			catch { ui.addNotification(null, node('p', '', 'Выбор действует до обновления страницы.')); }
 		}), button('Отмена', () => ui.hideModal())]);
 	};
+	const getTarget = pingTargets(quality);
 	for (const card of [quality, external]) {
 		const run = card.querySelector('button');
+		const controls = card.querySelectorAll('button, select, input');
 		run.onclick = async () => {
-			run.disabled = true;
+			const host = card === quality ? getTarget() : null;
+			if (card === quality && !host) return;
+			controls.forEach(el => el.disabled = true);
+			card.querySelector('time').textContent = '';
 			const list = card.querySelector('.dm-readings');
 			list.textContent = 'Проверка…';
 			try {
 				if (card === quality) {
-					const result = pingStats(await telemetry('quality'));
+					const reply = await fs.exec(host.includes(':') ? '/bin/ping6' : '/bin/ping', ['-c', '5', '-W', '2', '-w', '8', host]);
+					const result = pingStats(reply.stdout || '');
 					if (!result) throw new Error();
 					statusRows(card, [['Задержка', result[0]], ['Потери', result[1]]]);
 				} else {
-					const data = JSON.parse(await telemetry('external'));
-					if (!data?.success || !data.ip) throw new Error();
-					statusRows(card, [['Адрес', data.ip], ['Провайдер', data.connection?.isp || '—'], ['Страна', data.country || '—']]);
+					statusRows(card, await externalRows());
 				}
 				card.querySelector('time').textContent = 'Проверено в ' + new Date().toLocaleTimeString('ru-RU');
 			} catch {
 				list.textContent = 'Не удалось получить данные';
 				card.querySelector('time').textContent = '';
-			} finally { run.disabled = false; }
+			} finally { controls.forEach(el => el.disabled = false); }
 		};
 	}
 	return async function() {
@@ -480,10 +561,8 @@ function diagnostics(find) {
 		try {
 			const ports = find('ports');
 			if (!ports.hidden) {
-				const rows = (await telemetry('ports')).trim().split('\n').filter(Boolean).map(line => {
-					const [name, state, speed] = line.split(' ');
-					if (state === 'down' || state === 'lowerlayerdown') return [name, 'Нет связи', 'dm-off'];
-					if (state !== 'up') return [name, 'Нет данных'];
+				const rows = (await telemetry('ports')).trim().split('\n').filter(line => line.split(' ')[1] === 'up').map(line => {
+					const [name, , speed] = line.split(' ');
 					return [name, +speed > 0 ? speed + ' Мбит/с' : 'Подключён', 'dm-good'];
 				});
 				statusRows(ports, rows);
@@ -600,12 +679,17 @@ function mount() {
 				<div class="dm-map-head"><h2>Качество связи</h2><button type="button" class="btn">Проверить</button></div>
 				<small>Трафик · <b id="dm-link"></b></small>
 				<p id="dm-rate"></p>
-				<small>5 запросов к 1.1.1.1 по маршруту роутера</small>
+				<div class="dm-target">
+					<select aria-label="Адрес проверки"></select>
+					<button type="button" class="btn dm-remove" hidden>Удалить</button>
+					<input type="text" maxlength="253" aria-label="Свой адрес" autocomplete="off" autocapitalize="none" spellcheck="false" placeholder="IP или домен" hidden>
+				</div>
+				<small>5 запросов по маршруту роутера</small>
 				<div class="dm-readings" role="status"></div><time></time>
 			</article>
 			<article id="dm-external" class="dm-status">
 				<div class="dm-map-head"><h2>Внешний IP</h2><button type="button" class="btn">Узнать</button></div>
-				<small>По кнопке роутер отправит запрос на ipwho.is для определения IP, провайдера и страны.</small>
+				<small>По кнопке роутер запросит на ipwho.is данные IPv4 и IPv6, провайдера и страну.</small>
 				<div class="dm-readings" role="status"></div><time></time>
 			</article>
 			<article id="dm-connections" class="dm-status"><h2>Подключения</h2><div class="dm-readings"></div></article>
@@ -678,10 +762,9 @@ function mount() {
 		set('storage', percent == null ? null : percent + ' %');
 		find('storage').nextElementSibling.firstElementChild.style.width = (percent || 0) + '%';
 		devices = dump.filter(d => d.interface && d.interface !== 'loopback');
-		if (!find('connections').hidden) statusRows(find('connections'), devices.map(d => {
+		if (!find('connections').hidden) statusRows(find('connections'), devices.filter(d => d.up && !d.pending).map(d => {
 			const address = interfaceAddress(d)[1];
-			return [d.interface, d.pending ? 'Подключение…' : d.up ? 'Подключено' + (address ? ' · ' + address : '') : 'Отключено',
-				d.pending ? '' : d.up ? 'dm-good' : 'dm-off'];
+			return [d.interface, 'Подключено' + (address ? ' · ' + address : ''), 'dm-good'];
 		}));
 		const names = devices.map(d => d.interface);
 		if (JSON.stringify(names) !== JSON.stringify(Array.from(picker.options, o => o.value)))

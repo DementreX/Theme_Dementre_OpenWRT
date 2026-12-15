@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const src = fs.readFileSync(path.join(__dirname, '../htdocs/luci-static/resources/dementre.js'), 'utf8');
-const { rates, duration, preferredInterface, interfaceAddress, memoryUsage, clients, layout, sensor, recordTemperature, pingStats } = new Function('rpc', 'baseclass', src.replace('return baseclass.extend({ mount });', 'return { rates, duration, preferredInterface, interfaceAddress, memoryUsage, clients, layout, sensor, recordTemperature, pingStats };'))(
+const { rates, duration, preferredInterface, interfaceAddress, memoryUsage, clients, layout, sensor, recordTemperature, pingStats, validHost } = new Function('rpc', 'baseclass', src.replace('return baseclass.extend({ mount });', 'return { rates, duration, preferredInterface, interfaceAddress, memoryUsage, clients, layout, sensor, recordTemperature, pingStats, validHost };'))(
 	{ declare() {} }, { extend: () => ({}) }
 );
 const start = [100, 0, 0, 0, 0];
@@ -88,3 +88,6 @@ assert.equal(readings.length, 0);
 assert.deepEqual(pingStats('5 packets transmitted, 4 packets received, 20% packet loss\nround-trip min/avg/max = 5.0/8.2/10.0 ms'), ['8,2 мс','20 %']);
 assert.deepEqual(pingStats('100% packet loss'), ['—','100 %']);
 assert.equal(pingStats(''), null);
+
+for (const host of ['1.1.1.1', '2001:db8::1', 'router.lan']) assert.ok(validHost(host));
+for (const host of ['-c', '1.1.1.256', ':::', 'a b', 'a;b', 'https://test', 'foo:80', '']) assert.ok(!validHost(host));
