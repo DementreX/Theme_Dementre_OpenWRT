@@ -45,7 +45,24 @@
 		const a = Math.min(82, Math.max(as, 5));
 		const col = (h,s,l) => 'hsl(' + h.toFixed(1) + ' ' + s.toFixed(1) + '% ' + l + '%)';
 		const surface = l => col(sh,s,l), nav = l => col(nh,n,l);
-		const accent = l => col(ah,a,l);
+		// WCAG: проверяем акцент на светлых/тёмных поверхностях, а не только HSL-светлоту.
+		function relativeLuminance(h,s,l) {
+		 const a=s/100*Math.min(l/100,1-l/100), f=n=>{const k=(n+h/30)%12;const v=l/100-a*Math.max(-1,Math.min(k-3,9-k,1));return v<=.04045?v/12.92:((v+.055)/1.055)**2.4;};
+		 return .2126*f(0)+.7152*f(8)+.0722*f(4);
+		}
+		function ratio(x,y){return (Math.max(x,y)+.05)/(Math.min(x,y)+.05);}
+		function readableLightness(h,s,start,dark,backgrounds){
+		 const text=dark?0:1;
+		 let l=start;
+		 while(l>0&&l<100){
+		  const value=relativeLuminance(h,s,l);
+		  if(backgrounds.every(bg=>ratio(value,bg)>=4.5)&&ratio(value,text)>=4.5)break;
+		  l+=dark?1:-1;
+		 }
+		 return l;
+		}
+		const backgrounds = [relativeLuminance(sh,s,dark?16:98),relativeLuminance(sh,s,dark?23:89),relativeLuminance(nh,n,dark?14:97),relativeLuminance(ah,Math.min(a,38),dark?24:87)];
+		const accent = l => col(ah,a,readableLightness(ah,a,l,dark,backgrounds));
 		const vars = {
 			accent: accent(dark?76:31), 'accent-hover': accent(dark?84:24),
 			page: surface(dark?10:94), panel: surface(dark?16:98), sidebar: nav(dark?14:97),
@@ -53,7 +70,7 @@
 			selected: col(ah,Math.min(a,38),dark?24:87), line: surface(dark?29:82),
 			track: surface(dark?27:86), ink: surface(dark?96:12), text: surface(dark?88:20),
 			muted: surface(dark?76:34), nav: nav(dark?86:23), label: surface(dark?79:32),
-			'button-text': dark?'#101418':'#ffffff',
+			'button-text': dark?'#000000':'#ffffff',
 			'glass': (() => { const sat=s/100,l=(dark?13:96)/100,c=(1-Math.abs(2*l-1))*sat,x=c*(1-Math.abs((sh/60)%2-1)),m=l-c/2;
 				const rgb=sh<60?[c,x,0]:sh<120?[x,c,0]:sh<180?[0,c,x]:sh<240?[0,x,c]:sh<300?[x,0,c]:[c,0,x];
 				return rgb.map(v=>Math.round((v+m)*255)).join(' '); })(),
