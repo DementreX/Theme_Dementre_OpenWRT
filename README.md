@@ -10,8 +10,8 @@
 
 | Прошивка | Пакет | Ветка и инструкция | Скачать |
 | --- | --- | --- | --- |
-| OpenWrt 24.10.x | IPK · opkg · 0.7.19-1 | [openwrt-24](https://github.com/DementreX/Theme_Dementre_OpenWRT/tree/openwrt-24) | [![Скачать IPK](https://img.shields.io/badge/OpenWrt_24-Скачать_IPK-238636?style=for-the-badge)](https://raw.githubusercontent.com/DementreX/Theme_Dementre_OpenWRT/v0.7.19/packages/v0.7.19/luci-theme-dementre_0.7.19-1_all.ipk) |
-| OpenWrt 25.12.x | APK · apk · 0.8.17-r1 | [openwrt-25](https://github.com/DementreX/Theme_Dementre_OpenWRT/tree/openwrt-25) | [![Скачать APK](https://img.shields.io/badge/OpenWrt_25-Скачать_APK-2563eb?style=for-the-badge)](https://raw.githubusercontent.com/DementreX/Theme_Dementre_OpenWRT/openwrt-25/packages/apk/luci-theme-dementre-0.8.17-r1.apk) |
+| OpenWrt 24.10.x | IPK · opkg · 0.7.20-1 | [openwrt-24](https://github.com/DementreX/Theme_Dementre_OpenWRT/tree/openwrt-24) | [![Скачать IPK](https://img.shields.io/badge/OpenWrt_24-Скачать_IPK-238636?style=for-the-badge)](https://raw.githubusercontent.com/DementreX/Theme_Dementre_OpenWRT/v0.7.20/packages/v0.7.20/luci-theme-dementre_0.7.20-1_all.ipk) |
+| OpenWrt 25.12.x | APK · apk · 0.8.18-r1 | [openwrt-25](https://github.com/DementreX/Theme_Dementre_OpenWRT/tree/openwrt-25) | [![Скачать APK](https://img.shields.io/badge/OpenWrt_25-Скачать_APK-2563eb?style=for-the-badge)](https://raw.githubusercontent.com/DementreX/Theme_Dementre_OpenWRT/openwrt-25/packages/apk/luci-theme-dementre-0.8.18-r1.apk) |
 
 > [!IMPORTANT]
 > Проверьте версию прошивки командой `cat /etc/openwrt_release`. IPK и APK не взаимозаменяемы. Совместимость с более новыми выпусками проверяйте отдельно.
@@ -45,7 +45,7 @@
 | Боковое меню | [Выбор служб и видимых пунктов](https://github.com/DementreX/Theme_Dementre_OpenWRT/blob/openwrt-25/docs/sidebar.png) для всех устройств или только для этого браузера. |
 | Адаптивный дизайн | Удобная навигация на компьютерах и смартфонах, горизонтальная прокрутка вкладок и адаптивные таблицы. |
 | Оформление плагинов | [Примеры](https://github.com/DementreX/Theme_Dementre_OpenWRT/tree/openwrt-25#оформление-плагинов-luci) оформления карточек, вкладок, полей и переключателей в LuCI и Zapret Manager. |
-| Zapret Manager | Встроенная навигация, индикаторы состояния компонентов и установка менеджера с подтверждением администратора. |
+| Zapret Manager | Закрепление отдельным пунктом или размещение в разделе «Службы», индикаторы состояния компонентов и установка менеджера с подтверждением администратора. |
 | Настройки Dementre | Управление иконками подменю, индикаторами Zapret Manager и панелью мониторинга. |
 | Жидкое стекло | [Блок на вкладке «Оформление»](https://github.com/DementreX/Theme_Dementre_OpenWRT/blob/openwrt-25/docs/glass.png) с предпросмотром и раздельной регулировкой прозрачности меню и панелей от 0 до 85%. По умолчанию выключено. |
 | Тёмные фоны | [Пять встроенных фонов](https://github.com/DementreX/Theme_Dementre_OpenWRT/blob/openwrt-25/docs/wallpapers.png) с предпросмотром. Действуют на странице входа и в LuCI, работают со стеклом и без него. |
