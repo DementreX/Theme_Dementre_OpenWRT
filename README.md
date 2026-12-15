@@ -10,8 +10,8 @@
 
 | Прошивка | Пакет | Ветка и инструкция | Скачать |
 | --- | --- | --- | --- |
-| OpenWrt 24.10.x | IPK · opkg · 0.7.27-1 | [openwrt-24](https://github.com/DementreX/Theme_Dementre_OpenWRT/tree/openwrt-24) | [![Скачать IPK](https://img.shields.io/badge/OpenWrt_24-Скачать_IPK-238636?style=for-the-badge)](https://raw.githubusercontent.com/DementreX/Theme_Dementre_OpenWRT/v0.7.27/packages/v0.7.27/luci-theme-dementre_0.7.27-1_all.ipk) |
-| OpenWrt 25.12.x | APK · apk · 0.8.25-r1 | [openwrt-25](https://github.com/DementreX/Theme_Dementre_OpenWRT/tree/openwrt-25) | [![Скачать APK](https://img.shields.io/badge/OpenWrt_25-Скачать_APK-2563eb?style=for-the-badge)](https://raw.githubusercontent.com/DementreX/Theme_Dementre_OpenWRT/openwrt-25/packages/apk/luci-theme-dementre-0.8.25-r1.apk) |
+| OpenWrt 24.10.x | IPK · opkg · 0.7.28-1 | [openwrt-24](https://github.com/DementreX/Theme_Dementre_OpenWRT/tree/openwrt-24) | [![Скачать IPK](https://img.shields.io/badge/OpenWrt_24-Скачать_IPK-238636?style=for-the-badge)](https://raw.githubusercontent.com/DementreX/Theme_Dementre_OpenWRT/v0.7.28/packages/v0.7.28/luci-theme-dementre_0.7.28-1_all.ipk) |
+| OpenWrt 25.12.x | APK · apk · 0.8.26-r1 | [openwrt-25](https://github.com/DementreX/Theme_Dementre_OpenWRT/tree/openwrt-25) | [![Скачать APK](https://img.shields.io/badge/OpenWrt_25-Скачать_APK-2563eb?style=for-the-badge)](https://raw.githubusercontent.com/DementreX/Theme_Dementre_OpenWRT/openwrt-25/packages/apk/luci-theme-dementre-0.8.26-r1.apk) |
 
 > [!IMPORTANT]
 > Проверьте версию прошивки командой `cat /etc/openwrt_release`. IPK и APK не взаимозаменяемы. Совместимость с более новыми выпусками проверяйте отдельно.
@@ -48,6 +48,7 @@
 | Zapret Manager | Закрепление отдельным пунктом или размещение в разделе «Службы», индикаторы состояния компонентов и установка менеджера с подтверждением администратора. |
 | Настройки Dementre | Управление иконками подменю, индикаторами Zapret Manager и панелью мониторинга. |
 | Жидкое стекло | [Блок на вкладке «Оформление»](https://github.com/DementreX/Theme_Dementre_OpenWRT/blob/openwrt-25/docs/glass.png) с предпросмотром и раздельной регулировкой прозрачности меню и панелей от 0 до 85%. По умолчанию выключено. |
+| Независимые цвета элементов управления | Цвета кнопок, тумблеров и переключателей с независимым автоматическим или ручным режимом. |
 | Фоны и палитра | [Пятнадцать встроенных фонов](https://github.com/DementreX/Theme_Dementre_OpenWRT/blob/openwrt-25/docs/wallpapers.png) с предпросмотром. Действуют на странице входа и в LuCI, работают со стеклом и без него. |
 | Зимние эффекты | [Снегопад и сугробы](https://github.com/DementreX/Theme_Dementre_OpenWRT/blob/openwrt-25/docs/snow.png) включаются отдельно. Снег можно счищать мышью или пальцем. По умолчанию оба эффекта выключены. |
 | Обновление темы | Проверка при входе, список изменений, установка с подтверждением и автоматическое обновление страницы. |
