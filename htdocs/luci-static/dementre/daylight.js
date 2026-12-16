@@ -9,6 +9,16 @@
 	const seeds = {"aurora":"#43b9a2","peaks":"#7a9bc9","eclipse":"#e49b66","forest":"#6ba77d","waves":"#649cdb","sunset":"#e97c59","ocean":"#29a9c7","desert":"#c18a57","sakura":"#ce739f","nebula":"#946de2","cyber":"#d750e2","glacier":"#82bde0","graphite":"#8c99aa","emerald":"#39ad83","abstract":"#8470db"};
 	const hex = value => /^#[0-9a-f]{6}$/i.test(value || '');
 	const defaults = { accent: '#40bfa5', surface: '#526b8b', sidebar: '#526b8b' };
+	// Чёрный и белый сравниваем по относительной яркости WCAG.
+	function rgb(value) {
+		return [1, 3, 5].map(i => parseInt(value.slice(i, i + 2), 16));
+	}
+	function foreground(value) {
+		const [r, g, b] = rgb(value).map(n => n / 255).map(v =>
+			v <= .04045 ? v / 12.92 : ((v + .055) / 1.055) ** 2.4);
+		const y = .2126 * r + .7152 * g + .0722 * b;
+		return (y + .05) ** 2 >= .0525 ? '#000000' : '#ffffff';
+	}
 	function custom() {
 		if (preview !== undefined) return preview;
 		const { dmCustomColor: color, dmCustomRevision: revision } = root.dataset;
@@ -37,7 +47,15 @@
 		}
 		function color(key,seed,fromWallpaper=false) {
 			const raw=fromWallpaper?seed:d['dmControl'+key];
-			const [h,s0]=hsl(hex(raw)?raw:seed),s=Math.min(82,s0);
+			const p = '--dm-control-' + key;
+			if (!fromWallpaper) {
+				const exact = hex(raw) ? raw : seed;
+				root.style.setProperty(p, exact);
+				root.style.setProperty(p + '-text', foreground(exact));
+				root.style.setProperty(p + '-hover', exact);
+				return;
+			}
+			const [h,s0]=hsl(raw),s=Math.min(82,s0);
 			const css=l=>'hsl('+h.toFixed(1)+' '+s.toFixed(1)+'% '+l+'%)';
 			// Conservative lightness bounds for readable labels in both modes.
 			let l=dark?76:31;
@@ -48,7 +66,6 @@
 			while(l>0&&l<100&&ratio(lum(),background)<3) l+=dark?1:-1;
 			const text=ratio(lum(),0)>=ratio(lum(),1)?'#000000':'#ffffff';
 			const hover=Math.max(0,Math.min(100,l+(text==='#000000'?8:-8)));
-			const p='--dm-control-'+key;
 			root.style.setProperty(p,css(l));
 			root.style.setProperty(p+'-text',text);
 			root.style.setProperty(p+'-hover',css(hover));
@@ -134,6 +151,18 @@
 			tint: dark ? surface(7).replace(')', ' / .69)') + ', ' + surface(9).replace(')', ' / .40)') + ' 62%, ' + surface(8).replace(')', ' / .57)') :
 				surface(96).replace(')', ' / .86)') + ', ' + surface(96).replace(')', ' / .70)') + ' 62%, ' + surface(94).replace(')', ' / .63)')
 		};
+		if (manual) {
+			const panel = pick('surface'), sidebar = pick('sidebar'), exact = pick('accent');
+			const text = foreground(panel), navText = foreground(sidebar);
+			const shade = amount => 'rgb(' + rgb(panel).map(n =>
+				Math.round(n + ((text === '#000000' ? 255 : 0) - n) * amount)).join(' ') + ')';
+			Object.assign(vars, {
+				accent: exact, 'accent-hover': exact, 'button-text': foreground(exact),
+				panel, sidebar, header: sidebar, nav: navText, glass: rgb(panel).join(' '),
+				ink: text, text, label: text, muted: text, page: shade(.16), row: shade(.06),
+				hover: shade(.12), track: shade(.2), line: shade(.26), selected: foreground(exact)
+			});
+		}
 		for (const [k,v] of Object.entries(vars)) root.style.setProperty('--dm-palette-' + k,v);
 	}
 	document.addEventListener('dm-appearance', event => {

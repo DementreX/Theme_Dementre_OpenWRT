@@ -25,7 +25,8 @@ assert.notEqual(values.get('--dm-control-toggleon'),values.get('--dm-control-tog
 change({wallpaper:'sakura'});
 assert.equal(values.get('--dm-control-button'),first);
 listeners['dm-mode']({detail:'light'});
-assert.notEqual(values.get('--dm-control-button'),first);
+assert.equal(values.get('--dm-control-button'),first);
+assert.equal(first,'#aa3322');
 change({controlbuttons:'auto',palette:'auto'});
 assert.equal(root.dataset.dmControlButtonsActive,'1');
 assert.equal(root.dataset.dmButtonsStandard,'0');
