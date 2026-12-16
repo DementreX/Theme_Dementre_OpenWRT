@@ -1,4 +1,4 @@
-"""Test the shell transport with isolated paths and a jsonfilter stand-in."""
+"""Проверка загрузки на утилитах из официальной файловой системы OpenWrt x86_64."""
 import base64
 import hashlib
 import json
@@ -20,10 +20,20 @@ with tempfile.TemporaryDirectory() as d:
                       .replace("/var/lock/dementre-wallpaper.lock", str(root / "lock"))
                       .replace("/tmp/dementre-wallpaper-upload", str(root / "pending"))
                       .replace("/tmp/dementre-wallpaper.XXXXXX", str(root / "work.XXXXXX")))
-    jf = root / "jsonfilter"
-    jf.write_text("#!/usr/bin/env python3\nimport json,sys\nv=json.load(open(sys.argv[2]))[sys.argv[4][2:]]\nprint(v)\n")
-    jf.chmod(0o755)
-    env = dict(os.environ, PATH=str(root)+os.pathsep+os.environ["PATH"])
+    firmware = Path(sys.argv[2]).resolve()
+    tools = root / "bin"
+    tools.mkdir()
+    # Запускаем только программы проверяемой прошивки, без подстановок из PATH хоста.
+    for name in "sh flock rm mkdir tr grep cat head tail wc mktemp chmod sha256sum cut mv hexdump jsonfilter ucode".split():
+        program = next(firmware / part / name for part in ("bin","usr/bin","sbin","usr/sbin")
+                       if (firmware / part / name).is_file())
+        args = f"{program}" if name in ("jsonfilter", "ucode") else f"{firmware}/bin/busybox {name}"
+        if name == "ucode":
+            args += f" -L '{firmware}/usr/lib/ucode/*.so'"
+        wrapper = tools / name
+        wrapper.write_text(f'#!/bin/sh\nexec {firmware}/lib/ld-musl-x86_64.so.1 --library-path {firmware}/lib:{firmware}/usr/lib {args} "$@"\n')
+        wrapper.chmod(0o755)
+    env = {"PATH": str(tools)}
     def call(method, **params):
         payload=json.dumps(params).encode()
         assert len(payload)<40000
@@ -64,4 +74,4 @@ with tempfile.TemporaryDirectory() as d:
     assert call("abort",token=b)["status"]=="aborted"
     assert call("remove")["status"]=="removed"
     assert not target.exists()
-    print("Wallpaper transport tests passed")
+    print("Проверка передачи фона пройдена")

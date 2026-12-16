@@ -32,7 +32,21 @@ with sync_playwright() as pw:
             original(theme)
             assert page.locator("body").get_attribute("data-dm-wallpaper")==wallpaper
             assert attr("data-dm-buttons-standard")=="1"
-    change({"palette":"auto","wallpaper":"sakura"})
+    page.evaluate("""() => document.body.insertAdjacentHTML('beforeend',
+        '<div id="dm-panel"><div class="dm-legend"><span></span><span></span></div>' +
+        ['rx-card','tx-card','load-card','temp','ram-card'].map(n =>
+        '<article class="dm-metric dm-'+n+'"><canvas></canvas></article>').join('') + '</div>')""")
+    def tones():
+        colors = page.locator('#dm-panel span, #dm-panel canvas').evaluate_all("""els =>
+            els.map(e=>getComputedStyle(e).getPropertyValue('--tone').trim())""")
+        assert colors[:2] == colors[2:4] and len(set(colors[2:])) == 5
+        return colors
+    for theme in ("dark","light"):
+        mode(theme)
+        change({"palette":"auto","wallpaper":"ocean"})
+        before = tones()
+        change({"palette":"auto","wallpaper":"sakura"})
+        assert all(x != y for x,y in zip(before,tones()))
     assert attr("data-dm-palette-active")=="1"
     assert tokens(expected["light"])!=expected["light"]
     change({"palette":"manual","accent":"#ff0000","surface":"#aa6644","sidebar":"#4444ff"})
