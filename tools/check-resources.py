@@ -33,6 +33,7 @@ L = new LuCI({scriptname:'/cgi-bin/luci',media:'/luci-static/dementre',
 
 tick = 0
 traffic_tick = 0
+sensor_case = None
 
 def rpc(request):
     params = request.get('params',[])
@@ -65,6 +66,12 @@ def route(r):
         tick += 1
         data = f"time {tick*3}\ncpu {tick*30} 0 0 {tick*70} 0 0 0 0\ncpu0 {tick*30} 0 0 {tick*70} 0 0 0 0\nnet wan {tick*375000} {tick*750000}\nnet lan {tick*1125000} 0\ncount 213\nmax 16384\n"
         data += f'proc 12 20 {tick*10} 1024 0 uhttpd\nproc 23 30 {tick*2} 5120 0 dnsmasq\nzram 167772160 31457280 12582912 15728640\n'
+        if sensor_case is not None:
+            for sensor_id, value, label in sensor_case:
+                data += f'tempid {sensor_id} {value} {label}\n'
+                if value != '-':
+                    data += f'{value} {label}\n'
+            return r.fulfill(body=data,content_type='text/plain')
         if tick<=2:
             data += '48000 Wi-Fi 2.4 GHz\n48000 Wi-Fi 5 GHz\n'
         return r.fulfill(body=data+('53200 cpu-thermal' if tick<=2 else ''),content_type='text/plain')
@@ -190,6 +197,35 @@ with sync_playwright() as pw:
     page.get_by_role('button',name='Сохранить',exact=True).click()
     expect(page.locator('[data-dm-widget="cpu"]')).to_be_visible()
     expect(page.locator('[data-dm-widget="ring-cpu"]')).to_be_hidden()
+    # Два одноимённых датчика не сливаются при одинаковой температуре.
+    id1='/sys/class/thermal/thermal_zone0/temp'
+    id2='/sys/class/thermal/thermal_zone1/temp'
+    sensor_case=[(id1,61600,'cpu-thermal'),(id2,61300,'soc-thermal')]
+    page.reload()
+    frequency.select_option('500')
+    sensor1=page.locator(f'[data-sensor-id="{id1}"]')
+    sensor2=page.locator(f'[data-sensor-id="{id2}"]')
+    expect(sensor1.locator('strong')).to_have_text('61,6 °C')
+    expect(sensor2.locator('strong')).to_have_text('61,3 °C')
+    expect(sensor2.locator('span').first).to_have_text('Процессор 2')
+    handle=sensor2.element_handle()
+    sensor_case=[(id2,61600,'soc-thermal'),(id1,61600,'cpu-thermal')]
+    expect(sensor2.locator('strong')).to_have_text('61,6 °C')
+    expect(page.locator('.dm-res-sensors .dm-res-meter')).to_have_count(2)
+    assert handle.evaluate('e=>e.isConnected')
+    expect(sensor2.locator('span').first).to_have_text('Процессор 2')
+    sensor_case=[(id1,61700,'cpu-thermal'),(id2,'-','soc-thermal')]
+    expect(sensor2.locator('strong')).to_have_text('—')
+    expect(sensor1.locator('strong')).to_have_text('61,7 °C')
+    sensor_case=[(id1,61800,'cpu-thermal')]
+    expect(sensor1.locator('strong')).to_have_text('61,8 °C')
+    expect(sensor2.locator('strong')).to_have_text('—')
+    assert handle.evaluate('e=>e.isConnected')
+    sensor_case=[(id2,61400,'soc-thermal'),(id1,61900,'cpu-thermal')]
+    expect(sensor2.locator('strong')).to_have_text('61,4 °C')
+    expect(sensor2.locator('span').first).to_have_text('Процессор 2')
+    expect(page.locator('.dm-res-sensors .dm-res-meter')).to_have_count(2)
+    assert handle.evaluate('e=>e.isConnected')
     assert not errors, errors
     browser.close()
 print('Проверены показания, смена интерфейса, пауза, период и мобильная вёрстка')
