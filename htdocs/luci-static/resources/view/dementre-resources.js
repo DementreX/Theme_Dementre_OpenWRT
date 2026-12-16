@@ -1,7 +1,6 @@
 'use strict';
 'require view';
 'require rpc';
-'require poll';
 'require dementre as dm';
 
 const info = rpc.declare({ object: 'system', method: 'info', expect: { '': {} } });
@@ -189,11 +188,21 @@ return view.extend({
 		const state = E('span'), runtime = E('span'), picker = E('select', { 'aria-label':'Сетевой интерфейс' });
 		const period = E('select', { 'aria-label':'Период графиков' }, [1,5,15].map(n => E('option', { value:String(n) }, [n + ' мин'])));
 		period.value = '1';
+		const intervals = { '500':'0,5 сек', '1000':'1 сек', '2000':'2 сек', '3000':'3 сек' };
+		const intervalKey = 'dementre.resources.interval.' + L.env.scriptname;
+		const interval = E('select', { 'aria-label':'Частота обновления' },
+			Object.entries(intervals).map(([value,label])=>E('option',{value},[label])));
+		let intervalMs = 3000;
+		try {
+			const saved = localStorage.getItem(intervalKey);
+			if (Object.prototype.hasOwnProperty.call(intervals,saved)) intervalMs = Number(saved);
+		} catch { /* Используем 3 секунды. */ }
+		interval.value = String(intervalMs);
 		const pause = E('button', { type:'button', class:'btn' }, ['Пауза']);
 		const grid = E('div', { class:'dm-res-grid' });
 		root.append(E('section', { class:'dm-res-head' }, [
 			E('div', {}, [E('h2', {}, ['Мониторинг ресурсов']), E('strong', {}, [device.model || device.hostname || 'OpenWrt']), runtime]),
-			E('div', { class:'dm-res-tools' }, [period, pause]), state
+			E('div', { class:'dm-res-tools' }, [E('label',{class:'dm-res-interval'},[E('span',{},['Обновление']),interval]),period, pause]), state
 		]), grid);
 		const cards = {};
 		function card(key, title, unit, fixed, keys = [key]) {
@@ -229,6 +238,39 @@ return view.extend({
 		limit.after(dhcp);
 		let leaseTime = 0;
 		let rows = [], previous, paused = false, busy = false, selected, epoch = 0;
+		let timer = null, stopped = false, immediate = false, lastStarted = 0;
+		function cancelTimer() {
+			if (timer !== null) clearTimeout(timer);
+			timer = null;
+		}
+		function schedule(now = false) {
+			cancelTimer();
+			if (stopped || paused || document.hidden) return;
+			if (busy) { immediate = immediate || now; return; }
+			timer = setTimeout(() => {
+				timer = null;
+				if (!root.isConnected) { dispose(); return; }
+				refresh();
+			}, now ? 0 : Math.max(0, intervalMs - (performance.now()-lastStarted)));
+		}
+		function onVisibility() {
+			if (document.hidden) { cancelTimer(); epoch++; previous = null; }
+			else schedule(true);
+		}
+		function onPageHide(event) {
+			cancelTimer(); epoch++; previous = null;
+			if (!event.persisted) dispose();
+		}
+		function onPageShow() { schedule(true); }
+		function dispose() {
+			stopped = true; cancelTimer(); epoch++;
+			document.removeEventListener('visibilitychange',onVisibility);
+			window.removeEventListener('pagehide',onPageHide);
+			window.removeEventListener('pageshow',onPageShow);
+		}
+		document.addEventListener('visibilitychange',onVisibility);
+		window.addEventListener('pagehide',onPageHide);
+		window.addEventListener('pageshow',onPageShow);
 		function draw() {
 			const now = rows.at(-1)?.t;
 			if (!now) return;
@@ -258,8 +300,9 @@ return view.extend({
 				E('progress', { max:String(total), value:String(used), 'aria-label':label })]));
 		}
 		async function refresh() {
-			if (paused || busy || document.hidden) return;
+			if (stopped || paused || busy || document.hidden) return;
 			busy = true;
+			lastStarted = performance.now();
 			const ticket = epoch;
 			try {
 				const [sys, devices, raw, clients] = await Promise.all([L.resolveDefault(info(),{}),
@@ -283,7 +326,7 @@ return view.extend({
 					temp:data.sensor?.value, load:sys.load?.[0]/65536, count:data.count,
 					rx:speed(previous,data,dev,0), tx:speed(previous,data,dev,1) };
 				rows.push(row);
-				rows = rows.filter(r=>t-r.t<=900000).slice(-305);
+				rows = rows.filter(r=>t-r.t<=900000).slice(-1805);
 				cores.replaceChildren();
 				for (const key of Object.keys(data.cpu).filter(k=>k!=='cpu')) {
 					const percent = usage(previous?.cpu[key], data.cpu[key]);
@@ -309,23 +352,36 @@ return view.extend({
 				disk('Подкачка',sys.swap?.total-sys.swap?.free,sys.swap?.total,1048576);
 				storage.hidden = !storage.children.length;
 				runtime.textContent = ' · Время работы '+dm.duration(sys.uptime);
-				state.textContent = (!raw || !sys.memory ? 'Часть данных недоступна' : 'Обновлено')+' · '+new Date(t).toLocaleTimeString('ru-RU')+' · каждые 3 с';
+				state.textContent = (!raw || !sys.memory ? 'Часть данных недоступна' : 'Обновлено')+' · '+new Date(t).toLocaleTimeString('ru-RU')+' · каждые '+intervals[String(intervalMs)];
 				previous = data;
 				draw();
-			} finally { busy = false; }
+			} catch (error) {
+				if (ticket === epoch) state.textContent = 'Не удалось обновить данные · повтор через '+intervals[String(intervalMs)];
+			} finally {
+				busy = false;
+				const now = immediate; immediate = false;
+				schedule(now);
+			}
 		}
 		period.onchange = draw;
-		picker.onchange = () => { selected = picker.value; refresh(); };
+		picker.onchange = () => { selected = picker.value; schedule(true); };
+		interval.onchange = () => {
+			if (!Object.prototype.hasOwnProperty.call(intervals,interval.value)) return;
+			intervalMs = Number(interval.value);
+			try { localStorage.setItem(intervalKey,interval.value); } catch { /* До закрытия страницы. */ }
+			if (!paused) state.textContent = 'Обновление… · каждые '+intervals[interval.value];
+			schedule(true);
+		};
 		pause.onclick = () => {
 			paused = !paused;
 			epoch++;
 			pause.textContent = paused ? 'Продолжить' : 'Пауза';
 			picker.disabled = paused;
 			state.textContent = paused ? 'Обновление приостановлено' : 'Обновление…';
-			if (!paused) refresh();
+			if (paused) { cancelTimer(); immediate = false; previous = null; }
+			else schedule(true);
 		};
-		poll.add(refresh,3);
-		refresh();
+		schedule(true);
 		return root;
 	},
 	handleSaveApply:null, handleSave:null, handleReset:null
