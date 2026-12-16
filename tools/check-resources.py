@@ -103,11 +103,31 @@ with sync_playwright() as pw:
     expect(page.locator('.dm-res-temp small')).to_have_text('Датчик недоступен')
     page.locator('.dm-res-head button').click()
     expect(page.locator('.dm-res-head button')).to_have_text('Продолжить')
-    page.locator('.dm-res-tools select').select_option('15')
+    page.get_by_role('combobox',name='Период графиков').select_option('15')
     expect(page.locator('.dm-res-axis').first).to_contain_text('15 мин')
     for width in [320,390,768,1366]:
         page.set_viewport_size(dict(width=width,height=900))
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), width
+    frequency = page.get_by_role('combobox',name='Частота обновления')
+    expect(frequency).to_have_value('3000')
+    assert frequency.locator('option').evaluate_all("els=>els.map(e=>e.value)")==['500','1000','2000','3000']
+    # Меняем интервал в режиме паузы: запросы не должны возобновляться.
+    before=tick
+    frequency.select_option('500')
+    page.wait_for_timeout(1200)
+    assert tick==before, (before,tick)
+    page.locator('.dm-res-head button').click()
+    expect(page.locator('.dm-res-head > span')).to_contain_text('0,5 сек')
+    before=tick
+    page.wait_for_timeout(2200)
+    assert tick>=before+2, (before,tick)
+    frequency.select_option('1000')
+    expect(page.locator('.dm-res-head > span')).to_contain_text('1 сек')
+    frequency.select_option('2000')
+    expect(page.locator('.dm-res-head > span')).to_contain_text('2 сек')
+    page.reload()
+    expect(frequency).to_have_value('2000')
+    expect(page.locator('.dm-res-head > span')).to_contain_text('2 сек')
     assert not errors, errors
     browser.close()
 print('Проверены показания, смена интерфейса, пауза, период и мобильная вёрстка')
