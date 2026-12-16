@@ -47,7 +47,7 @@ def rpc(request):
             result = {'model':'Netis NX31'}
         if method == 'info':
             result = {'uptime':40000, 'memory':{'total':268435456,'free':67108864},'load':[32768,16384,8192],
-                      'root':{'used':40960,'total':102400},'tmp':{'used':20480,'total':131072}}
+                      'root':{'used':1048576,'total':2097152},'tmp':{'used':20480,'total':131072}}
         if method == 'dump':
             result = {'interface':[{'interface':name,'l3_device':name,'up':True} for name in ['wan','lan']]}
     return {'jsonrpc':'2.0','id':request['id'],'result':[0,result]}
@@ -61,7 +61,7 @@ def route(r):
         if command.endswith(' traffic'):
             traffic_tick += 1
             n = traffic_tick
-            return r.fulfill(body=f"time {n*0.25}\nnet wan {n*31250} {n*62500}\nnet lan {n*93750} 0\n",content_type='text/plain')
+            return r.fulfill(body=f"time {n*0.25}\nnet wan {1250000000+n*31250} {2500000000+n*62500}\nnet lan {125000000+n*93750} 0\n",content_type='text/plain')
         tick += 1
         data = f"time {tick*3}\ncpu {tick*30} 0 0 {tick*70} 0 0 0 0\ncpu0 {tick*30} 0 0 {tick*70} 0 0 0 0\nnet wan {tick*375000} {tick*750000}\nnet lan {tick*1125000} 0\ncount 213\nmax 16384\n"
         data += f'proc 12 20 {tick*10} 1024 0 uhttpd\nproc 23 30 {tick*2} 5120 0 dnsmasq\nzram 167772160 31457280 12582912 15728640\n'
@@ -92,6 +92,9 @@ with sync_playwright() as pw:
     page.goto("http://luci.test/cgi-bin/luci/admin/dementre-resources")
 
     expect(page.locator('.dm-res-ram > strong')).to_contain_text('75')
+    expect(page.locator('.dm-res-ram > small')).to_have_text('Занято 192 из 256 MiB')
+    expect(page.locator('.dm-res-storage')).to_contain_text('1 / 2 GiB')
+    expect(page.locator('.dm-res-storage')).to_contain_text('20 / 128 MiB')
     expect(page.locator('.dm-res-cpu > strong')).to_have_text('30 %',timeout=9000)
     expect(page.locator('.dm-res-temp > strong')).to_contain_text('53,2')
     expect(page.locator('.dm-res-rx h3')).to_have_text('Сеть')
@@ -100,7 +103,9 @@ with sync_playwright() as pw:
     page.wait_for_timeout(1100)
     assert traffic_tick>=before+2, (before,traffic_tick)
     expect(page.locator('.dm-res-count')).to_contain_text('DHCPv4) · 1')
-    expect(page.locator('.dm-res-rx')).to_contain_text('пик 2 Мбит/с')
+    expect(page.locator('.dm-res-rx')).to_contain_text('пик 2 Mbps')
+    expect(page.get_by_label('Объём трафика по счётчикам интерфейса')).to_contain_text('↓ 1,25 GB / ↑ 2,5 GB')
+    expect(page.locator('.dm-res-zstats')).to_contain_text('30 MiB')
     expect(page.locator('.dm-res-zstats')).to_contain_text('2,5×')
     expect(page.locator('.dm-res-sensors')).to_contain_text('Wi-Fi 5 ГГц')
     first = page.locator('.dm-res-list > div').nth(1)
@@ -110,6 +115,8 @@ with sync_playwright() as pw:
     expect(first).to_contain_text('dnsmasq')
     page.locator('.dm-res-rx select').select_option('lan')
     expect(page.locator('.dm-res-rx > strong')).to_contain_text('↓ 3',timeout=8500)
+    expect(page.locator('.dm-res-rx')).to_contain_text('0 Kbps')
+    expect(page.get_by_label('Объём трафика по счётчикам интерфейса')).to_contain_text('MB')
     expect(page.locator('.dm-res-temp small')).to_have_text('Датчик недоступен')
     page.locator('.dm-res-head button').click()
     expect(page.locator('.dm-res-head button')).to_have_text('Продолжить')

@@ -20,10 +20,21 @@ const groups = [
 	[/^(sing-box|xray|mihomo|vless)/, 'Прокси', '#66c399'],
 	[/^(ubus|procd|netifd|odhcp|dropbear|logd|cron|ntpd|urngd|watchdog)/, 'OpenWrt', '#94a4bc']
 ];
-const mib = n => format(n/1048576) + ' МиБ';
+const mib = n => format(n/1048576) + ' MiB';
 function rate(n) {
-	return !Number.isFinite(n) ? '—' : n < 1 ? format(n*1000)+' Кбит/с' : format(n,2)+' Мбит/с';
+	return !Number.isFinite(n) ? '—' : n < 1 ? format(n*1000)+' Kbps' : format(n,2)+' Mbps';
 }
+// Traffic volume is decimal; memory and storage capacities are binary.
+function trafficVolume(bytes) {
+	if (!Number.isFinite(bytes) || bytes < 0) return '—';
+	return bytes >= 1e9 ? format(bytes/1e9,2)+' GB' : format(bytes/1e6,2)+' MB';
+}
+function storageCapacity(used,total,factor,binaryGiB=true) {
+	const gib = binaryGiB && total/factor >= 1024;
+	const divisor = factor*(gib?1024:1);
+	return format(used/divisor,2)+' / '+format(total/divisor,2)+(gib?' GiB':' MiB');
+}
+
 function processes(data, previous) {
 	const ticks = data.cpu.cpu?.[0] - previous?.cpu.cpu?.[0];
 	return [...data.tasks.values()].map(task => {
@@ -223,8 +234,10 @@ return view.extend({
 		card('temp','Температура CPU','°C');
 		card('load','Средняя нагрузка за 1 минуту','');
 		card('count','Отслеживаемые соединения','');
-		card('rx','Сеть','Мбит/с',null,['rx','tx']);
+		card('rx','Сеть','Mbps',null,['rx','tx']);
 		cards.rx.node.querySelector('h3').after(picker);
+		const volume = E('small',{'aria-label':'Объём трафика по счётчикам интерфейса'},['Трафик · ↓ — / ↑ —']);
+		cards.rx.detail.after(volume);
 		const cores = E('div', { class:'dm-res-cores' });
 		cards.cpu.detail.after(cores);
 		const storage = E('section', { class:'dm-res-storage' });
@@ -267,6 +280,7 @@ return view.extend({
 			networkDevice = dev;
 			networkRows = [];
 			cards.rx.value.textContent = '—';
+			volume.textContent='Трафик · ↓ — / ↑ —';
 			cards.rx.svg.replaceChildren();
 			cards.rx.scale.textContent = 'Нет замеров';
 			cards.rx.detail.textContent = dev ? 'Приём / передача · '+dev+' · обновление 250 мс' : 'Нет активных интерфейсов';
@@ -297,14 +311,16 @@ return view.extend({
 				const raw=await dm.telemetry('traffic');
 				if (ticket!==networkEpoch) return;
 				const data=snapshot(raw), t=Date.now();
-				if (!Number.isFinite(data.time) || !data.net[dev]?.every(Number.isFinite)) {
+				if (!Number.isFinite(data.time) || data.net[dev]?.length !== 2 || !data.net[dev].every(n=>Number.isFinite(n)&&n>=0)) {
 					networkPrevious=null;
+					volume.textContent='Трафик · ↓ — / ↑ —';
 					cards.rx.detail.textContent='Сетевые счётчики недоступны · '+dev;
 					networkRows.push({t,rx:null,tx:null});
 				} else {
 					if (networkPrevious && data.time < networkPrevious.time) { networkRows=[]; networkPrevious=null; }
 					networkRows.push({t,rx:speed(networkPrevious,data,dev,0),tx:speed(networkPrevious,data,dev,1)});
 					networkPrevious=data;
+					volume.textContent='Всего по интерфейсу · ↓ '+trafficVolume(data.net[dev][0])+' / ↑ '+trafficVolume(data.net[dev][1]);
 					cards.rx.detail.textContent='Приём / передача · '+dev+' · обновление 250 мс';
 				}
 				networkRows=networkRows.filter(r=>t-r.t<=900000).slice(-3605);
@@ -360,10 +376,10 @@ return view.extend({
 				c.value.textContent = Number.isFinite(latest[key]) ? format(latest[key],2) + ' ' + c.unit : '—';
 			}
 		}
-		function disk(label, used, total, factor) {
+		function disk(label, used, total, factor, binaryGiB = true) {
 			if (!(total > 0 && used >= 0 && used <= total)) return;
 			storage.append(E('div', {}, [E('strong', {}, [label]),
-				E('span', {}, [format(used/factor)+' / '+format(total/factor)+' МиБ']),
+				E('span', {}, [storageCapacity(used,total,factor,binaryGiB)]),
 				E('progress', { max:String(total), value:String(used), 'aria-label':label })]));
 		}
 		async function refresh() {
@@ -395,7 +411,7 @@ return view.extend({
 					cores.append(E('span', {}, ['Ядро '+(Number(key.slice(3))+1)+' · '+format(percent,0)+' %']));
 				}
 				cards.cpu.detail.textContent = row.cpu == null ? (data.cpu.cpu ? 'Ожидание второго замера' : 'Нет данных') : 'Все ядра';
-				cards.ram.detail.textContent = 'Занято '+format((mem.total-mem.free)/1048576)+' из '+format(mem.total/1048576)+' МиБ';
+				cards.ram.detail.textContent = 'Занято '+format((mem.total-mem.free)/1048576)+' из '+format(mem.total/1048576)+' MiB';
 				cards.temp.detail.textContent = data.sensor?.name || 'Датчик недоступен';
 				cards.load.detail.textContent = 'За 5 и 15 мин · '+format(sys.load?.[1]/65536,2)+' / '+format(sys.load?.[2]/65536,2);
 				cards.count.detail.textContent = data.max ? 'Из '+format(data.max)+' доступных' : 'Лимит недоступен';
@@ -410,7 +426,7 @@ return view.extend({
 				storage.replaceChildren();
 				disk('Хранилище',sys.root?.used,sys.root?.total,1024);
 				disk('Временное хранилище',sys.tmp?.used,sys.tmp?.total,1024);
-				disk('Подкачка',sys.swap?.total-sys.swap?.free,sys.swap?.total,1048576);
+				disk('Подкачка',sys.swap?.total-sys.swap?.free,sys.swap?.total,1048576,false);
 				storage.hidden = !storage.children.length;
 				runtime.textContent = ' · Время работы '+dm.duration(sys.uptime);
 				state.textContent = (!raw || !sys.memory ? 'Часть данных недоступна' : 'Обновлено')+' · '+new Date(t).toLocaleTimeString('ru-RU')+' · каждые '+intervals[String(intervalMs)];
