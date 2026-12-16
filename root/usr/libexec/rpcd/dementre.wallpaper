@@ -24,7 +24,7 @@ if [ "$2" = begin ]; then
 	# A new upload cancels any unfinished upload; it never touches the current image.
 	rm -rf "$pending" || reply storage
 	mkdir -m 700 "$pending" || reply storage
-	token=$(od -An -N16 -tx1 /dev/urandom | tr -d ' \n')
+	token=$(hexdump -n 16 -v -e '1/1 "%02x"' /dev/urandom)
 	printf '%s\n' "$token" | grep -Eq '^[0-9a-f]{32}$' || { rm -rf "$pending"; reply storage; }
 	printf '%s\n' "$token" > "$pending/token" &&
 	printf '0\n' > "$pending/index" &&
@@ -66,11 +66,16 @@ esac
 color=$(jsonfilter -i "$work/request" -e '@.color') || reply invalid
 [ "$(printf '%s' "$color" | wc -c)" -eq 7 ] || reply invalid
 printf '%s\n' "$color" | grep -Eq '^#[0-9a-fA-F]{6}$' || reply invalid
-base64 -d "$pending/b64" > "$work/image" || reply invalid
+# Используем встроенный декодер LuCI. Данные не передаются в аргументах процесса.
+ucode -lfs -e '
+ const image = b64dec(fs.readfile(ARGV[0]));
+ if (image == null) exit(1);
+ print(image);
+' "$pending/b64" > "$work/image" || reply invalid
 size=$(wc -c < "$work/image")
 [ "$size" -ge 128 ] && [ "$size" -le 262144 ] || reply invalid
-first=$(head -c 3 "$work/image" | od -An -tx1 | tr -d ' \n')
-last=$(tail -c 2 "$work/image" | od -An -tx1 | tr -d ' \n')
+first=$(head -c 3 "$work/image" | hexdump -v -e '1/1 "%02x"')
+last=$(tail -c 2 "$work/image" | hexdump -v -e '1/1 "%02x"')
 [ "$first" = ffd8ff ] && [ "$last" = ffd9 ] || reply invalid
 hash=$(sha256sum "$work/image" | cut -d ' ' -f1)
 printf '%s\n' "$hash" | grep -Eq '^[0-9a-f]{64}$' || reply storage

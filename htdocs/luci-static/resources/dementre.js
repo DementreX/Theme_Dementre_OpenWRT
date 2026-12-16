@@ -119,10 +119,12 @@ function draw(canvas, data, series, grid) {
 		c.lineTo(right, bottom);
 		c.lineTo(x(data[0][0]), bottom);
 		const fill = c.createLinearGradient(0, top, 0, bottom);
-		fill.addColorStop(0, color + '46');
-		fill.addColorStop(1, color + '02');
+		fill.addColorStop(0, color);
+		fill.addColorStop(1, 'transparent');
+		c.globalAlpha = .275;
 		c.fillStyle = fill;
 		c.fill();
+		c.globalAlpha = 1;
 	}
 }
 
@@ -762,12 +764,12 @@ function mount() {
 	const picker = panel.querySelector('select');
 	let traffic = [], loads = [], devices = [], epoch = 0, selected = null;
 	function paint() {
-		const light = document.documentElement.dataset.darkmode === 'false';
-		const down = [1, light ? '#007561' : '#40e3bb'], up = [2, light ? '#6540ce' : '#998aff'];
+		const tone = id => getComputedStyle(find(id)).getPropertyValue('--tone').trim();
+		const down = [1, tone('in')], up = [2, tone('out')];
 		draw(find('traffic'), traffic, [down, up], true);
 		draw(find('in'), traffic, [down]);
 		draw(find('out'), traffic, [up]);
-		draw(find('avg'), loads, [[1, light ? '#1a629f' : '#75baff']]);
+		draw(find('avg'), loads, [[1, tone('avg')]]);
 	}
 	document.addEventListener('dm-palette', paint);
 	new ResizeObserver(paint).observe(panel.querySelector('.dm-chart'));

@@ -1711,3 +1711,11 @@ body.dm-glass > #dm-side {
 }
 :root[data-darkmode="true"][data-dm-buttons-standard="1"] body.dm-glass { --dm-standard-button-field:rgb(13 25 44 / calc(100% - var(--dm-transparency,55%) * .52)); }
 :root[data-darkmode="false"][data-dm-buttons-standard="1"] body.dm-glass { --dm-standard-button-field:rgb(255 255 255 / calc(100% - var(--dm-transparency,55%) * .52)); }
+
+/* Легенда, маркеры и графики используют одни и те же оттенки. */
+:root[data-dm-palette-active="1"] #dm-panel .dm-metric.dm-tx-card,
+:root[data-dm-palette-active="1"] #dm-panel .dm-legend span:nth-child(2) { --tone: var(--dm-palette-tx); }
+:root[data-dm-palette-active="1"] #dm-panel .dm-metric.dm-load-card { --tone: var(--dm-palette-load); }
+:root[data-dm-palette-active="1"] #dm-panel .dm-metric.dm-temp { --tone: var(--dm-palette-temp); }
+:root[data-dm-palette-active="1"] #dm-panel .dm-metric.dm-ram-card { --tone: var(--dm-palette-ram); }
+#cbi-dementre .dm-wallpapers input:disabled ~ span { opacity: .55; }

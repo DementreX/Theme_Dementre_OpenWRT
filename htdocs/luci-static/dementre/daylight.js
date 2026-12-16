@@ -3,13 +3,14 @@
 // Применяем режим до отрисовки страницы, в том числе на экране входа.
 (() => {
 	const root = document.documentElement;
-	let timer;
+	let timer, preview;
 
 	// Палитра вычисляется локально; цвета статусов и графиков сохраняют смысл.
 	const seeds = {"aurora":"#43b9a2","peaks":"#7a9bc9","eclipse":"#e49b66","forest":"#6ba77d","waves":"#649cdb","sunset":"#e97c59","ocean":"#29a9c7","desert":"#c18a57","sakura":"#ce739f","nebula":"#946de2","cyber":"#d750e2","glacier":"#82bde0","graphite":"#8c99aa","emerald":"#39ad83","abstract":"#8470db"};
 	const hex = value => /^#[0-9a-f]{6}$/i.test(value || '');
 	const defaults = { accent: '#40bfa5', surface: '#526b8b', sidebar: '#526b8b' };
 	function custom() {
+		if (preview !== undefined) return preview;
 		const { dmCustomColor: color, dmCustomRevision: revision } = root.dataset;
 		if (hex(color) && /^[0-9a-f]{64}$/.test(revision || ''))
 			return { color, image: '/luci-static/dementre/custom-wallpaper.jpg?v=' + revision };
@@ -86,7 +87,7 @@
 		if (document.body) document.body.dataset.dmWallpaper = name === 'custom' && !saved ? 'default' : name;
 		if (!enabled) {
 			// The original stylesheet supplies every classic token. Drop stale dynamic tokens.
-			for (const key of ['accent','accent-hover','page','panel','sidebar','header','row','hover','selected','line','track','ink','text','muted','nav','label','button-text','glass','tint'])
+			for (const key of ['accent','accent-hover','page','panel','sidebar','header','row','hover','selected','line','track','ink','text','muted','nav','label','button-text','glass','tint','tx','load','temp','ram'])
 				root.style.removeProperty('--dm-palette-'+key);
 			return;
 		}
@@ -114,7 +115,12 @@
 		}
 		const backgrounds = [relativeLuminance(sh,s,dark?16:98),relativeLuminance(sh,s,dark?23:89),relativeLuminance(nh,n,dark?14:97),relativeLuminance(ah,Math.min(a,38),dark?24:87)];
 		const accent = l => col(ah,a,readableLightness(ah,a,l,dark,backgrounds));
+		const series = shift => {
+			const hue = (ah + shift) % 360, sat = Math.max(a, 60);
+			return col(hue, sat, readableLightness(hue, sat, dark ? 73 : 33, dark, backgrounds));
+		};
 		const vars = {
+			tx: series(115), load: series(55), temp: series(205), ram: series(265),
 			accent: accent(dark?76:31), 'accent-hover': accent(dark?84:24),
 			page: surface(dark?10:94), panel: surface(dark?16:98), sidebar: nav(dark?14:97),
 			header: nav(dark?13:96), row: surface(dark?19:93), hover: surface(dark?23:89),
@@ -132,6 +138,7 @@
 	}
 	document.addEventListener('dm-appearance', event => {
 		const d = event.detail || {};
+		if ('preview' in d) preview = d.preview;
 		for (const key of ['Wallpaper','Palette','Accent','Surface','Sidebar'])
 			if (typeof d[key.toLowerCase()] === 'string') root.dataset['dm'+key] = d[key.toLowerCase()];
 		if (typeof d.controlbuttons === 'string') root.dataset.dmControlbuttons = d.controlbuttons;
