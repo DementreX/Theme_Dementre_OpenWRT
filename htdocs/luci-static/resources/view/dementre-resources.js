@@ -234,7 +234,7 @@ return view.extend({
 			cards[key] = { node, value, detail, unit, fixed, keys, svg, scale, start };
 		}
 		card('cpu','Процессор','%',100);
-		card('ram','Оперативная память','%',100);
+		card('ram','RAM','%',100);
 		card('temp','Температура CPU','°C');
 		card('load','Средняя нагрузка за 1 минуту','');
 		card('count','Отслеживаемые соединения','');
@@ -268,7 +268,7 @@ return view.extend({
 		}
 		ring('ring-cpu','Процессор','var(--dm-palette-load,#9584eb)');
 		ring('ring-temp','Температура CPU','var(--dm-palette-temp,#e9b64d)');
-		ring('ring-ram','Оперативная память','var(--accent)');
+		ring('ring-ram','RAM','var(--accent)');
 		ring('ring-flash','Флеш-память','var(--dm-palette-tx,#37a5ed)');
 		function setRing(id,n,text,value,note) {
 			const c=rings[id];
@@ -304,7 +304,7 @@ return view.extend({
 		const routerInfo=E('div',{class:'dm-res-router-info'});
 		const routerPanel=register('router',E('section',{class:'dm-res-router'},[E('h3',{},['Роутер']),routerInfo]));
 		root.append(routerPanel);
-		const graphWidgets=[['cpu','Процессор'],['ram','Оперативная память'],['temp','Температура CPU'],
+		const graphWidgets=[['cpu','Процессор'],['ram','RAM'],['temp','Температура CPU'],
 			['load','Средняя нагрузка'],['count','Соединения и DHCP'],['rx','Сеть']];
 		const compactWidgets=[['ring-cpu','Процессор · круговой'],['ring-temp','Температура CPU · круговой'],
 			['ring-ram','RAM · круговой'],['ring-flash','Флеш-память · круговой'],
