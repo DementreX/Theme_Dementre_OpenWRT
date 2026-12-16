@@ -10,8 +10,8 @@
 
 | Прошивка | Пакет | Ветка и инструкция | Скачать |
 | --- | --- | --- | --- |
-| OpenWrt 24.10.x | IPK · opkg · 0.7.35-1 | [openwrt-24](https://github.com/DementreX/Theme_Dementre_OpenWRT/tree/openwrt-24) | [![Скачать IPK](https://img.shields.io/badge/OpenWrt_24-Скачать_IPK-238636?style=for-the-badge)](https://raw.githubusercontent.com/DementreX/Theme_Dementre_OpenWRT/v0.7.35/packages/v0.7.35/luci-theme-dementre_0.7.35-1_all.ipk) |
-| OpenWrt 25.12.x | APK · apk · 0.8.33-r1 | [openwrt-25](https://github.com/DementreX/Theme_Dementre_OpenWRT/tree/openwrt-25) | [![Скачать APK](https://img.shields.io/badge/OpenWrt_25-Скачать_APK-2563eb?style=for-the-badge)](https://raw.githubusercontent.com/DementreX/Theme_Dementre_OpenWRT/openwrt-25/packages/apk/luci-theme-dementre-0.8.33-r1.apk) |
+| OpenWrt 24.10.x | IPK · opkg · 0.7.36-1 | [openwrt-24](https://github.com/DementreX/Theme_Dementre_OpenWRT/tree/openwrt-24) | [![Скачать IPK](https://img.shields.io/badge/OpenWrt_24-Скачать_IPK-238636?style=for-the-badge)](https://raw.githubusercontent.com/DementreX/Theme_Dementre_OpenWRT/v0.7.36/packages/v0.7.36/luci-theme-dementre_0.7.36-1_all.ipk) |
+| OpenWrt 25.12.x | APK · apk · 0.8.34-r1 | [openwrt-25](https://github.com/DementreX/Theme_Dementre_OpenWRT/tree/openwrt-25) | [![Скачать APK](https://img.shields.io/badge/OpenWrt_25-Скачать_APK-2563eb?style=for-the-badge)](https://raw.githubusercontent.com/DementreX/Theme_Dementre_OpenWRT/openwrt-25/packages/apk/luci-theme-dementre-0.8.34-r1.apk) |
 
 > [!IMPORTANT]
 > Проверьте версию прошивки командой `cat /etc/openwrt_release`. IPK и APK не взаимозаменяемы. Совместимость с более новыми выпусками проверяйте отдельно.
@@ -48,6 +48,7 @@
 | Zapret Manager | Закрепление отдельным пунктом или размещение в разделе «Службы», индикаторы состояния компонентов и установка менеджера с подтверждением администратора. |
 | Настройки Dementre | Управление иконками подменю, индикаторами Zapret Manager и панелью мониторинга. |
 | Жидкое стекло | [Блок на вкладке «Оформление»](https://github.com/DementreX/Theme_Dementre_OpenWRT/blob/openwrt-25/docs/glass.png) с предпросмотром и раздельной регулировкой прозрачности меню и панелей от 0 до 85%. По умолчанию выключено. |
+| Частота обновления мониторинга | 0,5 / 1 / 2 / 3 секунды, сохранение выбора в браузере. |
 | Глобальная стандартная палитра | Оригинальная схема Dementre независимо от фонового рисунка. |
 | Три схемы цветов кнопок | Стандартная палитра Dementre, по фону или вручную. |
 | Независимые цвета элементов управления | Цвета кнопок, тумблеров и переключателей с независимым автоматическим или ручным режимом. |
