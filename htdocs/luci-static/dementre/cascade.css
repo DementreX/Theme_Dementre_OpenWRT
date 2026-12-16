@@ -1721,3 +1721,20 @@ body.dm-glass > #dm-side {
 :root[data-dm-palette-active="1"] #dm-panel .dm-metric.dm-temp { --tone: var(--dm-palette-temp); }
 :root[data-dm-palette-active="1"] #dm-panel .dm-metric.dm-ram-card { --tone: var(--dm-palette-ram); }
 #cbi-dementre .dm-wallpapers input:disabled ~ span { opacity: .55; }
+
+/* Редактор одного цвета. На узком экране кнопка переходит на следующую строку. */
+#cbi-dementre .dm-hex { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; min-width: 0; }
+#cbi-dementre .dm-hex input[type=color] { flex: 0 0 48px; width: 48px; height: 44px; }
+#cbi-dementre .dm-hex input.cbi-input-text { flex: 1 1 104px; min-width: 0; max-width: 160px; font: 16px monospace; }
+#cbi-dementre .dm-hex .btn { min-height: 44px; margin: 0; }
+:root[data-dm-palette="manual"] :is(body.dm-admin > #dm-side, body > header) {
+	--ink: var(--dm-nav); --dm-text: var(--dm-nav); --muted: var(--dm-nav); color: var(--dm-nav);
+	--dm-hover: var(--dm-sidebar);
+}
+:root[data-dm-palette="manual"] #topmenu :is(a,summary)[aria-current],
+:root[data-dm-palette="manual"] #dm-install-zm,
+:root[data-dm-palette="manual"][data-dm-control-selectors-active="0"] #cbi-dementre :is(.dm-wallpapers,.dm-modes) input:checked ~ span {
+	background: var(--dm-palette-accent); color: var(--dm-palette-button-text);
+}
+:root[data-dm-palette="manual"] body.dm-glass { --dm-shine: linear-gradient(transparent,transparent); }
+:root[data-dm-controlbuttons="manual"] :is(.btn,.cbi-button):hover { outline: 1px solid currentColor; outline-offset: -3px; }

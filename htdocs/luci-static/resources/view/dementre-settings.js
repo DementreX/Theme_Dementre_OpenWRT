@@ -105,13 +105,45 @@ const SettingsMap = form.Map.extend({
 		}
 		this.removePhoto.disabled = this.readonly || !hasFile;
 		const paletteRadios = element.querySelectorAll('[data-name="palette"] input[type="radio"]');
+		// Ввод HEX остаётся штатным полем LuCI с проверкой перед сохранением.
+		const editor = (field, key) => {
+			const option = this.lookupOption(key, 'main')[0];
+			const picker = E('input', { type: 'color', 'aria-label': option.title });
+			const reset = E('button', { type: 'button', class: 'btn', title: option.default,
+				'aria-label': 'Сбросить цвет «' + option.title + '»' }, ['Сбросить']);
+			const group = E('div', { class: 'dm-hex' });
+			field.before(group);
+			group.append(picker, field, reset);
+			field.maxLength = 7;
+			field.placeholder = '#RRGGBB';
+			field.setAttribute('aria-label', option.title + ' HEX');
+			picker.disabled = reset.disabled = field.disabled || field.readOnly || !!this.readonly;
+			const sync = () => {
+				if (/^#[0-9a-f]{6}$/i.test(field.value)) {
+					picker.value = field.value;
+					previewPalette();
+				}
+			};
+			const set = value => {
+				field.value = value;
+				field.dispatchEvent(new Event('input', { bubbles: true }));
+				field.dispatchEvent(new Event('change', { bubbles: true }));
+			};
+			picker.value = field.value;
+			picker.addEventListener('input', () => set(picker.value));
+			picker.addEventListener('change', () => {
+				if (field.value !== picker.value) set(picker.value);
+			});
+			field.addEventListener('input', sync);
+			field.addEventListener('change', sync);
+			reset.addEventListener('click', () => set(option.default));
+			return picker;
+		};
 		const colors = {};
 		for (const name of ['accent','surface','sidebar']) {
 			const field = element.querySelector('[data-name="palette_'+name+'"] input.cbi-input-text');
 			if (!field) continue;
-			field.type='color'; colors[name]=field;
-			field.addEventListener('input', previewPalette);
-			field.addEventListener('change', previewPalette);
+			colors[name] = editor(field, 'palette_' + name);
 		}
 		const controlModes = {};
 		for (const name of ["buttons","toggles","selectors"]) {
@@ -123,10 +155,7 @@ const SettingsMap = form.Map.extend({
 		for (const name of ["button","secondary","toggleon","toggleoff","selector"]) {
 			const field=element.querySelector('[data-name="control_'+name+'"] :is(input.cbi-input-text,select)');
 			if (!field) continue;
-			if (field.tagName==='INPUT') field.type='color';
-			controls[name]=field;
-			field.addEventListener('input',previewPalette);
-			field.addEventListener('change',previewPalette);
+			controls[name] = editor(field, 'control_' + name);
 		}
 		function previewPalette() {
 			const selected = gallery.querySelector('input:checked');
@@ -386,7 +415,7 @@ return view.extend({
 			['palette_surface','Панели, поля, таблицы и текст','#526b8b'],
 			['palette_sidebar','Боковое меню и шапка','#526b8b']
 		]) {
-			const field=section.taboption('appearance',form.Value,key,label,'Выберите основной оттенок.');
+			const field=section.taboption('appearance',form.Value,key,label,'В ручном режиме используется точный цвет #RRGGBB.');
 			field.default=value;field.rmempty=false;
 			field.validate = (sectionId, color) => /^#[0-9a-f]{6}$/i.test(color || '') || 'Нужен цвет #RRGGBB.';
 		}

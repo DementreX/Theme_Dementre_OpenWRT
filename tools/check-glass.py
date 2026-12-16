@@ -229,6 +229,63 @@ with sync_playwright() as pw:
     assert not page.locator("body.dm-glass").count()
     assert page.evaluate("document.body.dataset.dmWallpaper") == "peaks"
     assert page.locator(".zm-card").evaluate("x => getComputedStyle(x).backdropFilter") == "none"
+    # Ручная палитра должна совпадать с фактическим цветом и переживать перезагрузку.
+    page.evaluate("document.body.insertAdjacentHTML('afterbegin','<aside id=dm-side></aside>')")
+    page.add_style_tag(content='* {transition:none!important}')
+    page.locator('#maincontent').evaluate("""e => e.insertAdjacentHTML('beforeend',
+        '<button class="cbi-button cbi-button-neutral">Тест</button>')""")
+    def select_mode(key, mode):
+        page.locator(f'[data-name="{key}"] input[value="{mode}"]').first.evaluate("e=>e.click()")
+    for group in ('palette','control_buttons','control_toggles','control_selectors'):
+        select_mode(group,'manual')
+    cases = {
+        'palette_accent': '#ff0000', 'palette_surface': '#0080ff', 'palette_sidebar': '#8000ff',
+        'control_button': '#800000', 'control_secondary': '#00ff00',
+        'control_toggleon': '#00ff00', 'control_toggleoff': '#ff0000', 'control_selector': '#ff8000'
+    }
+    def editor(key):
+        return page.locator(f'[data-name="{key}"] .dm-hex')
+    def code(key):
+        return editor(key).locator('.cbi-input-text')
+    for key, value in cases.items():
+        field = code(key)
+        default = field.input_value()
+        field.fill(value.upper())
+        expect(editor(key).locator('input[type=color]')).to_have_value(value)
+        editor(key).locator('button').click()
+        expect(field).to_have_value(default)
+        field.fill(value)
+    def background(selector):
+        return page.locator(selector).first.evaluate('e=>getComputedStyle(e).backgroundColor')
+    for theme in ('light','dark'):
+        select_mode('mode', theme)
+        assert background('.dm-appearance-block') == 'rgb(0, 128, 255)'
+        assert background('#dm-side') == 'rgb(128, 0, 255)'
+        assert background('.cbi-button-apply') == 'rgb(128, 0, 0)'
+        assert background('.cbi-button-neutral') == 'rgb(0, 255, 0)'
+        assert background('#cbi-dementre .cbi-checkbox input:checked') == 'rgb(0, 255, 0)'
+        assert background('#cbi-dementre .cbi-checkbox input:not(:checked)') == 'rgb(255, 0, 0)'
+        assert background('.cbi-tabmenu .cbi-tab') == 'rgb(255, 128, 0)'
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    for color, label in [('#000000','rgb(255, 255, 255)'),('#ffffff','rgb(0, 0, 0)')]:
+        editor('control_button').locator('input[type=color]').evaluate("""(e,c)=>{
+            e.value=c; e.dispatchEvent(new Event('input',{bubbles:true}))
+        }""",color)
+        expect(code('control_button')).to_have_value(color)
+        expect(page.locator('.cbi-button-apply').first).to_have_css('color',label)
+    code('control_button').fill(cases['control_button'])
+    toggle.check()
+    slider.fill('0')
+    assert background('.dm-appearance-block') == 'rgb(0, 128, 255)'
+    toggle.uncheck()
+    previous = toggle.element_handle()
+    page.get_by_role("button", name="Save", exact=True).click()
+    page.wait_for_function("input => !input.isConnected", arg=previous)
+    assert all(values.get(k)==v for k,v in cases.items()), values
+    page.reload()
+    for key, value in cases.items():
+        expect(code(key)).to_have_value(value)
+    expect(page.locator('.cbi-button-apply').first).to_have_css('background-color','rgb(128, 0, 0)')
     assert not errors, errors
     # Ускоряем только часы простой страницы, чтобы проверить целые сутки без ожидания.
     clock = browser.new_page(timezone_id="Europe/Moscow")
