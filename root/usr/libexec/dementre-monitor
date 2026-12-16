@@ -125,7 +125,15 @@ resources|temperature)
 					esac ;;
 			esac
 		fi
-		read -r value < "$file" || continue
+		# Идентификатор — путь отдельного датчика, а не изменяемая температура.
+		if ! read -r value < "$file"; then
+			[ "$1" = resources ] && printf 'tempid %s - %s\n' "$file" "$name"
+			continue
+		fi
+		if [ "$1" = resources ]; then
+			printf 'tempid %s %s %s\n' "$file" "$value" "$name"
+		fi
+		# Старый формат сохраняется для остальных клиентов и главного графика CPU.
 		printf '%s %s\n' "$value" "$name"
 	done
 	;;

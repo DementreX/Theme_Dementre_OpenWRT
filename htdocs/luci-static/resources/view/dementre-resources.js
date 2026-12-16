@@ -65,6 +65,32 @@ function details(root) {
 	const sensors = block('Температура','dm-res-sensors');
 	const gauges = E('div');
 	sensors.append(gauges);
+	// Список датчиков живёт всю сессию страницы; значение не является идентификатором.
+	const sensorRows = new Map(), sensorNames = new Set();
+	function updateSensors(readings) {
+		for (const [id,reading] of readings) {
+			if (sensorRows.has(id)) continue;
+			const label=reading.label;
+			let name=label,index=1;
+			while (sensorNames.has(name)) name=label+' '+(++index);
+			sensorNames.add(name);
+			const node=meter(name,'—',0);
+			node.dataset.sensorId=id;
+			sensorRows.set(id,{node,value:node.querySelector('strong'),fill:node.querySelector('.dm-res-track i')});
+			if (sensorRows.size===1) gauges.replaceChildren();
+			gauges.append(node);
+		}
+		for (const [id,row] of sensorRows) {
+			const value=readings.get(id)?.value;
+			const valid=Number.isFinite(value);
+			const percent=valid?Math.max(0,Math.min(100,value)):0;
+			row.value.textContent=valid?format(value)+' °C':'—';
+			row.value.title=valid?'':'Датчик временно недоступен';
+			row.fill.style.width=percent+'%';
+			row.fill.style.setProperty('--scale',(10000/Math.max(1,percent))+'%');
+		}
+		if (!sensorRows.size) gauges.textContent='Нет доступных датчиков температуры';
+	}
 	let sort = 'cpu', entries = [];
 	function renderList() {
 		const rows = entries.slice().sort((a,b)=>(b[sort]??-1)-(a[sort]??-1) || b.rss-a.rss);
@@ -124,15 +150,40 @@ function details(root) {
 				stats.append(E('div',{},[E('small',{},[label]),E('strong',{},[value])]));
 			zram.append(stats);
 		}
-		gauges.replaceChildren();
-		for (const [name,n] of data.temps)
-			gauges.append(meter(name,format(n)+' °C',n));
-		if (!data.temps.size) gauges.textContent = 'Нет доступных датчиков температуры';
+		updateSensors(data.temps);
 	};
 }
 
+function temperatureReadings(raw) {
+	const stable=new Map(), legacy=new Map(), occurrences=new Map();
+	const normalize=name=>name.replace(/^(cpu|soc)([-_ ]?thermal)?$/i,'Процессор')
+		.replace('2.4 GHz','2,4 ГГц').replace(' GHz',' ГГц');
+	const parse=value=>{
+		if (!/^-?\d+$/.test(value)) return null;
+		const n=Number(value)/1000;
+		return Number.isFinite(n)&&n>=-40&&n<=150?n:null;
+	};
+	for (const line of raw.split('\n')) {
+		const tagged=/^tempid\s+(\S+)\s+(\S+)\s+(.+)$/.exec(line);
+		if (tagged) {
+			const [,id,value,label]=tagged;
+			stable.set(id,{label:normalize(label),value:parse(value)});
+			continue;
+		}
+		// Совместимость с более ранней серверной частью: отдельная запись на каждое вхождение имени.
+		const old=/^(-?\d+)\s+(.+)$/.exec(line);
+		if (!old) continue;
+		const value=parse(old[1]);
+		if (value===null) continue;
+		const label=normalize(old[2]), n=(occurrences.get(label)||0)+1;
+		occurrences.set(label,n);
+		legacy.set('legacy:'+label+':'+n,{label,value});
+	}
+	return stable.size?stable:legacy;
+}
+
 function snapshot(raw) {
-	const data = { cpu: {}, net: {}, tasks:new Map(), temps:new Map(), zram:[0,0,0,0], sensor: dm.sensor(raw) };
+	const data = { cpu: {}, net: {}, tasks:new Map(), temps:temperatureReadings(raw), zram:[0,0,0,0], sensor: dm.sensor(raw) };
 	for (const line of raw.split('\n')) {
 		const [key, ...fields] = line.trim().split(/\s+/);
 		if (/^cpu\d*$/.test(key) && fields.length === 8) {
@@ -146,12 +197,6 @@ function snapshot(raw) {
 		}
 		if (key === 'zram' && fields.length === 4)
 			data.zram = data.zram.map((n,i)=>n+Number(fields[i]));
-		if (/^-?\d+$/.test(key) && fields.length && key>=-40000 && key<=150000) {
-			const label = fields.join(' ').replace(/^(cpu|soc)([-_ ]?thermal)?$/i,'Процессор').replace('2.4 GHz','2,4 ГГц').replace(' GHz',' ГГц');
-			let name = label, index = 1;
-			while (data.temps.has(name) && data.temps.get(name)!==key/1000) name = label+' '+(++index);
-			data.temps.set(name,key/1000);
-		}
 		if (key === 'net') data.net[fields[0]] = fields.slice(1).map(Number);
 		if (['time','count','max'].includes(key)) data[key] = Number(fields[0]);
 	}
@@ -520,7 +565,7 @@ return view.extend({
 				keys.length?keys.length+' ядр.':'Нет данных','Нагрузка · '+format(row.load,2));
 			setRing('ring-temp',row.temp,Number.isFinite(row.temp)?format(row.temp,0)+'°':'—',
 				Number.isFinite(row.temp)?format(row.temp)+' °C':'Нет данных',
-				[...data.temps].filter(([name])=>name.startsWith('Wi-Fi')).map(([name,n])=>name+' '+format(n,0)+'°').join(' / ') || data.sensor?.name || 'Датчик недоступен');
+				[...data.temps.values()].filter(r=>r.label.startsWith('Wi-Fi')&&Number.isFinite(r.value)).map(r=>r.label+' '+format(r.value,0)+'°').join(' / ') || data.sensor?.name || 'Датчик недоступен');
 			setRing('ring-ram',row.ram,Number.isFinite(row.ram)?format(row.ram,0)+'%':'—',
 				mib(mem.total-mem.free)+' / '+mib(mem.total),
 				'Свободно '+mib(mem.free));
