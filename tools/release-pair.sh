@@ -16,7 +16,7 @@ for branch in openwrt-24 openwrt-25 main; do git worktree add --detach "$work/$b
 export STAGING_DIR_HOST
 test -x "$STAGING_DIR_HOST/bin/apk"
 test -x "$STAGING_DIR_HOST/bin/fakeroot"
-for tag in v0.7.40 v0.8.38; do
+for tag in v0.7.41 v0.8.39; do
   if git rev-parse --verify "refs/tags/$tag" >/dev/null 2>&1; then echo "Tag $tag already exists; refusing to overwrite"; exit 1; fi
 done
 # Both builds and tests must finish before changing any public download link.
@@ -24,9 +24,9 @@ for branch in openwrt-24 openwrt-25; do
   (
     cd "$work/$branch"
     if [[ "$branch" == openwrt-24 ]]; then
-      old=0.7.39-1; new=0.7.40-1; folder=packages/v0.7.40; file=luci-theme-dementre_0.7.40-1_all.ipk
+      old=0.7.40-1; new=0.7.41-1; folder=packages/v0.7.41; file=luci-theme-dementre_0.7.41-1_all.ipk
     else
-      old=0.8.37-r1; new=0.8.38-r1; folder=packages/apk; file=luci-theme-dementre-0.8.38-r1.apk
+      old=0.8.38-r1; new=0.8.39-r1; folder=packages/apk; file=luci-theme-dementre-0.8.39-r1.apk
     fi
     export old new folder file
     python3 - <<'PY'
@@ -79,22 +79,22 @@ old,new,folder,file=(os.environ[k] for k in ("old","new","folder","file"))
 p=Path(folder)
 digest=hashlib.sha256((p/file).read_bytes()).hexdigest()
 notes=[
- "Исправлено исчезновение строк температурных датчиков при совпадении показаний.",
- "Датчики определяются по каноническим путям sysfs; подтверждённые дубли thermal/hwmon исключаются.",
- "CPU и SoC различаются по меткам ядра, диапазоны Wi-Fi 2.4/5/6 GHz определяются по рабочим частотам; неизвестные обозначения сохраняются.",
- "При временной недоступности датчика строка сохраняется, а температура Wi-Fi не используется вместо CPU."
+ "Добавлено резервное определение диапазона Wi-Fi по аппаратным частотам через iw phy, если iw dev не показывает активные интерфейсы.",
+ "Поддерживаются целые и дробные значения частот, например 2412.0 и 5180.0 MHz.",
+ "Однозначные диапазоны отображаются как Wi-Fi 2.4 GHz, Wi-Fi 5 GHz или Wi-Fi 6 GHz; при неоднозначности сохраняется phyN.",
+ "Дополнены тесты для выключенных интерфейсов, дробных частот и многодиапазонных радиомодулей."
 ]
 (p/f"changes-{new}.json").write_text(json.dumps({"version":new,"changes":notes},ensure_ascii=False,indent=2)+"\n")
 s=Path("install.sh")
 t=s.read_text()
 assert f"version={old}\n" in t
 t=t.replace(old,new)
-if old=="0.7.39-1": t=t.replace("v0.7.39","v0.7.40")
+if old=="0.7.40-1": t=t.replace("v0.7.40","v0.7.41")
 t,n=re.subn(r"(?m)^digest=[0-9a-f]{64}$",f"digest={digest}",t)
 assert n==1
 s.write_text(t)
 s=Path("README.md");t=s.read_text().replace(old,new).replace(old.replace("-","--"),new.replace("-","--"))
-if old=="0.7.39-1": t=t.replace("v0.7.39","v0.7.40")
+if old=="0.7.40-1": t=t.replace("v0.7.40","v0.7.41")
 t=t.replace("## В разработке — три схемы цветов кнопок","## Три схемы цветов кнопок")
 t=t.replace("Эти изменения пока доступны только в исходниках, не в опубликованных пакетах. ","").replace(" Изменения ещё не выпущены в пакетах.","").replace(" Изменения пока не опубликованы.","")
 t=re.sub(r"Доступны пять тёмных фонов — [^.]+", "Доступны 15 встроенных фонов и собственное изображение.", t)
@@ -105,8 +105,8 @@ PY
     if [[ "$branch" == openwrt-25 ]]; then python3 tools/check-package.py; fi
     git add tools/build.py install.sh README.md "$folder/$file" "$folder/SHA256SUMS" "$folder/changes-$new.json"
     git diff --cached --check
-    git commit -m "Dementre $new — температурные датчики"
-    if [[ "$branch" == openwrt-24 ]]; then git tag v0.7.40 HEAD; else git tag v0.8.38 HEAD; fi
+    git commit -m "Dementre $new — определение диапазонов Wi-Fi"
+    if [[ "$branch" == openwrt-24 ]]; then git tag v0.7.41 HEAD; else git tag v0.8.39 HEAD; fi
   )
 done
 (
@@ -114,7 +114,7 @@ done
   python3 - <<'PY'
 from pathlib import Path
 p=Path("README.md")
-s=p.read_text().replace("0.7.39-1","0.7.40-1").replace("v0.7.39","v0.7.40").replace("0.8.37-r1","0.8.38-r1")
+s=p.read_text().replace("0.7.40-1","0.7.41-1").replace("v0.7.40","v0.7.41").replace("0.8.38-r1","0.8.39-r1")
 s=s.replace("Пять встроенных фонов","Пятнадцать встроенных фонов")
 s=s.replace("Тёмные фоны |","Фоны и палитра |")
 if "Независимые цвета элементов управления |" not in s:
@@ -133,22 +133,23 @@ if "Два набора виджетов |" not in s:
     s=s.replace("| Вкладка «Графика» |","| Два набора виджетов | 17 карточек мониторинга: графики и компактные индикаторы, независимый выбор и сохранение в браузере. |\n| Вкладка «Графика» |")
 if "Идентификация температурных датчиков |" not in s:
     s=s.replace("| Два набора виджетов |","| Идентификация температурных датчиков | Стабильные строки CPU/SoC, исключение подтверждённых дублей и определение диапазонов Wi-Fi по частоте. |\n| Два набора виджетов |")
+s=s.replace("определение диапазонов Wi-Fi по частоте. |","определение диапазонов Wi-Fi по рабочей частоте или возможностям PHY (включая дробный формат MHz). |")
 p.write_text(s)
 PY
   git add README.md
   git diff --cached --check
-  git commit -m "Обновить ссылки на Dementre 0.7.40 и 0.8.38"
+  git commit -m "Обновить ссылки на Dementre 0.7.41 и 0.8.39"
 )
 if [[ "$mode" == --build-only ]]; then
   mkdir -p "$PWD/dist"
   cp "$work/openwrt-24/dist/"*.ipk "$work/openwrt-25/dist/"*.apk "$PWD/dist/"
-  git tag -d v0.7.40 v0.8.38
+  git tag -d v0.7.41 v0.8.39
   echo "Packages built; nothing published."
   exit 0
 fi
 # No force: reject concurrent changes. Publish branches and tags together.
-git push --atomic origin "$(git -C "$work/openwrt-24" rev-parse HEAD):refs/heads/openwrt-24" "$(git -C "$work/openwrt-25" rev-parse HEAD):refs/heads/openwrt-25" "$(git -C "$work/main" rev-parse HEAD):refs/heads/main" refs/tags/v0.7.40 refs/tags/v0.8.38
-notes='Стабильные строки датчиков температуры, устранение подтверждённых дублей thermal/hwmon, различение CPU и SoC, автоматическое определение диапазонов Wi-Fi 2.4/5/6 GHz.'
+git push --atomic origin "$(git -C "$work/openwrt-24" rev-parse HEAD):refs/heads/openwrt-24" "$(git -C "$work/openwrt-25" rev-parse HEAD):refs/heads/openwrt-25" "$(git -C "$work/main" rev-parse HEAD):refs/heads/main" refs/tags/v0.7.41 refs/tags/v0.8.39
+notes='Температурные датчики Wi-Fi: резервное определение диапазонов через iw phy при отсутствии активных интерфейсов, поддержка дробных частот MHz, сохранение phyN при неоднозначности.'
 # Important: releases/latest is used by OpenWrt 24; APK must not become latest.
-gh release create v0.8.38 --repo "$repo" --verify-tag --latest=false --title 'Dementre 0.8.38-r1 — OpenWrt 25.12' --notes "$notes" "$work/openwrt-25/packages/apk/luci-theme-dementre-0.8.38-r1.apk"
-gh release create v0.7.40 --repo "$repo" --verify-tag --latest --title 'Dementre 0.7.40-1 — OpenWrt 24.10' --notes "$notes" "$work/openwrt-24/packages/v0.7.40/luci-theme-dementre_0.7.40-1_all.ipk"
+gh release create v0.8.39 --repo "$repo" --verify-tag --latest=false --title 'Dementre 0.8.39-r1 — OpenWrt 25.12' --notes "$notes" "$work/openwrt-25/packages/apk/luci-theme-dementre-0.8.39-r1.apk"
+gh release create v0.7.41 --repo "$repo" --verify-tag --latest --title 'Dementre 0.7.41-1 — OpenWrt 24.10' --notes "$notes" "$work/openwrt-24/packages/v0.7.41/luci-theme-dementre_0.7.41-1_all.ipk"
