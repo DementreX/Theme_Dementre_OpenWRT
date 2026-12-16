@@ -87,12 +87,18 @@ with sync_playwright() as pw:
             return css.backgroundColor === 'rgba(0, 0, 0, 0)' && css.backgroundImage === 'none'
                 && css.boxShadow === 'none' && css.borderTopWidth === '0px';
         }""")
-        for tab, count in [('appearance', 9), ('sidebar', 3)]:
+        for tab, count in [('appearance', 4), ('graphics', 5), ('sidebar', 3)]:
             cards = page.locator(f'#cbi-dementre-main > [data-tab="{tab}"] > :is(.dm-appearance-block, .cbi-value)')
             assert cards.count() == count
             assert cards.evaluate_all("""els => els.every(e =>
                 getComputedStyle(e).backgroundColor !== 'rgba(0, 0, 0, 0)')""")
     check_blocks()
+    def tab(name):
+        page.locator(f'li[data-tab="{name}"] a').click()
+    expect(page.locator('li[data-tab="graphics"] a')).to_have_text('Графика')
+    assert page.locator('#cbi-dementre-main > [data-tab="graphics"] .dm-appearance-block h3').all_text_contents() == ['Фоны','Цветовая гамма','Кнопки','Тумблеры','Переключатели вариантов']
+    assert page.locator('#cbi-dementre-main > [data-tab="appearance"] [data-name="wallpaper"]').count() == 0
+    tab('graphics')
     # Реальный CBI.DummyValue с длинной подписью и нативным file input.
     for width in (320, 375, 390, 430, 700, 1024):
         page.set_viewport_size({"width": width, "height": 844})
@@ -111,12 +117,14 @@ with sync_playwright() as pw:
         }"""), f"Wallpaper layout at {width}px"
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"), width
     page.set_viewport_size({"width": 320, "height": 844})
+    tab("appearance")
     root = page.locator("html")
     mode = page.locator(".dm-modes input:checked")
     expect(mode).to_have_value("dark")
     page.get_by_role("radio", name="Светлая").check()
     expect(root).to_have_attribute("data-darkmode", "false")
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    tab('graphics')
     # Выбор файла и сброс не должны изменять изображение на роутере.
     custom = page.locator('.dm-wallpapers input[value="custom"]')
     expect(custom).to_be_disabled()
@@ -127,7 +135,7 @@ with sync_playwright() as pw:
         assert "data:image/jpeg" in page.evaluate("getComputedStyle(document.body,'::before').backgroundImage")
     def reset():
         page.get_by_role("button", name="Reset", exact=True).click()
-        page.locator('li[data-tab="appearance"] a').click()
+        tab('graphics')
     upload()
     reset()
     expect(custom).to_be_disabled()
@@ -141,7 +149,7 @@ with sync_playwright() as pw:
     expect(root).to_have_attribute("data-dm-custom-revision","b"*64,timeout=12000)
     page.wait_for_load_state("networkidle")
     assert photo_calls[0]=="begin" and "append" in photo_calls and photo_calls[-1]=="replace"
-    page.locator('li[data-tab="appearance"] a').click()
+    tab('graphics')
     remove = page.locator('.dm-own-wallpaper button')
     remove.click()
     expect(custom).to_be_disabled()
@@ -156,9 +164,11 @@ with sync_playwright() as pw:
     expect(root).to_have_attribute("data-dm-custom-revision","")
     page.wait_for_load_state("networkidle")
     assert photo_calls[-1]=="remove"
-    page.locator('li[data-tab="appearance"] a').click()
+    tab('graphics')
     expect(custom).to_be_disabled()
+    tab('appearance')
     page.get_by_role("radio", name="Светлая").check()
+    tab('graphics')
     expect(page.locator('.dm-wallpapers input:checked')).to_have_value('default')
     assert page.locator('.dm-wallpapers .cbi-radio').evaluate_all(
         'xs => xs.length === 17 && xs.every(x => x.offsetHeight > 70)')
@@ -172,6 +182,7 @@ with sync_playwright() as pw:
             await img.decode();
             return bg.includes(img.src);
         }""", name)
+    tab('appearance')
     expect(toggle).not_to_be_checked()
     expect(slider).to_be_disabled()
     expect(slider).to_have_value("55")
@@ -197,9 +208,11 @@ with sync_playwright() as pw:
     assert page.evaluate("document.body.dataset.dmWallpaper") == "default"
     expect(mode).to_have_value("dark")
     expect(root).to_have_attribute("data-darkmode", "true")
-    page.locator('li[data-tab="appearance"] a').click()
+    tab('appearance')
     page.get_by_role("radio", name="Время суток").check()
+    tab('graphics')
     page.locator('.dm-wallpapers input[value="peaks"]').check()
+    tab('appearance')
     toggle.check()
     slider.fill("70")
     side.fill("35")
@@ -211,6 +224,7 @@ with sync_playwright() as pw:
     assert values["glass"] == "1" and values["transparency"] == "70" and values["snow"] == "1"
     assert values["wallpaper"] == "peaks" and values["mode"] == "auto"
     page.reload()
+    tab('appearance')
     expect(mode).to_have_value("auto")
     expect(root).to_have_attribute("data-dm-mode", "auto")
     expect(slider).to_have_value("70")
@@ -236,6 +250,7 @@ with sync_playwright() as pw:
         '<button class="cbi-button cbi-button-neutral">Тест</button>')""")
     def select_mode(key, mode):
         page.locator(f'[data-name="{key}"] input[value="{mode}"]').first.evaluate("e=>e.click()")
+    tab('graphics')
     for group in ('palette','control_buttons','control_toggles','control_selectors'):
         select_mode(group,'manual')
     cases = {
@@ -274,6 +289,7 @@ with sync_playwright() as pw:
         expect(code('control_button')).to_have_value(color)
         expect(page.locator('.cbi-button-apply').first).to_have_css('color',label)
     code('control_button').fill(cases['control_button'])
+    tab('appearance')
     toggle.check()
     slider.fill('0')
     assert background('.dm-appearance-block') == 'rgb(0, 128, 255)'
@@ -283,6 +299,7 @@ with sync_playwright() as pw:
     page.wait_for_function("input => !input.isConnected", arg=previous)
     assert all(values.get(k)==v for k,v in cases.items()), values
     page.reload()
+    tab('graphics')
     for key, value in cases.items():
         expect(code(key)).to_have_value(value)
     expect(page.locator('.cbi-button-apply').first).to_have_css('background-color','rgb(128, 0, 0)')

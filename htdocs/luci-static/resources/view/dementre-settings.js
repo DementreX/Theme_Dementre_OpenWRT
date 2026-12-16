@@ -240,6 +240,7 @@ return view.extend({
 			'Оформление сохраняется на роутере. Для бокового меню можно выбрать персональный режим.');
 		const section = map.section(form.NamedSection, 'main', 'theme');
 		section.tab('appearance', 'Оформление');
+		section.tab('graphics', 'Графика');
 		section.tab('sidebar', 'Боковое меню');
 		const scope = section.taboption('sidebar', form.DummyValue, '_scope', 'Применять настройки меню',
 			'Общий список сохранится после нажатия «Сохранить и применить». Личный список хранится в этом браузере и имеет приоритет над общим.');
@@ -326,11 +327,11 @@ return view.extend({
 		sidebar.default = '55';
 		sidebar.datatype = 'range(0,85)';
 		sidebar.rmempty = false;
-		choices(section, 'appearance', 'wallpaper', 'Фон интерфейса',
+		choices(section, 'graphics', 'wallpaper', 'Фон интерфейса',
 			'Выберите фон для всех страниц LuCI, включая вход. Чтобы оставить его, нажмите «Сохранить и применить».',
 			wallpapers, 'default');
 
-		const own = section.taboption('appearance', form.DummyValue, '_own_wallpaper', 'Своё изображение',
+		const own = section.taboption('graphics', form.DummyValue, '_own_wallpaper', 'Своё изображение',
 			'JPG, PNG или WebP до 15 МБ. Сжимается до JPEG не более 256 КиБ и сохраняется на роутере для всех устройств. Замена и удаление выполняются при сохранении. «Сброс» отменяет предпросмотр. Фон доступен на странице входа, не используйте личные изображения.');
 		own.renderWidget = function() {
 			const input = E('input', { type:'file', accept:'image/jpeg,image/png,image/webp', 'aria-label':'Выбрать свой фон' });
@@ -407,7 +408,7 @@ return view.extend({
 			});
 			return E('div', {class:'dm-own-wallpaper'}, [input,remove,status]);
 		};
-		choices(section, 'appearance', 'palette', 'Цветовая гамма',
+		choices(section, 'graphics', 'palette', 'Цветовая гамма',
 			'Стандартная схема восстанавливает исходное оформление Dementre независимо от изображения. Автоматические группы используют стандартные цвета, ручные настройки отдельных элементов сохраняют приоритет.',
 			{ standard:'По стандарту (Dementre)', auto:'По фону', manual:'Вручную' }, 'standard');
 		for (const [key,label,value] of [
@@ -415,41 +416,41 @@ return view.extend({
 			['palette_surface','Панели, поля, таблицы и текст','#526b8b'],
 			['palette_sidebar','Боковое меню и шапка','#526b8b']
 		]) {
-			const field=section.taboption('appearance',form.Value,key,label,'В ручном режиме используется точный цвет #RRGGBB.');
+			const field=section.taboption('graphics',form.Value,key,label,'В ручном режиме используется точный цвет #RRGGBB.');
 			field.default=value;field.rmempty=false;
 			field.validate = (sectionId, color) => /^#[0-9a-f]{6}$/i.test(color || '') || 'Нужен цвет #RRGGBB.';
 		}
 
 		{
-			choices(section,'appearance','control_buttons','Цветовая схема кнопок','Стандартные цвета Dementre, оттенок выбранного фона или собственные цвета. При общей стандартной схеме автоматический режим кнопок также использует стандартные цвета; ручной сохраняет приоритет.',{standard:'По стандарту',auto:'По фону',manual:'Вручную'},'standard');
+			choices(section,'graphics','control_buttons','Цветовая схема кнопок','Стандартные цвета Dementre, оттенок выбранного фона или собственные цвета. При общей стандартной схеме автоматический режим кнопок также использует стандартные цвета; ручной сохраняет приоритет.',{standard:'По стандарту',auto:'По фону',manual:'Вручную'},'standard');
 			{
-				const field=section.taboption('appearance',form.Value,'control_button','Основные кнопки','Применяется в ручном режиме этой группы.');
+				const field=section.taboption('graphics',form.Value,'control_button','Основные кнопки','Применяется в ручном режиме этой группы.');
 				field.default='#40bfa5'; field.rmempty=false;
 				field.validate=(sid,color)=>/^#[0-9a-f]{6}$/i.test(color||'')||'Нужен цвет #RRGGBB.';
 			}
 			{
-				const field=section.taboption('appearance',form.Value,'control_secondary','Второстепенные кнопки','Применяется в ручном режиме этой группы.');
+				const field=section.taboption('graphics',form.Value,'control_secondary','Второстепенные кнопки','Применяется в ручном режиме этой группы.');
 				field.default='#526b8b'; field.rmempty=false;
 				field.validate=(sid,color)=>/^#[0-9a-f]{6}$/i.test(color||'')||'Нужен цвет #RRGGBB.';
 			}
 		}
 		{
-			choices(section,'appearance','control_toggles','Режим: тумблеры','Независимо от общей палитры.',{auto:'По общей палитре',manual:'Вручную'},'auto');
+			choices(section,'graphics','control_toggles','Режим: тумблеры','Независимо от общей палитры.',{auto:'По общей палитре',manual:'Вручную'},'auto');
 			{
-				const field=section.taboption('appearance',form.Value,'control_toggleon','Включено','Применяется в ручном режиме этой группы.');
+				const field=section.taboption('graphics',form.Value,'control_toggleon','Включено','Применяется в ручном режиме этой группы.');
 				field.default='#40bfa5'; field.rmempty=false;
 				field.validate=(sid,color)=>/^#[0-9a-f]{6}$/i.test(color||'')||'Нужен цвет #RRGGBB.';
 			}
 			{
-				const field=section.taboption('appearance',form.Value,'control_toggleoff','Выключено','Применяется в ручном режиме этой группы.');
+				const field=section.taboption('graphics',form.Value,'control_toggleoff','Выключено','Применяется в ручном режиме этой группы.');
 				field.default='#526b8b'; field.rmempty=false;
 				field.validate=(sid,color)=>/^#[0-9a-f]{6}$/i.test(color||'')||'Нужен цвет #RRGGBB.';
 			}
 		}
 		{
-			choices(section,'appearance','control_selectors','Режим: переключатели вариантов','Независимо от общей палитры.',{auto:'По общей палитре',manual:'Вручную'},'auto');
+			choices(section,'graphics','control_selectors','Режим: переключатели вариантов','Независимо от общей палитры.',{auto:'По общей палитре',manual:'Вручную'},'auto');
 			{
-				const field=section.taboption('appearance',form.Value,'control_selector','Активный вариант, радиокнопки и вкладки','Применяется в ручном режиме этой группы.');
+				const field=section.taboption('graphics',form.Value,'control_selector','Активный вариант, радиокнопки и вкладки','Применяется в ручном режиме этой группы.');
 				field.default='#40bfa5'; field.rmempty=false;
 				field.validate=(sid,color)=>/^#[0-9a-f]{6}$/i.test(color||'')||'Нужен цвет #RRGGBB.';
 			}
