@@ -4,10 +4,10 @@ set -e
 umask 022
 export LC_ALL=C
 package=luci-theme-dementre
-version=0.7.40-1
-file=luci-theme-dementre_0.7.40-1_all.ipk
-digest=08ea876c134a26f3d656a2ef89fba8ac875834d5f192504edfdf599e514e1eff
-base=https://raw.githubusercontent.com/DementreX/Theme_Dementre_OpenWRT/v0.7.40/packages/v0.7.40
+version=0.7.41-1
+file=luci-theme-dementre_0.7.41-1_all.ipk
+digest=fd4cfa77a62ee7fdddcbd322f4a39cf3887285e6392561ae7c437e685cd75c82
+base=https://raw.githubusercontent.com/DementreX/Theme_Dementre_OpenWRT/v0.7.41/packages/v0.7.41
 
 fail() {
 	printf 'Ошибка: %s\n' "$*" >&2
