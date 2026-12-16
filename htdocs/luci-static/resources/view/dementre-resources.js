@@ -233,7 +233,7 @@ return view.extend({
 			grid.append(register(key,node));
 			cards[key] = { node, value, detail, unit, fixed, keys, svg, scale, start };
 		}
-		card('cpu','Процессор','%',100);
+		card('cpu','CPU','%',100);
 		card('ram','RAM','%',100);
 		card('temp','Температура CPU','°C');
 		card('load','Средняя нагрузка за 1 минуту','');
@@ -266,7 +266,7 @@ return view.extend({
 			compact.append(register(id,node));
 			rings[id]={node,gauge,number,value,note};
 		}
-		ring('ring-cpu','Процессор','var(--dm-palette-load,#9584eb)');
+		ring('ring-cpu','CPU','var(--dm-palette-load,#9584eb)');
 		ring('ring-temp','Температура CPU','var(--dm-palette-temp,#e9b64d)');
 		ring('ring-ram','RAM','var(--accent)');
 		ring('ring-flash','Флеш-память','var(--dm-palette-tx,#37a5ed)');
@@ -291,7 +291,7 @@ return view.extend({
 		const timeAxis=E('div',{class:'dm-res-time-axis'});
 		const combined=register('combined',E('section',{class:'dm-res-combined'},[
 			combinedTitle,E('div',{class:'dm-res-combined-legend'},[
-				E('span',{class:'dm-res-series-cpu'},['Процессор']),
+				E('span',{class:'dm-res-series-cpu'},['CPU']),
 				E('span',{class:'dm-res-series-ram'},['Память']),
 				E('span',{class:'dm-res-series-temp'},['Температура, °C'])]),
 			E('div',{class:'dm-res-chart-grid'},[leftAxis,combinedSvg,rightAxis]),timeAxis]));
@@ -304,9 +304,9 @@ return view.extend({
 		const routerInfo=E('div',{class:'dm-res-router-info'});
 		const routerPanel=register('router',E('section',{class:'dm-res-router'},[E('h3',{},['Роутер']),routerInfo]));
 		root.append(routerPanel);
-		const graphWidgets=[['cpu','Процессор'],['ram','RAM'],['temp','Температура CPU'],
+		const graphWidgets=[['cpu','CPU'],['ram','RAM'],['temp','Температура CPU'],
 			['load','Средняя нагрузка'],['count','Соединения и DHCP'],['rx','Сеть']];
-		const compactWidgets=[['ring-cpu','Процессор · круговой'],['ring-temp','Температура CPU · круговой'],
+		const compactWidgets=[['ring-cpu','CPU · круговой'],['ring-temp','Температура CPU · круговой'],
 			['ring-ram','RAM · круговой'],['ring-flash','Флеш-память · круговой'],
 			['combined','Общий график'],['core-panel','Ядра процессора'],['router','Роутер']];
 		const sharedWidgets=[['storage','Хранилища и подкачка'],['memory','Использование RAM и ZRAM'],
