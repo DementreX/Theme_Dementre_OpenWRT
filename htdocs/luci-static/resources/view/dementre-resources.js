@@ -223,7 +223,7 @@ return view.extend({
 		card('temp','Температура','°C');
 		card('load','Средняя нагрузка за 1 минуту','');
 		card('count','Отслеживаемые соединения','');
-		card('rx','Сеть сейчас','Мбит/с',null,['rx','tx']);
+		card('rx','Сеть','Мбит/с',null,['rx','tx']);
 		cards.rx.node.querySelector('h3').after(picker);
 		const cores = E('div', { class:'dm-res-cores' });
 		cards.cpu.detail.after(cores);
@@ -239,6 +239,81 @@ return view.extend({
 		let leaseTime = 0;
 		let rows = [], previous, paused = false, busy = false, selected, epoch = 0;
 		let timer = null, stopped = false, immediate = false, lastStarted = 0;
+		// Network counters have their own lightweight 250 ms sampling loop.
+		const networkInterval = 250;
+		let networkRows = [], networkPrevious = null, networkDevice, networkDevices = [];
+		let networkTimer = null, networkBusy = false, networkEpoch = 0, networkStarted = 0;
+		function cancelNetwork() {
+			if (networkTimer !== null) clearTimeout(networkTimer);
+			networkTimer = null; networkEpoch++; networkPrevious = null;
+		}
+		function scheduleNetwork(now = false) {
+			if (networkTimer !== null) clearTimeout(networkTimer);
+			networkTimer = null;
+			if (stopped || paused || document.hidden || !networkDevice || networkBusy) return;
+			networkTimer = setTimeout(() => {
+				networkTimer = null;
+				if (!root.isConnected) { dispose(); return; }
+				refreshNetwork();
+			}, now ? 0 : Math.max(0, networkInterval - (performance.now()-networkStarted)));
+		}
+		function selectNetwork() {
+			const active = networkDevices.find(d=>d.interface===selected) || dm.preferredInterface(networkDevices);
+			picker.value = active?.interface || '';
+			picker.disabled = paused || !active;
+			const dev = active?.l3_device || active?.device;
+			if (dev === networkDevice) return;
+			cancelNetwork();
+			networkDevice = dev;
+			networkRows = [];
+			cards.rx.value.textContent = '—';
+			cards.rx.svg.replaceChildren();
+			cards.rx.scale.textContent = 'Нет замеров';
+			cards.rx.detail.textContent = dev ? 'Приём / передача · '+dev+' · обновление 250 мс' : 'Нет активных интерфейсов';
+			scheduleNetwork(true);
+		}
+		function drawNetwork() {
+			const c=cards.rx, now=networkRows.at(-1)?.t;
+			if (!now) return;
+			const range=Number(period.value)*60000;
+			const visible=networkRows.filter(r=>now-r.t<=range);
+			const latest=visible.at(-1);
+			const peak=plot(c.svg,visible,c.keys,range,now,c.fixed);
+			c.start.textContent='−'+period.value+' мин';
+			c.scale.textContent=peak?peak+' '+c.unit:'Нет замеров';
+			c.value.replaceChildren();
+			for (const name of ['rx','tx']) {
+				const samples=visible.map(r=>r[name]).filter(Number.isFinite);
+				const max=samples.length?Math.max(...samples):null;
+				c.value.append(E('span',{class:name==='tx'?'dm-res-out':'dm-res-in'},[
+					(name==='tx'?'↑ ':'↓ ')+rate(latest[name]), E('small',{},['пик '+rate(max)])]));
+			}
+		}
+		async function refreshNetwork() {
+			if (stopped || paused || document.hidden || networkBusy || !networkDevice) return;
+			networkBusy=true; networkStarted=performance.now();
+			const ticket=networkEpoch, dev=networkDevice;
+			try {
+				const raw=await dm.telemetry('traffic');
+				if (ticket!==networkEpoch) return;
+				const data=snapshot(raw), t=Date.now();
+				if (!Number.isFinite(data.time) || !data.net[dev]?.every(Number.isFinite)) {
+					networkPrevious=null;
+					cards.rx.detail.textContent='Сетевые счётчики недоступны · '+dev;
+					networkRows.push({t,rx:null,tx:null});
+				} else {
+					if (networkPrevious && data.time < networkPrevious.time) { networkRows=[]; networkPrevious=null; }
+					networkRows.push({t,rx:speed(networkPrevious,data,dev,0),tx:speed(networkPrevious,data,dev,1)});
+					networkPrevious=data;
+					cards.rx.detail.textContent='Приём / передача · '+dev+' · обновление 250 мс';
+				}
+				networkRows=networkRows.filter(r=>t-r.t<=900000).slice(-3605);
+				drawNetwork();
+			} finally {
+				networkBusy=false;
+				scheduleNetwork();
+			}
+		}
 		function cancelTimer() {
 			if (timer !== null) clearTimeout(timer);
 			timer = null;
@@ -254,16 +329,16 @@ return view.extend({
 			}, now ? 0 : Math.max(0, intervalMs - (performance.now()-lastStarted)));
 		}
 		function onVisibility() {
-			if (document.hidden) { cancelTimer(); epoch++; previous = null; }
-			else schedule(true);
+			if (document.hidden) { cancelTimer(); cancelNetwork(); epoch++; previous = null; }
+			else { schedule(true); scheduleNetwork(true); }
 		}
 		function onPageHide(event) {
-			cancelTimer(); epoch++; previous = null;
+			cancelTimer(); cancelNetwork(); epoch++; previous = null;
 			if (!event.persisted) dispose();
 		}
-		function onPageShow() { schedule(true); }
+		function onPageShow() { schedule(true); scheduleNetwork(true); }
 		function dispose() {
-			stopped = true; cancelTimer(); epoch++;
+			stopped = true; cancelTimer(); cancelNetwork(); epoch++;
 			document.removeEventListener('visibilitychange',onVisibility);
 			window.removeEventListener('pagehide',onPageHide);
 			window.removeEventListener('pageshow',onPageShow);
@@ -277,20 +352,12 @@ return view.extend({
 			const range = Number(period.value)*60000;
 			const visible = rows.filter(r => now-r.t <= range);
 			for (const [key,c] of Object.entries(cards)) {
+				if (key === 'rx') continue;
 				const latest = visible.at(-1);
 				const peak = plot(c.svg,visible,c.keys,range,now,c.fixed);
 				c.start.textContent = '−' + period.value + ' мин';
 				c.scale.textContent = peak ? peak + ' ' + c.unit : 'Нет замеров';
 				c.value.textContent = Number.isFinite(latest[key]) ? format(latest[key],2) + ' ' + c.unit : '—';
-				if (key === 'rx') {
-					c.value.replaceChildren();
-					for (const name of ['rx','tx']) {
-						const samples = visible.map(r=>r[name]).filter(Number.isFinite);
-						const max = samples.length ? Math.max(...samples) : null;
-						c.value.append(E('span',{class:name==='tx'?'dm-res-out':'dm-res-in'},[
-							(name==='tx'?'↑ ':'↓ ')+rate(latest[name]), E('small',{},['пик '+rate(max)])]));
-					}
-				}
 			}
 		}
 		function disk(label, used, total, factor) {
@@ -316,15 +383,10 @@ return view.extend({
 				const names = devicesUp.map(d => d.interface);
 				if (JSON.stringify(names) !== JSON.stringify(Array.from(picker.options,o=>o.value)))
 					picker.replaceChildren(...devicesUp.map(d=>new Option(d.interface+(d.route?.some(r=>r.mask===0)?' · интернет':''),d.interface)));
-				const active = devicesUp.find(d=>d.interface===selected) || dm.preferredInterface(devicesUp);
-				picker.value = active?.interface || '';
-				picker.disabled = !active;
-				const dev = active?.l3_device || active?.device;
-				if (dev !== previous?.dev) for (const r of rows) r.rx = r.tx = null;
-				data.dev = dev;
+				networkDevices = devicesUp;
+				selectNetwork();
 				const row = { t, cpu:usage(previous?.cpu.cpu,data.cpu.cpu), ram:dm.memoryUsage(mem),
-					temp:data.sensor?.value, load:sys.load?.[0]/65536, count:data.count,
-					rx:speed(previous,data,dev,0), tx:speed(previous,data,dev,1) };
+					temp:data.sensor?.value, load:sys.load?.[0]/65536, count:data.count };
 				rows.push(row);
 				rows = rows.filter(r=>t-r.t<=900000).slice(-1805);
 				cores.replaceChildren();
@@ -345,7 +407,6 @@ return view.extend({
 					leaseTime = t;
 				}
 				updateDetails(data,previous,mem);
-				cards.rx.detail.textContent = dev ? 'Приём / передача · '+dev : 'Нет активных интерфейсов';
 				storage.replaceChildren();
 				disk('Хранилище',sys.root?.used,sys.root?.total,1024);
 				disk('Временное хранилище',sys.tmp?.used,sys.tmp?.total,1024);
@@ -363,8 +424,8 @@ return view.extend({
 				schedule(now);
 			}
 		}
-		period.onchange = draw;
-		picker.onchange = () => { selected = picker.value; schedule(true); };
+		period.onchange = () => { draw(); drawNetwork(); };
+		picker.onchange = () => { selected = picker.value; selectNetwork(); };
 		interval.onchange = () => {
 			if (!Object.prototype.hasOwnProperty.call(intervals,interval.value)) return;
 			intervalMs = Number(interval.value);
@@ -378,8 +439,8 @@ return view.extend({
 			pause.textContent = paused ? 'Продолжить' : 'Пауза';
 			picker.disabled = paused;
 			state.textContent = paused ? 'Обновление приостановлено' : 'Обновление…';
-			if (paused) { cancelTimer(); immediate = false; previous = null; }
-			else schedule(true);
+			if (paused) { cancelTimer(); cancelNetwork(); immediate = false; previous = null; }
+			else { schedule(true); scheduleNetwork(true); }
 		};
 		schedule(true);
 		return root;

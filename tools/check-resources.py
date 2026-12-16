@@ -2,7 +2,7 @@
 import argparse
 from pathlib import Path
 from shutil import which
-from urllib.parse import urlparse
+from urllib.parse import urlparse, parse_qs
 
 from playwright.sync_api import sync_playwright, expect
 
@@ -32,6 +32,7 @@ L = new LuCI({scriptname:'/cgi-bin/luci',media:'/luci-static/dementre',
 
 
 tick = 0
+traffic_tick = 0
 
 def rpc(request):
     params = request.get('params',[])
@@ -53,9 +54,14 @@ def rpc(request):
 
 
 def route(r):
-    global tick
+    global tick, traffic_tick
     path = urlparse(r.request.url).path
     if path.endswith('/cgi-exec'):
+        command = parse_qs(r.request.post_data or '').get('command',[''])[0]
+        if command.endswith(' traffic'):
+            traffic_tick += 1
+            n = traffic_tick
+            return r.fulfill(body=f"time {n*0.25}\nnet wan {n*31250} {n*62500}\nnet lan {n*93750} 0\n",content_type='text/plain')
         tick += 1
         data = f"time {tick*3}\ncpu {tick*30} 0 0 {tick*70} 0 0 0 0\ncpu0 {tick*30} 0 0 {tick*70} 0 0 0 0\nnet wan {tick*375000} {tick*750000}\nnet lan {tick*1125000} 0\ncount 213\nmax 16384\n"
         data += f'proc 12 20 {tick*10} 1024 0 uhttpd\nproc 23 30 {tick*2} 5120 0 dnsmasq\nzram 167772160 31457280 12582912 15728640\n'
@@ -88,7 +94,11 @@ with sync_playwright() as pw:
     expect(page.locator('.dm-res-ram > strong')).to_contain_text('75')
     expect(page.locator('.dm-res-cpu > strong')).to_have_text('30 %',timeout=9000)
     expect(page.locator('.dm-res-temp > strong')).to_contain_text('53,2')
+    expect(page.locator('.dm-res-rx h3')).to_have_text('Сеть')
     expect(page.locator('.dm-res-rx > strong')).to_contain_text('↓ 1')
+    before=traffic_tick
+    page.wait_for_timeout(1100)
+    assert traffic_tick>=before+2, (before,traffic_tick)
     expect(page.locator('.dm-res-count')).to_contain_text('DHCPv4) · 1')
     expect(page.locator('.dm-res-rx')).to_contain_text('пик 2 Мбит/с')
     expect(page.locator('.dm-res-zstats')).to_contain_text('2,5×')
@@ -113,9 +123,11 @@ with sync_playwright() as pw:
     assert frequency.locator('option').evaluate_all("els=>els.map(e=>e.value)")==['500','1000','2000','3000']
     # Меняем интервал в режиме паузы: запросы не должны возобновляться.
     before=tick
+    before_net=traffic_tick
     frequency.select_option('500')
     page.wait_for_timeout(1200)
     assert tick==before, (before,tick)
+    assert traffic_tick==before_net, (before_net,traffic_tick)
     page.locator('.dm-res-head button').click()
     expect(page.locator('.dm-res-head > span')).to_contain_text('0,5 сек')
     before=tick
