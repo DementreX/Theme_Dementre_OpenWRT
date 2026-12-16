@@ -61,7 +61,7 @@ def route(r):
         if command.endswith(' traffic'):
             traffic_tick += 1
             n = traffic_tick
-            return r.fulfill(body=f"time {n*0.25}\\nnet wan {n*31250} {n*62500}\\nnet lan {n*93750} 0\\n",content_type='text/plain')
+            return r.fulfill(body=f"time {n*0.25}\nnet wan {n*31250} {n*62500}\nnet lan {n*93750} 0\n",content_type='text/plain')
         tick += 1
         data = f"time {tick*3}\ncpu {tick*30} 0 0 {tick*70} 0 0 0 0\ncpu0 {tick*30} 0 0 {tick*70} 0 0 0 0\nnet wan {tick*375000} {tick*750000}\nnet lan {tick*1125000} 0\ncount 213\nmax 16384\n"
         data += f'proc 12 20 {tick*10} 1024 0 uhttpd\nproc 23 30 {tick*2} 5120 0 dnsmasq\nzram 167772160 31457280 12582912 15728640\n'
