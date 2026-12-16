@@ -66,22 +66,26 @@ function details(root) {
 	const gauges = E('div');
 	sensors.append(gauges);
 	// Список датчиков живёт всю сессию страницы; значение не является идентификатором.
-	const sensorRows = new Map(), sensorNames = new Set();
+	const sensorRows = new Map();
 	function updateSensors(readings) {
 		for (const [id,reading] of readings) {
 			if (sensorRows.has(id)) continue;
-			const label=reading.label;
-			let name=label,index=1;
-			while (sensorNames.has(name)) name=label+' '+(++index);
-			sensorNames.add(name);
-			const node=meter(name,'—',0);
+			const node=meter(reading.label,'—',0);
 			node.dataset.sensorId=id;
-			sensorRows.set(id,{node,value:node.querySelector('strong'),fill:node.querySelector('.dm-res-track i')});
+			node.title=id.startsWith('legacy:')?reading.label:id;
+			sensorRows.set(id,{node,label:node.querySelector('span'),base:reading.label,value:node.querySelector('strong'),fill:node.querySelector('.dm-res-track i')});
 			if (sensorRows.size===1) gauges.replaceChildren();
 			gauges.append(node);
 		}
+		const names=new Set();
 		for (const [id,row] of sensorRows) {
-			const value=readings.get(id)?.value;
+			const reading=readings.get(id);
+			if (reading) row.base=reading.label;
+			let name=row.base,index=1;
+			while (names.has(name)) name=row.base+' '+(++index);
+			names.add(name);
+			row.label.textContent=name;
+			const value=reading?.value;
 			const valid=Number.isFinite(value);
 			const percent=valid?Math.max(0,Math.min(100,value)):0;
 			row.value.textContent=valid?format(value)+' °C':'—';
@@ -156,8 +160,14 @@ function details(root) {
 
 function temperatureReadings(raw) {
 	const stable=new Map(), legacy=new Map(), occurrences=new Map();
-	const normalize=name=>name.replace(/^(cpu|soc)([-_ ]?thermal)?$/i,'Процессор')
-		.replace('2.4 GHz','2,4 ГГц').replace(' GHz',' ГГц');
+	const normalize=name=>{
+		if (/^cpu(?:[-_ ]?thermal|[-_ ]?temp)?$/i.test(name)) return 'CPU';
+		if (/^soc(?:[-_ ]?thermal|[-_ ]?temp)?$/i.test(name)) return 'SoC';
+		if (/^(?:x86_pkg_temp|cpu-thermal-zone)$/i.test(name)) return 'CPU';
+		if (/^(?:coretemp|k10temp|zenpower)(?:\s|$)/i.test(name))
+			return name.replace(/^(?:coretemp|k10temp|zenpower)\s*/i,'CPU ').trim();
+		return name.trim();
+	};
 	const parse=value=>{
 		if (!/^-?\d+$/.test(value)) return null;
 		const n=Number(value)/1000;
@@ -182,8 +192,16 @@ function temperatureReadings(raw) {
 	return stable.size?stable:legacy;
 }
 
+function primaryTemperature(readings) {
+	const available=[...readings.values()].filter(r=>Number.isFinite(r.value));
+	const cpu=available.find(r=>/^CPU(?:\s|$)/i.test(r.label));
+	const soc=available.find(r=>/^SoC(?:\s|$)/i.test(r.label));
+	const chosen=cpu||soc;
+	return chosen?{name:chosen.label,value:chosen.value}:null;
+}
 function snapshot(raw) {
-	const data = { cpu: {}, net: {}, tasks:new Map(), temps:temperatureReadings(raw), zram:[0,0,0,0], sensor: dm.sensor(raw) };
+	const temps=temperatureReadings(raw);
+	const data = { cpu: {}, net: {}, tasks:new Map(), temps, zram:[0,0,0,0], sensor:primaryTemperature(temps) };
 	for (const line of raw.split('\n')) {
 		const [key, ...fields] = line.trim().split(/\s+/);
 		if (/^cpu\d*$/.test(key) && fields.length === 8) {

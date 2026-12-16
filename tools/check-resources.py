@@ -1,5 +1,8 @@
 """Проверка панели ресурсов с тестовыми показаниями роутера."""
 import argparse
+import os
+import subprocess
+import tempfile
 from pathlib import Path
 from shutil import which
 from urllib.parse import urlparse, parse_qs
@@ -30,6 +33,73 @@ L = new LuCI({scriptname:'/cgi-bin/luci',media:'/luci-static/dementre',
 <div id="view"><script>L.require('ui').then(ui => ui.instantiateView('dementre-resources'));</script></div>
 </div></body></html>"""
 
+
+def check_sensor_sources():
+    # Изолированное дерево sysfs: настоящая thermal zone и её hwmon-экспорт,
+    # отдельный hwmon-чип, каналы Wi-Fi и неизвестная температура.
+    source = (htdocs.parent / "root/usr/libexec/dementre-monitor").read_text()
+    start = source.index("\t# Один вызов iw на весь снимок;")
+    end = source.index("\n\t;;\nnetwork)", start)
+    with tempfile.TemporaryDirectory() as work:
+        base = Path(work)
+        sys = base / "sys"
+        def write(path, value):
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.write_text(str(value) + "\n")
+        def link(path, target):
+            path.parent.mkdir(parents=True, exist_ok=True)
+            path.symlink_to(target, target_is_directory=True)
+        thermal = sys / "devices/virtual/thermal/thermal_zone0"
+        write(thermal / "type", "cpu-thermal")
+        write(thermal / "temp", 61600)
+        link(sys / "class/thermal/thermal_zone0", thermal)
+        mirror = thermal / "hwmon/hwmon0"
+        write(mirror / "name", "cpu_thermal")
+        write(mirror / "temp1_input", 61300)
+        link(sys / "class/hwmon/hwmon0", mirror)
+        soc = sys / "devices/virtual/thermal/thermal_zone1"
+        write(soc / "type", "soc-thermal")
+        write(soc / "temp", 61600)
+        link(sys / "class/thermal/thermal_zone1", soc)
+        independent = sys / "devices/platform/extra/hwmon/hwmon1"
+        write(independent / "name", "cpu-thermal")
+        write(independent / "temp1_input", 61600)
+        link(sys / "class/hwmon/hwmon1", independent)
+        # Тот же файл доступен через ещё один символьный путь.
+        link(sys / "class/hwmon/hwmon9", independent)
+        for i in (0,1,2):
+            radio = sys / f"devices/platform/radio{i}/ieee80211/phy{i}/hwmon/hwmon{i+2}"
+            write(radio / "name", "mt76")
+            write(radio / "temp1_input", 48000)
+            link(sys / f"class/hwmon/hwmon{i+2}", radio)
+        unknown = sys / "devices/platform/unknown/hwmon/hwmon5"
+        write(unknown / "name", "board-sensor")
+        write(unknown / "temp1_input", 42000)
+        link(sys / "class/hwmon/hwmon5", unknown)
+        iw = base / "iw"
+        iw.write_text("#!/bin/sh\nprintf '%s\\n' 'phy#0' '  channel 36 (5180 MHz)' 'phy#1' '  channel 1 (2412 MHz)' 'phy#2' '  channel 5 (5975 MHz)'\n")
+        iw.chmod(0o755)
+        env = dict(os.environ, PATH=str(base) + ":" + os.environ.get("PATH",""))
+        fragment = source[start:end].replace("/sys/", str(sys) + "/")
+        def read():
+            raw = subprocess.check_output(["sh","-c",fragment,"sensor-test","resources"],env=env,text=True)
+            records = [line.split(" ",3) for line in raw.splitlines() if line.startswith("tempid ")]
+            return {path:(value,label) for _,path,value,label in records}, records
+        readings, records = read()
+        assert len(records)==len(readings)==7, records
+        assert str(mirror / "temp1_input") not in readings, readings
+        assert readings[str(thermal / "temp")]==("61600","cpu-thermal")
+        assert readings[str(soc / "temp")]==("61600","soc-thermal")
+        assert readings[str(independent / "temp1_input")]==("61600","cpu-thermal")
+        assert {label for _,label in readings.values()}>={"Wi-Fi 2.4 GHz","Wi-Fi 5 GHz","Wi-Fi 6 GHz","board-sensor"}
+        iw.write_text("#!/bin/sh\nprintf '%s\\n' 'phy#0' '  channel 1 (2412 MHz)'\n")
+        changed,_ = read()
+        assert set(changed)==set(readings), changed
+        assert {label for _,label in changed.values()}>={"Wi-Fi 2.4 GHz","Wi-Fi phy1","Wi-Fi phy2"}
+    print("Проверены канонические источники температуры, дубли thermal/hwmon и диапазоны Wi-Fi")
+
+
+check_sensor_sources()
 
 tick = 0
 traffic_tick = 0
@@ -114,7 +184,7 @@ with sync_playwright() as pw:
     expect(page.get_by_label('Объём трафика по счётчикам интерфейса')).to_contain_text('↓ 1,25 GB / ↑ 2,5 GB')
     expect(page.locator('.dm-res-zstats')).to_contain_text('30 MiB')
     expect(page.locator('.dm-res-zstats')).to_contain_text('2,5×')
-    expect(page.locator('.dm-res-sensors')).to_contain_text('Wi-Fi 5 ГГц')
+    expect(page.locator('.dm-res-sensors')).to_contain_text('Wi-Fi 5 GHz')
     first = page.locator('.dm-res-list > div').nth(1)
     expect(first).to_contain_text('uhttpd')
     expect(first).to_contain_text('10 %')
@@ -197,7 +267,7 @@ with sync_playwright() as pw:
     page.get_by_role('button',name='Сохранить',exact=True).click()
     expect(page.locator('[data-dm-widget="cpu"]')).to_be_visible()
     expect(page.locator('[data-dm-widget="ring-cpu"]')).to_be_hidden()
-    # Два одноимённых датчика не сливаются при одинаковой температуре.
+    # CPU и SoC различаются по типу, а не по температуре.
     id1='/sys/class/thermal/thermal_zone0/temp'
     id2='/sys/class/thermal/thermal_zone1/temp'
     sensor_case=[(id1,61600,'cpu-thermal'),(id2,61300,'soc-thermal')]
@@ -206,14 +276,15 @@ with sync_playwright() as pw:
     sensor1=page.locator(f'[data-sensor-id="{id1}"]')
     sensor2=page.locator(f'[data-sensor-id="{id2}"]')
     expect(sensor1.locator('strong')).to_have_text('61,6 °C')
+    expect(sensor1.locator('span').first).to_have_text('CPU')
     expect(sensor2.locator('strong')).to_have_text('61,3 °C')
-    expect(sensor2.locator('span').first).to_have_text('Процессор 2')
+    expect(sensor2.locator('span').first).to_have_text('SoC')
     handle=sensor2.element_handle()
     sensor_case=[(id2,61600,'soc-thermal'),(id1,61600,'cpu-thermal')]
     expect(sensor2.locator('strong')).to_have_text('61,6 °C')
     expect(page.locator('.dm-res-sensors .dm-res-meter')).to_have_count(2)
     assert handle.evaluate('e=>e.isConnected')
-    expect(sensor2.locator('span').first).to_have_text('Процессор 2')
+    expect(sensor2.locator('span').first).to_have_text('SoC')
     sensor_case=[(id1,61700,'cpu-thermal'),(id2,'-','soc-thermal')]
     expect(sensor2.locator('strong')).to_have_text('—')
     expect(sensor1.locator('strong')).to_have_text('61,7 °C')
@@ -223,9 +294,20 @@ with sync_playwright() as pw:
     assert handle.evaluate('e=>e.isConnected')
     sensor_case=[(id2,61400,'soc-thermal'),(id1,61900,'cpu-thermal')]
     expect(sensor2.locator('strong')).to_have_text('61,4 °C')
-    expect(sensor2.locator('span').first).to_have_text('Процессор 2')
+    expect(sensor2.locator('span').first).to_have_text('SoC')
     expect(page.locator('.dm-res-sensors .dm-res-meter')).to_have_count(2)
     assert handle.evaluate('e=>e.isConnected')
+    # Одинаковые названия разных физических каналов тоже сохраняются.
+    id3='/sys/devices/platform/another/hwmon/hwmon3/temp1_input'
+    wifi='/sys/devices/platform/radio/ieee80211/phy0/hwmon0/temp1_input'
+    sensor_case=[(id1,61900,'cpu-thermal'),(id2,61400,'soc-thermal'),(id3,61900,'cpu-thermal'),(wifi,48000,'Wi-Fi phy0')]
+    third=page.locator(f'[data-sensor-id="{id3}"]')
+    radio=page.locator(f'[data-sensor-id="{wifi}"]')
+    expect(third.locator('span').first).to_have_text('CPU 2')
+    expect(radio.locator('span').first).to_have_text('Wi-Fi phy0')
+    sensor_case=[(id1,61900,'cpu-thermal'),(id2,61400,'soc-thermal'),(id3,61900,'cpu-thermal'),(wifi,48000,'Wi-Fi 5 GHz')]
+    expect(radio.locator('span').first).to_have_text('Wi-Fi 5 GHz')
+    expect(page.locator('.dm-res-sensors .dm-res-meter')).to_have_count(4)
     assert not errors, errors
     browser.close()
 print('Проверены показания, смена интерфейса, пауза, период и мобильная вёрстка')
