@@ -6,16 +6,16 @@
 
 [Главная](https://github.com/DementreX/Theme_Dementre_OpenWRT/tree/main) · [OpenWrt 24.10](https://github.com/DementreX/Theme_Dementre_OpenWRT/tree/openwrt-24) · **OpenWrt 25.12 (текущая ветка)**
 
-![OpenWrt](https://img.shields.io/badge/OpenWrt-25.12-2563eb?style=flat-square) ![Dementre](https://img.shields.io/badge/Dementre-0.8.37--r1-64748b?style=flat-square) ![Package](https://img.shields.io/badge/Package-APK-64748b?style=flat-square)
+![OpenWrt](https://img.shields.io/badge/OpenWrt-25.12-2563eb?style=flat-square) ![Dementre](https://img.shields.io/badge/Dementre-0.8.38--r1-64748b?style=flat-square) ![Package](https://img.shields.io/badge/Package-APK-64748b?style=flat-square)
 
-## Скачать Dementre 0.8.37-r1
+## Скачать Dementre 0.8.38-r1
 
-[![Скачать APK](https://img.shields.io/badge/OpenWrt_25.12-Скачать_APK-2563eb?style=for-the-badge)](https://raw.githubusercontent.com/DementreX/Theme_Dementre_OpenWRT/openwrt-25/packages/apk/luci-theme-dementre-0.8.37-r1.apk)
+[![Скачать APK](https://img.shields.io/badge/OpenWrt_25.12-Скачать_APK-2563eb?style=for-the-badge)](https://raw.githubusercontent.com/DementreX/Theme_Dementre_OpenWRT/openwrt-25/packages/apk/luci-theme-dementre-0.8.38-r1.apk)
 
 | Параметр | Значение |
 | --- | --- |
 | Версия прошивки | OpenWrt 25.12.x |
-| Версия темы | 0.8.37-r1 |
+| Версия темы | 0.8.38-r1 |
 | Менеджер пакетов | `apk` |
 | Формат пакета | `.apk` |
 | Архитектура | `noarch` |
@@ -36,7 +36,7 @@
 
 Команда запускает [установщик](install.sh) после завершения загрузки. Выполняйте её только при доверии к репозиторию. Роутеру нужен доступ к `raw.githubusercontent.com` по HTTPS, рабочий DNS и верное системное время.
 
-Установщик проверяет прошивку, скачивает APK версии 0.8.37-r1, сверяет SHA-256 и при необходимости устанавливает недостающие зависимости из настроенных репозиториев OpenWrt. Временные файлы удаляются автоматически. Повторный запуск пропускает установленную версию и блокирует понижение версии.
+Установщик проверяет прошивку, скачивает APK версии 0.8.38-r1, сверяет SHA-256 и при необходимости устанавливает недостающие зависимости из настроенных репозиториев OpenWrt. Временные файлы удаляются автоматически. Повторный запуск пропускает установленную версию и блокирует понижение версии.
 
 APK проекта не подписан ключом OpenWrt. Разрешение `--allow-untrusted` применяется только к проверенному локальному файлу с отключёнными сетью и репозиториями.
 
@@ -93,7 +93,7 @@ APK проекта не подписан ключом OpenWrt. Разрешен�
 apk update && apk add luci-base luci-theme-bootstrap luci-mod-status ca-bundle uclient-fetch jsonfilter
 ```
 
-Далее выполните этот блок в SSH от имени root. Роутер скачает файл в отдельный временный каталог, сверит контрольную сумму версии 0.8.37-r1, установит тему и удалит скачанный файл при выходе из блока.
+Далее выполните этот блок в SSH от имени root. Роутер скачает файл в отдельный временный каталог, сверит контрольную сумму версии 0.8.38-r1, установит тему и удалит скачанный файл при выходе из блока.
 
 ```sh
 (
@@ -101,7 +101,7 @@ apk update && apk add luci-base luci-theme-bootstrap luci-mod-status ca-bundle u
     dir=$(mktemp -d /tmp/dementre-install.XXXXXX)
     trap 'rm -rf "$dir"' EXIT
     cd "$dir"
-    file=luci-theme-dementre-0.8.37-r1.apk
+    file=luci-theme-dementre-0.8.38-r1.apk
     base=https://raw.githubusercontent.com/DementreX/Theme_Dementre_OpenWRT/openwrt-25/packages/apk
     uclient-fetch -O "$file" "$base/$file"
     echo "0940924ef6f2da4e9a03efada1cc5659b53cdd145b515273b97f0ec26a394584  $file" | sha256sum -c -
@@ -320,7 +320,7 @@ node tools/check-menu.js
 
 Проверка `tools/check-package.py` сверяет опубликованный APK с исходниками, правами доступа и установочными сценариями. Автотесты обновления проверяют загрузку, защиту от подмены, повторный запуск и очистку временных файлов. Для Zapret Manager используется локальная имитация установщика.
 
-Команда `python3 tools/check-devices.py ПУТЬ_К_ВЫПУСКУ packages/apk/luci-theme-dementre-0.8.37-r1.apk --csv docs/openwrt-25.12.6.csv` сверяет зависимости с локальной копией метаданных OpenWrt 25.12.6. В корне выпуска нужен файл `.overview.json`. В соответствующих каталогах `targets/<платформа>/<подцель>/` нужны `profiles.json` и `openwrt-25.12.6-<платформа>-<подцель>.manifest`.
+Команда `python3 tools/check-devices.py ПУТЬ_К_ВЫПУСКУ packages/apk/luci-theme-dementre-0.8.38-r1.apk --csv docs/openwrt-25.12.6.csv` сверяет зависимости с локальной копией метаданных OpenWrt 25.12.6. В корне выпуска нужен файл `.overview.json`. В соответствующих каталогах `targets/<платформа>/<подцель>/` нужны `profiles.json` и `openwrt-25.12.6-<платформа>-<подцель>.manifest`.
 
 Команда `python3 tools/check-plugins.py /путь/к/www` проверяет стили плагинов на экранах шириной 320, 390 и 1280 пикселей. Для проверки с оригинальными стилями Zapret Manager добавьте `--zapret-css /путь/к/style.css`.
 
@@ -330,7 +330,7 @@ node tools/check-menu.js
 
 Команда `python3 tools/check-layout.py /путь/к/www` проверяет отдельные подложки текста, заголовков и таблиц, карточки автозапуска, пакетов и процессов, вкладки маршрутизации, редактор планировщика, формы DDNS и прошивки, а также границы элементов в Chromium на 13 ширинах от 320 до 1366 пикселей. Требуются Python с Playwright, Chromium и каталог `www` из OpenWrt с темой Bootstrap. Параметр `--screenshots /путь/к/снимкам` сохраняет результат при ширине 390 пикселей.
 
-Версия 0.8.37-r1 проверена в распакованной файловой системе OpenWrt 25.12.6 для x86-64 с apk-tools 3.0.5. Установка и обновление выполнялись с отключёнными сценариями apk. Регистрация, обновление и возврат к Bootstrap проверены отдельно с UCI и имитацией перезагрузки rpcd. Для проверки интерфейса использовались Chromium, ucode, штатные скрипты LuCI 25.12.6 и тестовые ответы. Проверки на физическом роутере не проводились.
+Версия 0.8.38-r1 проверена в распакованной файловой системе OpenWrt 25.12.6 для x86-64 с apk-tools 3.0.5. Установка и обновление выполнялись с отключёнными сценариями apk. Регистрация, обновление и возврат к Bootstrap проверены отдельно с UCI и имитацией перезагрузки rpcd. Для проверки интерфейса использовались Chromium, ucode, штатные скрипты LuCI 25.12.6 и тестовые ответы. Проверки на физическом роутере не проводились.
 
 
 ## Обратная связь
