@@ -42,7 +42,7 @@ function details(root) {
 		root.append(node);
 		return node;
 	};
-	const memory = block('Кто сколько занимает','dm-res-memory');
+	const memory = block('Использование RAM','dm-res-memory');
 	const chart = E('div',{class:'dm-res-bar'}), legend = E('div',{class:'dm-res-legend'});
 	const zram = E('div',{class:'dm-res-zram'});
 	memory.append(E('small',{},['Оценка по RSS. Общие библиотеки могут учитываться в нескольких процессах.']),chart,legend,zram);
