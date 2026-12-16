@@ -39,6 +39,13 @@ services)
 external4|external6)
 	uclient-fetch "-${1#external}" -q -T 8 -O - https://ipwho.is/ | head -c 16384
 	;;
+traffic)
+	# Только монотонное время ядра и счётчики байтов, без обхода процессов.
+	read -r stamp rest < /proc/uptime && echo "time $stamp"
+	while read -r dev rx packets errors drop fifo frame compressed multicast tx rest; do
+		case "$dev" in *:) echo "net ${dev%:} $rx $tx" ;; esac
+	done < /proc/net/dev
+	;;
 resources|temperature)
 	if [ "$1" = resources ]; then
 		# Счётчики ядра без аргументов процессов и адресов клиентов.

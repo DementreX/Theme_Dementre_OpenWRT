@@ -12,6 +12,7 @@
 			],
 			"file": {
 				"/usr/libexec/dementre-monitor resources": [ "exec" ],
+				"/usr/libexec/dementre-monitor traffic": [ "exec" ],
 				"/usr/libexec/dementre-monitor temperature": [
 					"exec"
 				],
