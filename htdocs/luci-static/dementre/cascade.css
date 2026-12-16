@@ -1913,3 +1913,43 @@ body.dm-auth > footer { width: 100%; margin-top: 0; }
 	#dm-resources .dm-res-head > .dm-res-tools { width: 100%; }
 	#dm-resources .dm-res-interval { flex: 1 1 100%; }
 }
+
+/* Независимые наборы виджетов мониторинга. */
+#dm-resources [data-dm-widget][hidden], #dm-resources > div[hidden], #dm-resources .dm-res-empty[hidden] { display:none !important; }
+#dm-resource-widgets { color:var(--accent); background:var(--dm-selected); }
+.dm-res-compact-grid { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:16px; }
+#dm-resources .dm-res-ring-card { display:flex; align-items:center; gap:14px; min-width:0; }
+.dm-res-ring { --ring-fill:0%; flex:none; position:relative; width:clamp(62px,6.5vw,86px); aspect-ratio:1; border-radius:50%; display:grid; place-items:center; background:conic-gradient(var(--ring-tone) var(--ring-fill),var(--dm-track) 0); }
+.dm-res-ring::before { content:""; position:absolute; inset:9px; border-radius:50%; background:var(--dm-card-background,var(--panel)); }
+.dm-res-ring strong { position:relative; color:var(--ink); font-size:clamp(12px,1.3vw,17px); font-variant-numeric:tabular-nums; }
+.dm-res-ring-text { min-width:0; overflow-wrap:anywhere; }
+#dm-resources .dm-res-ring-text h3 { font-size:12px; color:var(--muted); text-transform:uppercase; }
+.dm-res-ring-text > strong, .dm-res-ring-text > small { display:block; }
+.dm-res-ring-text > strong { color:var(--ink); font-size:14px; }
+.dm-res-ring-text > small { color:var(--muted); font-size:12px; margin-top:5px; }
+.dm-res-overview { display:grid; grid-template-columns:minmax(0,2fr) minmax(0,1fr); gap:16px; }
+.dm-res-overview > :only-child, .dm-res-overview:has(> [hidden]) > :not([hidden]) { grid-column:1/-1; }
+.dm-res-combined-legend { display:flex; flex-wrap:wrap; gap:8px 14px; justify-content:flex-end; color:var(--muted); font-size:12px; margin-bottom:12px; }
+.dm-res-series-cpu { --series:var(--dm-palette-load,#9584eb); }
+.dm-res-series-ram { --series:var(--accent); }
+.dm-res-series-temp { --series:var(--dm-palette-temp,#e9b64d); }
+.dm-res-combined-legend span::before { content:""; display:inline-block; width:13px; height:4px; background:var(--series); border-radius:4px; margin-right:5px; vertical-align:middle; }
+.dm-res-chart-grid { display:grid; grid-template-columns:36px minmax(0,1fr) 32px; gap:5px; align-items:stretch; }
+.dm-res-chart-grid svg { display:block; width:100%; height:230px; background:repeating-linear-gradient(to top,var(--line) 0 1px,transparent 1px 20%); }
+#dm-resources .dm-res-chart-grid path { fill:none; stroke:var(--series); stroke-width:2; vector-effect:non-scaling-stroke; stroke-linejoin:round; }
+.dm-res-y-axis { display:flex; flex-direction:column; justify-content:space-between; color:var(--muted); font-size:11px; }
+.dm-res-time-axis { display:flex; justify-content:space-between; gap:3px; margin:6px 37px 0 41px; font-size:11px; color:var(--muted); }
+.dm-res-core-meters .dm-res-track i { background:var(--dm-palette-load,#9584eb); }
+.dm-res-cpu-modes, .dm-res-router-info { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.dm-res-cpu-modes > div,.dm-res-router-info > div { background:var(--dm-row); border:1px solid var(--line); padding:10px; border-radius:10px; overflow-wrap:anywhere; }
+.dm-res-cpu-modes small,.dm-res-router-info small { display:block; color:var(--muted); }
+.dm-res-cpu-modes strong,.dm-res-router-info strong { display:block; margin-top:4px; }
+.dm-res-router-info { grid-template-columns:repeat(4,minmax(0,1fr)); }
+.dm-res-more:has(> [hidden]) { grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr)); }
+.dm-res-more:has(> [hidden]) .dm-res-tasks { grid-column:auto; grid-row:auto; }
+.dm-res-widget-group h3 { font-size:14px; margin:10px 0 5px; color:var(--accent); }
+.dm-res-presets { justify-content:flex-start; margin:8px 0; }
+.dm-res-presets .btn { flex:1 1 auto; }
+@media(max-width:1250px) { .dm-res-compact-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:950px) { .dm-res-overview { grid-template-columns:minmax(0,1fr); } .dm-res-router-info { grid-template-columns:repeat(2,minmax(0,1fr)); } }
+@media(max-width:560px) { .dm-res-compact-grid { grid-template-columns:minmax(0,1fr); } .dm-res-chart-grid svg { height:170px; } .dm-res-time-axis { font-size:10px; } .dm-res-time-axis span:nth-child(even):not(:last-child) { display:none; } }
