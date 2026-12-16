@@ -91,49 +91,97 @@ resources|temperature)
 			echo "zram $size $original $compressed $used"
 		done < /proc/swaps
 	fi
+	# Один вызов iw на весь снимок; PHY определяется по sysfs, а диапазон — по частоте.
+	bands=
+	if [ "$1" = resources ]; then
+		bands=$(iw dev | awk '
+			/^phy#[0-9]+/ { phy="phy" substr($1,5); next }
+			$1=="channel" && phy!="" {
+				f=$3; sub(/^\(/,"",f); f+=0
+				if (f>=2400 && f<2500) b24[phy]=1
+				else if (f>=4900 && f<5925) b5[phy]=1
+				else if (f>=5925 && f<7125) b6[phy]=1
+				seen[phy]=1
+			}
+			END { for (p in seen) {
+				s=""
+				if (b24[p]) s="2.4"
+				if (b5[p]) s=s (s!=""?"/":"") "5"
+				if (b6[p]) s=s (s!=""?"/":"") "6"
+				if (s!="") print p,s
+			} }')
+	fi
+	seen='|'
 	for zone in /sys/class/thermal/thermal_zone* /sys/class/hwmon/hwmon*/temp*_input; do
 		case "$zone" in
 			*/temp*_input)
 				file=$zone
-				read -r name < "${zone%_input}_label" || read -r name < "${zone%/*}/name" || continue ;;
-			*)
-				file=$zone/temp
-				read -r name < "$zone/type" || continue ;;
-		esac
-		if [ "$1" = resources ]; then
-			case "$zone" in
-				*/temp*_input)
-					path=$(readlink -f "${zone%/*}")
+				read -r driver < "${zone%/*}/name" || driver=
+				read -r name < "${zone%_input}_label" || name=$driver
+				[ -n "$name" ] || name="${zone##*/}"
+				[ -e "$file" ] || continue
+				path=$(readlink -f "$file") || continue
+				# thermal_hwmon экспортирует те же thermal zones (один канал на зону).
+				# Родитель thermal_zone и совпадающий тип подтверждают происхождение;
+				# независимые hwmon-чипы никогда не объединяются по имени/температуре.
+				case "$path" in
+					*/thermal_zone[0-9]*/*)
+						parent=${path%/hwmon*}
+						case "${parent##*/}" in
+							thermal_zone[0-9]*)
+								if [ -e "$parent/temp" ] && read -r type < "$parent/type"; then
+									typ=$(printf '%s' "$type" | tr '-' '_')
+									drv=$(printf '%s' "$driver" | tr '-' '_')
+									[ -n "$drv" ] && [ "$typ" = "$drv" ] && continue
+								fi ;;
+						esac ;;
+				esac
+				case "$driver" in coretemp|k10temp|zenpower)
+					[ "$name" = "$driver" ] || name="$driver $name" ;;
+				esac
+				if [ "$1" = resources ]; then
+					phy=
 					case "$path" in
 						*/ieee80211/phy*/*)
-							phy=${path#*/ieee80211/}
-							phy=${phy%%/*}
-							name="Wi-Fi $phy"
-							for radio in /sys/class/ieee80211/"$phy"/device/net/*; do
-								[ -r "$radio/phy80211/name" ] || continue
-								read -r id < "$radio/phy80211/name" || continue
-								[ "$id" = "$phy" ] || continue
-								band=$(iw dev "${radio##*/}" info | awk '/channel [0-9]+ \(/ {
-									sub(/^\(/,"",$3); f=$3+0
-									if (f>=2400 && f<2500) print "2.4"
-									else if (f>=4900 && f<5925) print "5"
-									else if (f>=5925 && f<7125) print "6"
-									exit
-								}')
-								[ -n "$band" ] && { name="Wi-Fi $band GHz"; break; }
-							done ;;
-					esac ;;
-			esac
-		fi
-		# Идентификатор — путь отдельного датчика, а не изменяемая температура.
+							phy=${path#*/ieee80211/}; phy=${phy%%/*} ;;
+					esac
+					# Некоторые драйверы размещают hwmon непосредственно на устройстве.
+					# Используем его только если с ним связан ровно один PHY.
+					if [ -z "$phy" ]; then
+						devpath=$(readlink -f "${zone%/*}/device")
+						if [ -n "$devpath" ]; then
+							matched=
+							for radio in /sys/class/ieee80211/phy*; do
+								[ -e "$radio/device" ] || continue
+								[ "$(readlink -f "$radio/device")" = "$devpath" ] || continue
+								if [ -n "$matched" ]; then matched=; break; fi
+								matched=${radio##*/}
+							done
+							phy=$matched
+						fi
+					fi
+					if [ -n "$phy" ]; then
+						band=$(printf '%s\n' "$bands" | awk -v p="$phy" '$1==p {print $2; exit}')
+						name="Wi-Fi $phy"
+						[ -n "$band" ] && name="Wi-Fi $band GHz"
+					fi
+				fi ;;
+			*)
+				file=$zone/temp
+				read -r name < "$zone/type" || continue
+				[ -e "$file" ] || continue
+				path=$(readlink -f "$file") || continue ;;
+		esac
+		# Канонический путь устраняет символьные ссылки на один и тот же файл.
+		case "$seen" in *"|$path|"*) continue ;; esac
+		seen="$seen$path|"
 		if ! read -r value < "$file"; then
-			[ "$1" = resources ] && printf 'tempid %s - %s\n' "$file" "$name"
+			[ "$1" = resources ] && printf 'tempid %s - %s\n' "$path" "$name"
 			continue
 		fi
 		if [ "$1" = resources ]; then
-			printf 'tempid %s %s %s\n' "$file" "$value" "$name"
+			printf 'tempid %s %s %s\n' "$path" "$value" "$name"
 		fi
-		# Старый формат сохраняется для остальных клиентов и главного графика CPU.
 		printf '%s %s\n' "$value" "$name"
 	done
 	;;
