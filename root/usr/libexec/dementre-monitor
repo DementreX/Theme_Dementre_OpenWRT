@@ -126,7 +126,7 @@ resources|temperature)
 				# независимые hwmon-чипы никогда не объединяются по имени/температуре.
 				case "$path" in
 					*/thermal_zone[0-9]*/*)
-						parent=${path%/hwmon*}
+						parent=${path%%/hwmon*}
 						case "${parent##*/}" in
 							thermal_zone[0-9]*)
 								if [ -e "$parent/temp" ] && read -r type < "$parent/type"; then
