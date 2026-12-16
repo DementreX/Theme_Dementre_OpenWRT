@@ -50,7 +50,7 @@ function details(root) {
 	const buttons = E('div',{class:'dm-res-tools'}), list = E('div',{class:'dm-res-list'});
 	const count = E('span');
 	tasks.append(buttons,list,E('div',{class:'dm-res-foot'},[count,E('a',{class:'btn',href:L.url('admin','status','processes')},['Все процессы →'])]));
-	const sensors = block('Датчики','dm-res-sensors');
+	const sensors = block('Температура','dm-res-sensors');
 	const gauges = E('div');
 	sensors.append(gauges);
 	let sort = 'cpu', entries = [];
@@ -220,7 +220,7 @@ return view.extend({
 		}
 		card('cpu','Процессор','%',100);
 		card('ram','Оперативная память','%',100);
-		card('temp','Температура','°C');
+		card('temp','Температура CPU','°C');
 		card('load','Средняя нагрузка за 1 минуту','');
 		card('count','Отслеживаемые соединения','');
 		card('rx','Сеть','Мбит/с',null,['rx','tx']);
