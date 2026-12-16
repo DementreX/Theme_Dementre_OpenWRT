@@ -102,9 +102,9 @@ case "$1" in
     dev) exit 0 ;;
     phy)
         case "$2" in
-            phy0) printf '%s\\n' 'Wiphy phy0' '  * 5180 MHz [36] (disabled)' '  * 5200 MHz [40]' ;;
-            phy1) printf '%s\\n' 'Wiphy phy1' '  * 2412 MHz [1]' ;;
-            phy2) printf '%s\\n' 'Wiphy phy2' '  * 5975 MHz [5]' ;;
+            phy0) printf '%s\\n' 'Wiphy phy0' '  * 5180.0 MHz [36] (disabled)' '  * 5200 MHz [40]' ;;
+            phy1) printf '%s\\n' 'Wiphy phy1' '  * 2412.0 MHz [1]' ;;
+            phy2) printf '%s\\n' 'Wiphy phy2' '  * 5975.0 MHz [5]' ;;
         esac ;;
 esac
 """)
@@ -119,7 +119,7 @@ case "$1" in
     phy)
         case "$2" in
             phy0) printf '%s\\n' '  * 5180 MHz [36]' ;;
-            phy1) printf '%s\\n' '  * 2412 MHz [1]' '  * 5180 MHz [36]' ;;
+            phy1) printf '%s\\n' '  * 2412.0 MHz [1]' '  * 5180 MHz [36]' ;;
         esac ;;
 esac
 """)
