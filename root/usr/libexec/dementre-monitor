@@ -162,8 +162,31 @@ resources|temperature)
 					fi
 					if [ -n "$phy" ]; then
 						band=$(printf '%s\n' "$bands" | awk -v p="$phy" '$1==p {print $2; exit}')
+						if [ -z "$band" ]; then
+							# Нет активного интерфейса: проверяем аппаратные диапазоны PHY.
+							# Даже отключённые регулятором частоты описывают возможности чипа.
+							# Для многодиапазонного PHY без активной частоты не угадываем диапазон.
+							band=$(iw phy "$phy" info | awk '
+								$1=="*" && $3=="MHz" && $2 ~ /^[0-9]+$/ {
+									f=$2+0
+									if (f>=2400 && f<2500) b24=1
+									else if (f>=4900 && f<5925) b5=1
+									else if (f>=5925 && f<7125) b6=1
+									else other=1
+								}
+								END {
+									if (!other && b24+b5+b6==1) {
+										if (b24) print "2.4"
+										else if (b5) print "5"
+										else print "6"
+									}
+								}')
+							# Повторные каналы одного PHY не требуют ещё одного запроса в этом снимке.
+							[ -n "$band" ] || band=unknown
+							bands=$(printf '%s\n%s %s\n' "$bands" "$phy" "$band")
+						fi
 						name="Wi-Fi $phy"
-						[ -n "$band" ] && name="Wi-Fi $band GHz"
+						[ "$band" != unknown ] && [ -n "$band" ] && name="Wi-Fi $band GHz"
 					fi
 				fi ;;
 			*)

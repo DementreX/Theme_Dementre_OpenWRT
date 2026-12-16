@@ -96,6 +96,36 @@ def check_sensor_sources():
         changed,_ = read()
         assert set(changed)==set(readings), changed
         assert {label for _,label in changed.values()}>={"Wi-Fi 2.4 GHz","Wi-Fi phy1","Wi-Fi phy2"}
+        # iw dev пуст: поддерживаемый диапазон определяем по wiphy, а не номеру PHY.
+        iw.write_text("""#!/bin/sh
+case "$1" in
+    dev) exit 0 ;;
+    phy)
+        case "$2" in
+            phy0) printf '%s\\n' 'Wiphy phy0' '  * 5180 MHz [36] (disabled)' '  * 5200 MHz [40]' ;;
+            phy1) printf '%s\\n' 'Wiphy phy1' '  * 2412 MHz [1]' ;;
+            phy2) printf '%s\\n' 'Wiphy phy2' '  * 5975 MHz [5]' ;;
+        esac ;;
+esac
+""")
+        inactive,_ = read()
+        assert set(inactive)==set(readings), inactive
+        assert {label for _,label in inactive.values()}>={"Wi-Fi 2.4 GHz","Wi-Fi 5 GHz","Wi-Fi 6 GHz"}
+        # Активный диапазон важнее аппаратного; многодиапазонный без активного
+        # интерфейса сохраняет phyN. Неизвестные данные тоже не угадываем.
+        iw.write_text("""#!/bin/sh
+case "$1" in
+    dev) printf '%s\\n' 'phy#0' '  channel 1 (2412 MHz)' ;;
+    phy)
+        case "$2" in
+            phy0) printf '%s\\n' '  * 5180 MHz [36]' ;;
+            phy1) printf '%s\\n' '  * 2412 MHz [1]' '  * 5180 MHz [36]' ;;
+        esac ;;
+esac
+""")
+        mixed,_ = read()
+        assert set(mixed)==set(readings), mixed
+        assert {label for _,label in mixed.values()}>={"Wi-Fi 2.4 GHz","Wi-Fi phy1","Wi-Fi phy2"}
     print("Проверены канонические источники температуры, дубли thermal/hwmon и диапазоны Wi-Fi")
 
 
