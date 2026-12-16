@@ -1,6 +1,7 @@
 'use strict';
 'require view';
 'require rpc';
+'require ui';
 'require dementre as dm';
 
 const info = rpc.declare({ object: 'system', method: 'info', expect: { '': {} } });
@@ -136,7 +137,7 @@ function snapshot(raw) {
 		const [key, ...fields] = line.trim().split(/\s+/);
 		if (/^cpu\d*$/.test(key) && fields.length === 8) {
 			const ticks = fields.map(Number);
-			data.cpu[key] = [ticks.reduce((a,b) => a+b, 0), ticks[3]+ticks[4]];
+			data.cpu[key] = [ticks.reduce((a,b) => a+b, 0), ticks[3]+ticks[4], ticks[0]+ticks[1], ticks[2], ticks[5]+ticks[6], ticks[4]];
 		}
 		if (key === 'proc' && fields.length === 6) {
 			const [pid,start,ticks,kb,kernel,name] = fields;
@@ -210,12 +211,15 @@ return view.extend({
 		} catch { /* Используем 3 секунды. */ }
 		interval.value = String(intervalMs);
 		const pause = E('button', { type:'button', class:'btn' }, ['Пауза']);
+		const customize = E('button',{type:'button',class:'btn',id:'dm-resource-widgets','aria-haspopup':'dialog'},['Виджеты']);
 		const grid = E('div', { class:'dm-res-grid' });
 		root.append(E('section', { class:'dm-res-head' }, [
 			E('div', {}, [E('h2', {}, ['Мониторинг ресурсов']), E('strong', {}, [device.model || device.hostname || 'OpenWrt']), runtime]),
-			E('div', { class:'dm-res-tools' }, [E('label',{class:'dm-res-interval'},[E('span',{},['Обновление']),interval]),period, pause]), state
+			E('div', { class:'dm-res-tools' }, [E('label',{class:'dm-res-interval'},[E('span',{},['Обновление']),interval]),period, pause, customize]), state
 		]), grid);
 		const cards = {};
+		const widgetNodes = new Map();
+		const register = (id,node) => { node.dataset.dmWidget=id; widgetNodes.set(id,node); return node; };
 		function card(key, title, unit, fixed, keys = [key]) {
 			const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
 			svg.setAttribute('viewBox','0 0 400 100');
@@ -226,7 +230,7 @@ return view.extend({
 				E('h3', {}, [title]), value, detail, svg,
 				E('div', { class:'dm-res-axis' }, [start, scale, E('span', {}, ['сейчас'])])
 			]);
-			grid.append(node);
+			grid.append(register(key,node));
 			cards[key] = { node, value, detail, unit, fixed, keys, svg, scale, start };
 		}
 		card('cpu','Процессор','%',100);
@@ -241,10 +245,129 @@ return view.extend({
 		const cores = E('div', { class:'dm-res-cores' });
 		cards.cpu.detail.after(cores);
 		const storage = E('section', { class:'dm-res-storage' });
-		root.append(storage);
+		root.append(register('storage',storage));
 		const more = E('div',{class:'dm-res-more'});
 		root.append(more);
 		const updateDetails = details(more);
+		for (const [id,cls] of [['memory','memory'],['tasks','tasks'],['sensors','sensors']])
+			register(id,more.querySelector('.dm-res-'+cls));
+
+		// Второй набор использует те же замеры, а не отдельный тяжёлый опрос.
+		const compact=E('div',{class:'dm-res-compact-grid'});
+		grid.before(compact);
+		const rings={};
+		function ring(id,title,tone) {
+			const gauge=E('div',{class:'dm-res-ring','aria-hidden':'true'});
+			const number=E('strong',{},['—']);
+			gauge.append(number);
+			const value=E('strong',{},['—']), note=E('small');
+			const node=E('section',{class:'dm-res-ring-card',style:'--ring-tone:'+tone},[
+				gauge,E('div',{class:'dm-res-ring-text'},[E('h3',{},[title]),value,note])]);
+			compact.append(register(id,node));
+			rings[id]={node,gauge,number,value,note};
+		}
+		ring('ring-cpu','Процессор','var(--dm-palette-load,#9584eb)');
+		ring('ring-temp','Температура CPU','var(--dm-palette-temp,#e9b64d)');
+		ring('ring-ram','Оперативная память','var(--accent)');
+		ring('ring-flash','Флеш-память','var(--dm-palette-tx,#37a5ed)');
+		function setRing(id,n,text,value,note) {
+			const c=rings[id];
+			if (c.node.hidden) return;
+			c.gauge.style.setProperty('--ring-fill',(Number.isFinite(n)?Math.max(0,Math.min(100,n)):0)+'%');
+			c.number.textContent=text;
+			c.value.textContent=value;
+			c.note.textContent=note;
+		}
+		const overview=E('div',{class:'dm-res-overview'});
+		grid.before(overview);
+		const combinedTitle=E('h3',{},['Последняя 1 минута']);
+		const combinedSvg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+		combinedSvg.setAttribute('viewBox','0 0 400 100');
+		combinedSvg.setAttribute('preserveAspectRatio','none');
+		combinedSvg.setAttribute('aria-label','Общий график процессора, памяти и температуры CPU');
+		combinedSvg.setAttribute('role','img');
+		const leftAxis=E('div',{class:'dm-res-y-axis'});
+		const rightAxis=E('div',{class:'dm-res-y-axis'});
+		const timeAxis=E('div',{class:'dm-res-time-axis'});
+		const combined=register('combined',E('section',{class:'dm-res-combined'},[
+			combinedTitle,E('div',{class:'dm-res-combined-legend'},[
+				E('span',{class:'dm-res-series-cpu'},['Процессор']),
+				E('span',{class:'dm-res-series-ram'},['Память']),
+				E('span',{class:'dm-res-series-temp'},['Температура, °C'])]),
+			E('div',{class:'dm-res-chart-grid'},[leftAxis,combinedSvg,rightAxis]),timeAxis]));
+		overview.append(combined);
+		const coreMeters=E('div',{class:'dm-res-core-meters'});
+		const cpuModes=E('div',{class:'dm-res-cpu-modes'});
+		const corePanel=register('core-panel',E('section',{class:'dm-res-core-panel'},[
+			E('h3',{},['Ядра процессора']),coreMeters,cpuModes]));
+		overview.append(corePanel);
+		const routerInfo=E('div',{class:'dm-res-router-info'});
+		const routerPanel=register('router',E('section',{class:'dm-res-router'},[E('h3',{},['Роутер']),routerInfo]));
+		root.append(routerPanel);
+		const graphWidgets=[['cpu','Процессор'],['ram','Оперативная память'],['temp','Температура CPU'],
+			['load','Средняя нагрузка'],['count','Соединения и DHCP'],['rx','Сеть']];
+		const compactWidgets=[['ring-cpu','Процессор · круговой'],['ring-temp','Температура CPU · круговой'],
+			['ring-ram','RAM · круговой'],['ring-flash','Флеш-память · круговой'],
+			['combined','Общий график'],['core-panel','Ядра процессора'],['router','Роутер']];
+		const sharedWidgets=[['storage','Хранилища и подкачка'],['memory','Использование RAM и ZRAM'],
+			['tasks','Нагрузка на роутер'],['sensors','Температура']];
+		const firstIds=[...graphWidgets,...sharedWidgets].map(([id])=>id);
+		const secondIds=[...compactWidgets,...sharedWidgets,graphWidgets[4],graphWidgets[5]].map(([id])=>id);
+		const allIds=[...widgetNodes.keys()];
+		const layoutKey='dementre.resources.widgets.v1.'+L.env.scriptname;
+		let activeWidgets=new Set(firstIds);
+		try {
+			const saved=JSON.parse(localStorage.getItem(layoutKey));
+			if (Array.isArray(saved)) activeWidgets=new Set(saved.filter(id=>allIds.includes(id)));
+		} catch { /* Сохраняем исходную раскладку. */ }
+		const empty=E('section',{class:'dm-res-empty'},['Виджеты отключены. Нажмите «Виджеты», чтобы выбрать нужные.']);
+		root.append(empty);
+		function applyWidgets() {
+			for (const [id,node] of widgetNodes) node.hidden=!activeWidgets.has(id);
+			for (const container of [compact,overview,grid,more])
+				container.hidden=![...container.children].some(node=>!node.hidden);
+			empty.hidden=activeWidgets.size>0;
+			if (!activeWidgets.has('rx')) cancelNetwork();
+			else scheduleNetwork(true);
+			if (!activeWidgets.size) {
+				cancelTimer(); epoch++; previous=null;
+				state.textContent='Все виджеты отключены';
+			} else if (!paused) schedule(true);
+		}
+		customize.onclick=()=>{
+			let draft=new Set(activeWidgets);
+			const list=E('div',{class:'dm-widget-list dm-res-widget-list'});
+			const presets=E('div',{class:'dm-menu-actions dm-res-presets'});
+			function button(label,fn,primary=false) {
+				return E('button',{type:'button',class:primary?'btn cbi-button-apply':'btn',click:fn},[label]);
+			}
+			function renderList() {
+				list.replaceChildren();
+				for (const [title,items] of [['Набор 1 · Графики',graphWidgets],['Набор 2 · Компактные',compactWidgets],['Общие виджеты',sharedWidgets]]) {
+					const group=E('div',{class:'dm-res-widget-group'},[E('h3',{},[title])]);
+					for (const [id,label] of items) {
+						const input=E('input',{type:'checkbox',value:id});
+						input.checked=draft.has(id);
+						input.onchange=()=>{ if(input.checked) draft.add(id); else draft.delete(id); };
+						group.append(E('div',{class:'dm-widget-row'},[E('label',{},[input,label])]));
+					}
+					list.append(group);
+				}
+			}
+			for (const [label,ids] of [['Набор 1',firstIds],['Набор 2',secondIds],['Все',allIds],['Отключить все',[]]])
+				presets.append(button(label,()=>{ draft=new Set(ids); renderList(); }));
+			renderList();
+			const actions=E('div',{class:'dm-menu-actions'},[
+				button('Отмена',()=>ui.hideModal()),
+				button('Сохранить',()=>{
+					activeWidgets=new Set(draft);
+					try { localStorage.setItem(layoutKey,JSON.stringify([...activeWidgets])); }
+					catch { ui.addNotification(null,E('p',{},['Настройки действуют до перезагрузки страницы.'])); }
+					ui.hideModal();
+					applyWidgets(); draw(); drawNetwork();
+				},true)]);
+			ui.showModal('Виджеты мониторинга',[E('p',{},['Выберите любые виджеты из двух наборов. Общие карточки доступны в обоих. Выбор сохраняется в этом браузере.']),presets,list,actions]);
+		};
 		const limit = E('progress',{'aria-label':'Заполнение таблицы соединений'});
 		cards.count.detail.after(limit);
 		const dhcp = E('small');
@@ -263,7 +386,7 @@ return view.extend({
 		function scheduleNetwork(now = false) {
 			if (networkTimer !== null) clearTimeout(networkTimer);
 			networkTimer = null;
-			if (stopped || paused || document.hidden || !networkDevice || networkBusy) return;
+			if (stopped || paused || document.hidden || !activeWidgets.has('rx') || !networkDevice || networkBusy) return;
 			networkTimer = setTimeout(() => {
 				networkTimer = null;
 				if (!root.isConnected) { dispose(); return; }
@@ -288,7 +411,7 @@ return view.extend({
 		}
 		function drawNetwork() {
 			const c=cards.rx, now=networkRows.at(-1)?.t;
-			if (!now) return;
+			if (!now || c.node.hidden) return;
 			const range=Number(period.value)*60000;
 			const visible=networkRows.filter(r=>now-r.t<=range);
 			const latest=visible.at(-1);
@@ -304,7 +427,7 @@ return view.extend({
 			}
 		}
 		async function refreshNetwork() {
-			if (stopped || paused || document.hidden || networkBusy || !networkDevice) return;
+			if (stopped || paused || document.hidden || !activeWidgets.has('rx') || networkBusy || !networkDevice) return;
 			networkBusy=true; networkStarted=performance.now();
 			const ticket=networkEpoch, dev=networkDevice;
 			try {
@@ -336,7 +459,7 @@ return view.extend({
 		}
 		function schedule(now = false) {
 			cancelTimer();
-			if (stopped || paused || document.hidden) return;
+			if (stopped || paused || document.hidden || !activeWidgets.size) return;
 			if (busy) { immediate = immediate || now; return; }
 			timer = setTimeout(() => {
 				timer = null;
@@ -368,13 +491,63 @@ return view.extend({
 			const range = Number(period.value)*60000;
 			const visible = rows.filter(r => now-r.t <= range);
 			for (const [key,c] of Object.entries(cards)) {
-				if (key === 'rx') continue;
+				if (key === 'rx' || c.node.hidden) continue;
 				const latest = visible.at(-1);
 				const peak = plot(c.svg,visible,c.keys,range,now,c.fixed);
 				c.start.textContent = '−' + period.value + ' мин';
 				c.scale.textContent = peak ? peak + ' ' + c.unit : 'Нет замеров';
 				c.value.textContent = Number.isFinite(latest[key]) ? format(latest[key],2) + ' ' + c.unit : '—';
 			}
+		}
+		function drawCombined() {
+			if (combined.hidden || !rows.length) return;
+			const now=rows.at(-1).t, range=Number(period.value)*60000;
+			const visible=rows.filter(r=>now-r.t<=range);
+			const temps=visible.map(r=>r.temp).filter(Number.isFinite);
+			const low=Math.min(0,Math.floor(Math.min(0,...temps)/20)*20);
+			const high=Math.max(100,Math.ceil(Math.max(100,...temps)/20)*20);
+			const normalized=visible.map(r=>({...r,temp:Number.isFinite(r.temp)?100*(r.temp-low)/(high-low):null}));
+			plot(combinedSvg,normalized,['cpu','ram','temp'],range,now,100);
+			[...combinedSvg.children].forEach((path,i)=>path.setAttribute('class','dm-res-series-'+['cpu','ram','temp'][i]));
+			combinedTitle.textContent=period.value==='1'?'Последняя минута':'Последние '+period.value+' минут';
+			leftAxis.replaceChildren(...[100,80,60,40,20,0].map(n=>E('span',{},[n+'%'])));
+			rightAxis.replaceChildren(...[100,80,60,40,20,0].map(n=>E('span',{},[format(low+(high-low)*n/100,0)+'°'])));
+			timeAxis.replaceChildren(...[1,.8,.6,.4,.2,0].map(n=>E('span',{},[n?'−'+format(Number(period.value)*n,1)+' мин':'сейчас'])));
+		}
+		function updateCompact(data,last,sys,mem,row) {
+			const keys=Object.keys(data.cpu).filter(k=>k!=='cpu');
+			setRing('ring-cpu',row.cpu,Number.isFinite(row.cpu)?format(row.cpu)+'%':'—',
+				keys.length?keys.length+' ядр.':'Нет данных','Нагрузка · '+format(row.load,2));
+			setRing('ring-temp',row.temp,Number.isFinite(row.temp)?format(row.temp,0)+'°':'—',
+				Number.isFinite(row.temp)?format(row.temp)+' °C':'Нет данных',
+				[...data.temps].filter(([name])=>name.startsWith('Wi-Fi')).map(([name,n])=>name+' '+format(n,0)+'°').join(' / ') || data.sensor?.name || 'Датчик недоступен');
+			setRing('ring-ram',row.ram,Number.isFinite(row.ram)?format(row.ram,0)+'%':'—',
+				mib(mem.total-mem.free)+' / '+mib(mem.total),
+				'Свободно '+mib(mem.free));
+			const total=sys.root?.total, used=sys.root?.used;
+			const flash=total>0&&used>=0&&used<=total?100*used/total:null;
+			setRing('ring-flash',flash,Number.isFinite(flash)?format(flash,0)+'%':'—',
+				flash===null?'Нет данных':storageCapacity(used,total,1024),
+				flash===null?'': 'Свободно '+mib((total-used)*1024));
+			if (!corePanel.hidden) {
+				coreMeters.replaceChildren(...keys.map(k=>{
+					const n=usage(last?.cpu[k],data.cpu[k]);
+					return E('div',{class:'dm-res-meter'},[
+						E('div',{},[E('span',{},['Ядро '+(Number(k.slice(3))+1)]),E('strong',{},[Number.isFinite(n)?format(n)+'%':'—'])]),
+						E('div',{class:'dm-res-track'},[E('i',{style:'width:'+(Number.isFinite(n)?Math.max(0,Math.min(100,n)):0)+'%'})])]);
+				}));
+				if (!keys.length) coreMeters.textContent='Нет данных о ядрах';
+				const a=last?.cpu.cpu,b=data.cpu.cpu,delta=b?.[0]-a?.[0];
+				cpuModes.replaceChildren(...[['Программы',2],['Система',3],['Прерывания',4],['Ожидание диска',5]].map(([label,i])=>{
+					const n=delta>0?100*(b[i]-a[i])/delta:null;
+					return E('div',{},[E('small',{},[label]),E('strong',{},[Number.isFinite(n)&&n>=0?format(n)+'%':'—'])]);
+				}));
+			}
+			if (!routerPanel.hidden) {
+				routerInfo.replaceChildren(...[['Модель',device.model||device.hostname],['Прошивка',device.release?.description||device.release?.version],['Ядро Linux',device.kernel],['Время работы',dm.duration(sys.uptime)]].map(([label,value])=>
+					E('div',{},[E('small',{},[label]),E('strong',{},[value||'—'])])));
+			}
+			drawCombined();
 		}
 		function disk(label, used, total, factor, binaryGiB = true) {
 			if (!(total > 0 && used >= 0 && used <= total)) return;
@@ -383,7 +556,7 @@ return view.extend({
 				E('progress', { max:String(total), value:String(used), 'aria-label':label })]));
 		}
 		async function refresh() {
-			if (stopped || paused || busy || document.hidden) return;
+			if (stopped || paused || busy || document.hidden || !activeWidgets.size) return;
 			busy = true;
 			lastStarted = performance.now();
 			const ticket = epoch;
@@ -427,7 +600,8 @@ return view.extend({
 				disk('Хранилище',sys.root?.used,sys.root?.total,1024);
 				disk('Временное хранилище',sys.tmp?.used,sys.tmp?.total,1024);
 				disk('Подкачка',sys.swap?.total-sys.swap?.free,sys.swap?.total,1048576,false);
-				storage.hidden = !storage.children.length;
+				storage.hidden = !activeWidgets.has('storage') || !storage.children.length;
+				updateCompact(data,previous,sys,mem,row);
 				runtime.textContent = ' · Время работы '+dm.duration(sys.uptime);
 				state.textContent = (!raw || !sys.memory ? 'Часть данных недоступна' : 'Обновлено')+' · '+new Date(t).toLocaleTimeString('ru-RU')+' · каждые '+intervals[String(intervalMs)];
 				previous = data;
@@ -440,7 +614,7 @@ return view.extend({
 				schedule(now);
 			}
 		}
-		period.onchange = () => { draw(); drawNetwork(); };
+		period.onchange = () => { draw(); drawNetwork(); drawCombined(); };
 		picker.onchange = () => { selected = picker.value; selectNetwork(); };
 		interval.onchange = () => {
 			if (!Object.prototype.hasOwnProperty.call(intervals,interval.value)) return;
@@ -453,12 +627,12 @@ return view.extend({
 			paused = !paused;
 			epoch++;
 			pause.textContent = paused ? 'Продолжить' : 'Пауза';
-			picker.disabled = paused;
+			picker.disabled = paused || !networkDevice;
 			state.textContent = paused ? 'Обновление приостановлено' : 'Обновление…';
 			if (paused) { cancelTimer(); cancelNetwork(); immediate = false; previous = null; }
 			else { schedule(true); scheduleNetwork(true); }
 		};
-		schedule(true);
+		applyWidgets();
 		return root;
 	},
 	handleSaveApply:null, handleSave:null, handleReset:null
