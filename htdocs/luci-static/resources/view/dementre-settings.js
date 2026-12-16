@@ -13,14 +13,14 @@ const abortWallpaper = rpc.declare({ object: 'dementre.wallpaper', method: 'abor
 async function replaceWallpaper(image, color) {
 	const session = await beginWallpaper();
 	const token = session?.token;
-	if (session?.status !== 'ready' || !/^[0-9a-f]{32}$/.test(token || '')) throw new Error('upload');
+	if (session?.status !== 'ready' || !/^[0-9a-f]{32}$/.test(token || '')) throw new Error('Не удалось начать загрузку. Проверьте доступ к роутеру.');
 	try {
 		for (let offset=0,index=0; offset<image.length; offset+=32768,index++) {
 			const result = await appendWallpaper(token,index,image.slice(offset,offset+32768));
-			if (result?.status !== 'appended') throw new Error(result?.status || 'upload');
+			if (result?.status !== 'appended') throw new Error('Не удалось сохранить изображение. Проверьте свободное место и повторите попытку.');
 		}
 		const result = await commitWallpaper(token,color);
-		if (result?.status !== 'saved') throw new Error(result?.status || 'upload');
+		if (result?.status !== 'saved') throw new Error('Не удалось сохранить изображение. Проверьте свободное место и повторите попытку.');
 		return result;
 	} catch (error) {
 		try { await abortWallpaper(token); } catch {}
@@ -51,7 +51,32 @@ function choices(section, tab, key, title, description, items, fallback) {
 
 // При сохранении и сбросе LuCI заново создаёт поля формы.
 const SettingsMap = form.Map.extend({
+	save(callback, silent) {
+		// LuCI вызывает обработчик после успешной проверки всех полей.
+		return form.Map.prototype.save.call(this, async () => {
+			if (callback) await callback();
+			if (this.processing) throw new Error('Дождитесь обработки изображения.');
+			if (this.pendingPhoto === undefined) return;
+			const photo = this.pendingPhoto;
+			let result;
+			if (photo) {
+				if (!this.customRadio.checked) return;
+				result = await replaceWallpaper(photo.encoded, photo.color);
+			} else {
+				result = await removeWallpaper();
+				if (result?.status !== 'removed') throw new Error('Не удалось удалить фон с роутера.');
+			}
+			document.dispatchEvent(new CustomEvent('dm-appearance', { detail: {
+				preview: undefined, customColor: result.color || '', customRevision: result.revision || ''
+			} }));
+			this.pendingPhoto = undefined;
+		}, silent);
+	},
+
 	async renderContents() {
+		this.pendingPhoto = undefined;
+		this.processing = false;
+		document.dispatchEvent(new CustomEvent('dm-appearance', { detail: { preview: undefined } }));
 		const element = await form.Map.prototype.renderContents.call(this);
 		for (const radio of element.querySelectorAll('[data-name="mode"] input[type="radio"]')) {
 			const tile = radio.closest('.cbi-radio');
@@ -72,6 +97,13 @@ const SettingsMap = form.Map.extend({
 			radio.setAttribute('aria-label', wallpapers[radio.value]);
 			radio.addEventListener('change', () => { if (radio.checked) previewPalette(); });
 		}
+		this.customRadio = gallery.querySelector('input[value="custom"]');
+		const hasFile = /^[0-9a-f]{64}$/.test(document.documentElement.dataset.dmCustomRevision || '');
+		if (!hasFile) {
+			if (this.customRadio.checked) gallery.querySelector('input[value="default"]').checked = true;
+			this.customRadio.disabled = true;
+		}
+		this.removePhoto.disabled = this.readonly || !hasFile;
 		const paletteRadios = element.querySelectorAll('[data-name="palette"] input[type="radio"]');
 		const colors = {};
 		for (const name of ['accent','surface','sidebar']) {
@@ -270,30 +302,26 @@ return view.extend({
 			wallpapers, 'default');
 
 		const own = section.taboption('appearance', form.DummyValue, '_own_wallpaper', 'Своё изображение',
-			'JPG, PNG или WebP до 15 МБ. Сжимается до JPEG не более 256 КиБ и сохраняется на роутере для всех устройств. Новый файл заменяет предыдущий. Фон доступен на странице входа, не используйте личные изображения.');
+			'JPG, PNG или WebP до 15 МБ. Сжимается до JPEG не более 256 КиБ и сохраняется на роутере для всех устройств. Замена и удаление выполняются при сохранении. «Сброс» отменяет предпросмотр. Фон доступен на странице входа, не используйте личные изображения.');
 		own.renderWidget = function() {
 			const input = E('input', { type:'file', accept:'image/jpeg,image/png,image/webp', 'aria-label':'Выбрать свой фон' });
 			const status = E('span', { role:'status' });
 			const remove = E('button', { type:'button', class:'btn' }, ['Удалить своё изображение']);
 			if (this.map.readonly || this.readonly) { input.disabled = true; remove.disabled = true; }
 			const readonly = input.disabled;
-			function refresh(select, detail) {
-				const radio = document.querySelector('[data-name="wallpaper"] input[value="custom"]');
-				if (select && radio && !radio.disabled) radio.click();
-				document.dispatchEvent(new CustomEvent('dm-appearance', { detail }));
-			}
-			let serial = 0;
+			map.removePhoto = remove;
+			const active = () => map.removePhoto === remove && input.isConnected;
 			input.addEventListener('change', async () => {
-				const token = ++serial, file = input.files[0];
+				const file = input.files[0];
 				if (!file) return;
 				if (!['image/jpeg','image/png','image/webp'].includes(file.type) || file.size > 15*1024*1024) { status.textContent = 'Допустимы JPG, PNG и WebP до 15 МБ.'; return; }
-				input.disabled = remove.disabled = true;
-				status.textContent = 'Обработка и загрузка фона…';
+				map.processing = input.disabled = remove.disabled = true;
+				status.textContent = 'Обработка изображения…';
 				const url = URL.createObjectURL(file);
 				try {
 					const img = new Image();
 					await new Promise((resolve,reject) => { img.onload=resolve; img.onerror=reject; img.src=url; });
-					if (token !== serial) return;
+					if (!active()) return;
 					if (!img.naturalWidth || !img.naturalHeight || img.naturalWidth*img.naturalHeight > 50000000) throw new Error('size');
 					const scale = Math.min(1,1600/Math.max(img.naturalWidth,img.naturalHeight));
 					const canvas = document.createElement('canvas');
@@ -322,25 +350,31 @@ return view.extend({
 					}
 					const best=bins.reduce((a,b)=>a.w>b.w?a:b);
 					const color=best.w?'#'+[best.r,best.g,best.b].map(v=>Math.round(v/best.w*255).toString(16).padStart(2,'0')).join(''):'#8c99aa';
-					const result = await replaceWallpaper(encoded,color);
-					if (result?.status !== 'saved' || !/^#[0-9a-f]{6}$/i.test(result.color || '') || !/^[0-9a-f]{64}$/.test(result.revision || '')) throw new Error(result?.status || 'rpc');
-					refresh(true,{customColor:result.color,customRevision:result.revision});
-					status.textContent='Фон сохранён на роутере. Для применения на всех устройствах нажмите «Сохранить и применить».';
-				} catch { status.textContent='Не удалось обработать или сохранить фон. Проверьте права, свободное место и размер файла. Прежний файл сохраняется при ошибке записи.'; }
-				finally { URL.revokeObjectURL(url); input.value=''; input.disabled=remove.disabled=readonly; }
+					map.pendingPhoto = { encoded, color };
+					map.customRadio.disabled = false;
+					map.customRadio.click();
+					document.dispatchEvent(new CustomEvent('dm-appearance', { detail: { preview: { color, image } } }));
+					status.textContent = 'Предпросмотр. Для замены сохраните настройки с выбранным пунктом «Свой фон».';
+				} catch {
+					status.textContent = 'Не удалось обработать изображение. Проверьте формат и размер файла.';
+				} finally {
+					URL.revokeObjectURL(url);
+					if (active()) {
+						map.processing = false;
+						input.value = '';
+						input.disabled = readonly;
+						remove.disabled = readonly || map.customRadio.disabled;
+					}
+				}
 			});
-			remove.addEventListener('click', async () => {
-				if (readonly) return;
-				++serial; input.value=''; input.disabled=remove.disabled=true;
-				try {
-					const result=await removeWallpaper();
-					if (result?.status !== 'removed') throw new Error(result?.status || 'rpc');
-					const selected=document.querySelector('[data-name="wallpaper"] input[value="custom"]');
-					if (selected?.checked) document.querySelector('[data-name="wallpaper"] input[value="default"]')?.click();
-					refresh(false,{customColor:'',customRevision:''});
-					status.textContent='Собственный фон удалён с роутера.';
-				} catch { status.textContent='Не удалось удалить файл с роутера.'; }
-				finally { input.disabled=remove.disabled=readonly; }
+			remove.addEventListener('click', () => {
+				if (readonly || !active()) return;
+				map.pendingPhoto = null;
+				if (map.customRadio.checked)
+					document.querySelector('[data-name="wallpaper"] input[value="default"]').click();
+				map.customRadio.disabled = remove.disabled = true;
+				document.dispatchEvent(new CustomEvent('dm-appearance', { detail: { preview: null } }));
+				status.textContent = 'Свой фон будет удалён при сохранении. Для отмены нажмите «Сброс».';
 			});
 			return E('div', {class:'dm-own-wallpaper'}, [input,remove,status]);
 		};

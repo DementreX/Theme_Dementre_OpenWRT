@@ -32,12 +32,19 @@ L = new LuCI({scriptname:'/cgi-bin/luci',media:'/luci-static/dementre',
 </div></body></html>"""
 
 
+photo_calls = []
+
 def rpc(request):
     params = request.get("params", [])
     result = {}
     if len(params) >= 4:
         obj, method, args = params[1:4]
-        if method == "access":
+        if obj == "dementre.wallpaper":
+            photo_calls.append(method)
+            result = {"begin":{"status":"ready","token":"a"*32}, "append":{"status":"appended"},
+                      "replace":{"status":"saved","color":"#bc44a9","revision":"b"*64},
+                      "remove":{"status":"removed"}}[method]
+        elif method == "access":
             result = {"access": True}
         elif obj == "uci" and args.get("config") == "dementre":
             if method == "get":
@@ -110,6 +117,48 @@ with sync_playwright() as pw:
     page.get_by_role("radio", name="Светлая").check()
     expect(root).to_have_attribute("data-darkmode", "false")
     assert page.evaluate("document.documentElement.scrollWidth <= innerWidth")
+    # Выбор файла и сброс не должны изменять изображение на роутере.
+    custom = page.locator('.dm-wallpapers input[value="custom"]')
+    expect(custom).to_be_disabled()
+    photo = {"name":"фон.png", "mimeType":"image/png", "buffer":page.screenshot()}
+    def upload():
+        page.locator('input[type=file]').set_input_files(photo)
+        expect(custom).to_be_checked()
+        assert "data:image/jpeg" in page.evaluate("getComputedStyle(document.body,'::before').backgroundImage")
+    def reset():
+        page.get_by_role("button", name="Reset", exact=True).click()
+        page.locator('li[data-tab="appearance"] a').click()
+    upload()
+    reset()
+    expect(custom).to_be_disabled()
+    assert not photo_calls
+    upload()
+    previous = custom.element_handle()
+    page.get_by_role("button", name="Save", exact=True).click()
+    page.wait_for_function("input => !input.isConnected", arg=previous)
+    page.wait_for_load_state("networkidle")
+    expect(custom).to_be_checked()
+    expect(root).to_have_attribute("data-dm-custom-revision","b"*64,timeout=12000)
+    page.wait_for_load_state("networkidle")
+    assert photo_calls[0]=="begin" and "append" in photo_calls and photo_calls[-1]=="replace"
+    page.locator('li[data-tab="appearance"] a').click()
+    remove = page.locator('.dm-own-wallpaper button')
+    remove.click()
+    expect(custom).to_be_disabled()
+    reset()
+    expect(custom).to_be_checked()
+    assert "remove" not in photo_calls
+    remove.click()
+    previous = custom.element_handle()
+    page.get_by_role("button", name="Save", exact=True).click()
+    page.wait_for_function("input => !input.isConnected", arg=previous)
+    page.wait_for_load_state("networkidle")
+    expect(root).to_have_attribute("data-dm-custom-revision","")
+    page.wait_for_load_state("networkidle")
+    assert photo_calls[-1]=="remove"
+    page.locator('li[data-tab="appearance"] a').click()
+    expect(custom).to_be_disabled()
+    page.get_by_role("radio", name="Светлая").check()
     expect(page.locator('.dm-wallpapers input:checked')).to_have_value('default')
     assert page.locator('.dm-wallpapers .cbi-radio').evaluate_all(
         'xs => xs.length === 17 && xs.every(x => x.offsetHeight > 70)')
@@ -154,7 +203,9 @@ with sync_playwright() as pw:
     toggle.check()
     slider.fill("70")
     side.fill("35")
+    previous = custom.element_handle()
     page.get_by_role("button", name="Save", exact=True).click()
+    page.wait_for_function("input => !input.isConnected", arg=previous)
     page.wait_for_function("() => document.querySelector('input[type=range]')?.value === '70'")
     page.wait_for_load_state("networkidle")
     assert values["glass"] == "1" and values["transparency"] == "70" and values["snow"] == "1"
