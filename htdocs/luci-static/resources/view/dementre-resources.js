@@ -46,7 +46,7 @@ function details(root) {
 	const chart = E('div',{class:'dm-res-bar'}), legend = E('div',{class:'dm-res-legend'});
 	const zram = E('div',{class:'dm-res-zram'});
 	memory.append(E('small',{},['Оценка по RSS. Общие библиотеки могут учитываться в нескольких процессах.']),chart,legend,zram);
-	const tasks = block('Что сейчас нагружает роутер','dm-res-tasks');
+	const tasks = block('Нагрузка на роутер','dm-res-tasks');
 	const buttons = E('div',{class:'dm-res-tools'}), list = E('div',{class:'dm-res-list'});
 	const count = E('span');
 	tasks.append(buttons,list,E('div',{class:'dm-res-foot'},[count,E('a',{class:'btn',href:L.url('admin','status','processes')},['Все процессы →'])]));
