@@ -3,7 +3,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
 const src = fs.readFileSync(path.join(__dirname, '../htdocs/luci-static/resources/dementre.js'), 'utf8');
-const { rates, duration, preferredInterface, interfaceAddress, memoryUsage, clients, layout, sensor, recordTemperature, pingStats, validHost } = new Function('rpc', 'baseclass', src.replace('return baseclass.extend({ mount });', 'return { rates, duration, preferredInterface, interfaceAddress, memoryUsage, clients, layout, sensor, recordTemperature, pingStats, validHost };'))(
+const { rates, duration, preferredInterface, interfaceAddress, memoryUsage, clients, layout, sensor, recordTemperature, pingStats, validHost } = new Function('rpc', 'baseclass', src.replace('return baseclass.extend({ mount, memoryUsage, preferredInterface, telemetry, sensor, duration });', 'return { rates, duration, preferredInterface, interfaceAddress, memoryUsage, clients, layout, sensor, recordTemperature, pingStats, validHost };'))(
 	{ declare() {} }, { extend: () => ({}) }
 );
 const start = [100, 0, 0, 0, 0];

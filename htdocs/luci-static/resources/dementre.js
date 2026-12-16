@@ -851,4 +851,4 @@ function mount() {
 	update().then(() => poll.add(update, 3));
 }
 
-return baseclass.extend({ mount });
+return baseclass.extend({ mount, memoryUsage, preferredInterface, telemetry, sensor, duration });

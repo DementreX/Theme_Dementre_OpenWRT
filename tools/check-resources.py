@@ -1,0 +1,99 @@
+"""Проверка панели ресурсов с тестовыми показаниями роутера."""
+import argparse
+from pathlib import Path
+from shutil import which
+from urllib.parse import urlparse
+
+from playwright.sync_api import sync_playwright, expect
+
+parser = argparse.ArgumentParser()
+parser.add_argument("www", type=Path, help="каталог www из файловой системы OpenWrt")
+www = parser.parse_args().www
+htdocs = Path(__file__).resolve().parents[1] / "htdocs"
+html = """<!DOCTYPE html><html lang="ru" data-darkmode="true">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="/luci-static/bootstrap/cascade.css">
+<link rel="stylesheet" href="/luci-static/bootstrap/mobile.css" media="(max-width:854px)">
+<link rel="stylesheet" href="/luci-static/dementre/cascade.css">
+<script src="/luci-static/dementre/daylight.js"></script>
+<script>window.TR = {};</script>
+<script src="/luci-static/resources/cbi.js"></script>
+<body class="dm-admin" data-page="admin-dementre-resources">
+<div id="maincontent" class="container">
+<script src="/luci-static/resources/luci.js"></script>
+<script>
+const path = ['admin','dementre-resources'];
+L = new LuCI({scriptname:'/cgi-bin/luci',media:'/luci-static/dementre',
+    resource:'/luci-static/resources',requestpath:path,dispatchpath:path,pollinterval:5,
+    ubuspath:'/ubus/',sessionid:'test',nodespec:{satisfied:true,readonly:false}});
+</script>
+<div id="view"><script>L.require('ui').then(ui => ui.instantiateView('dementre-resources'));</script></div>
+</div></body></html>"""
+
+
+tick = 0
+
+def rpc(request):
+    params = request.get('params',[])
+    result = {}
+    if len(params)>=4:
+        obj, method = params[1:3]
+        if method == 'access':
+            result = {'access': True}
+        if method == 'board':
+            result = {'model':'Netis NX31'}
+        if method == 'info':
+            result = {'uptime':40000, 'memory':{'total':268435456,'free':67108864},'load':[32768,16384,8192],
+                      'root':{'used':40960,'total':102400},'tmp':{'used':20480,'total':131072}}
+        if method == 'dump':
+            result = {'interface':[{'interface':name,'l3_device':name,'up':True} for name in ['wan','lan']]}
+    return {'jsonrpc':'2.0','id':request['id'],'result':[0,result]}
+
+
+def route(r):
+    global tick
+    path = urlparse(r.request.url).path
+    if path.endswith('/cgi-exec'):
+        tick += 1
+        data = f"time {tick*3}\ncpu {tick*30} 0 0 {tick*70} 0 0 0 0\ncpu0 {tick*30} 0 0 {tick*70} 0 0 0 0\nnet wan {tick*375000} {tick*750000}\nnet lan {tick*1125000} 0\ncount 213\nmax 16384\n"
+        return r.fulfill(body=data+('53200 cpu-thermal' if tick<=2 else ''),content_type='text/plain')
+
+    if r.request.method == "POST":
+        data = r.request.post_data_json
+        return r.fulfill(json=[rpc(q) for q in data] if isinstance(data, list) else rpc(data))
+    if path == "/cgi-bin/luci/admin/dementre-resources":
+        return r.fulfill(body=html, content_type="text/html")
+    if path.startswith("/luci-static/"):
+        for base in (htdocs, www):
+            file = base / path[1:]
+            if file.is_file():
+                return r.fulfill(path=file)
+    return r.fulfill(json={})
+
+
+with sync_playwright() as pw:
+    browser = pw.chromium.launch(executable_path=which("chromium"))
+    page = browser.new_page(viewport={"width": 320, "height": 844})
+    errors = []
+    page.on("pageerror", lambda error: errors.append(str(error)))
+    page.route("**/*", route)
+    page.set_default_timeout(8000)
+    page.goto("http://luci.test/cgi-bin/luci/admin/dementre-resources")
+
+    expect(page.locator('.dm-res-ram > strong')).to_contain_text('75')
+    expect(page.locator('.dm-res-cpu > strong')).to_have_text('30 %',timeout=9000)
+    expect(page.locator('.dm-res-temp > strong')).to_contain_text('53,2')
+    expect(page.locator('.dm-res-rx > strong')).to_contain_text('↓ 1')
+    page.locator('.dm-res-rx select').select_option('lan')
+    expect(page.locator('.dm-res-rx > strong')).to_contain_text('↓ 3',timeout=8500)
+    expect(page.locator('.dm-res-temp small')).to_have_text('Датчик недоступен')
+    page.locator('.dm-res-tools button').click()
+    expect(page.locator('.dm-res-tools button')).to_have_text('Продолжить')
+    page.locator('.dm-res-tools select').select_option('15')
+    expect(page.locator('.dm-res-axis').first).to_contain_text('15 мин')
+    for width in [320,390,768,1366]:
+        page.set_viewport_size(dict(width=width,height=900))
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), width
+    assert not errors, errors
+    browser.close()
+print('Проверены показания, смена интерфейса, пауза, период и мобильная вёрстка')

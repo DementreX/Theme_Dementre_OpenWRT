@@ -39,7 +39,22 @@ services)
 external4|external6)
 	uclient-fetch "-${1#external}" -q -T 8 -O - https://ipwho.is/ | head -c 16384
 	;;
-temperature)
+resources|temperature)
+	if [ "$1" = resources ]; then
+		# Счётчики ядра без аргументов процессов и адресов клиентов.
+		read -r stamp rest < /proc/uptime && echo "time $stamp"
+		while read -r cpu user nice system idle wait irq soft steal rest; do
+			case "$cpu" in cpu|cpu[0-9]*) ;; *) break ;; esac
+			echo "$cpu $user $nice $system $idle $wait $irq $soft $steal"
+		done < /proc/stat
+		while read -r dev rx packets errors drop fifo frame compressed multicast tx rest; do
+			case "$dev" in *:) echo "net ${dev%:} $rx $tx" ;; esac
+		done < /proc/net/dev
+		for field in count max; do
+			file="/proc/sys/net/netfilter/nf_conntrack_$field"
+			[ -r "$file" ] && read -r value < "$file" && echo "$field $value"
+		done
+	fi
 	for zone in /sys/class/thermal/thermal_zone* /sys/class/hwmon/hwmon*/temp*_input; do
 		case "$zone" in
 			*/temp*_input)

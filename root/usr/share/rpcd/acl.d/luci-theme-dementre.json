@@ -2,10 +2,15 @@
 	"luci-theme-dementre-monitor": {
 		"description": "Температура, сеть, службы, проверка связи и внешнего IP",
 		"read": {
+			"ubus": {
+				"system": [ "info", "board" ],
+				"network.interface": [ "dump" ]
+			},
 			"cgi-io": [
 				"exec"
 			],
 			"file": {
+				"/usr/libexec/dementre-monitor resources": [ "exec" ],
 				"/usr/libexec/dementre-monitor temperature": [
 					"exec"
 				],

@@ -7,6 +7,7 @@
 
 // Меню Dementre основано на модуле menu-bootstrap.js из LuCI (Apache-2.0).
 const icons = {
+	'dementre-resources': 'M3 3v18h18M7 16v-5m5 5V5m5 11V8',
 	install: 'M12 5v14M5 12h14',
 	status: 'M3 12h4l3-9 4 18 3-9h4',
 	network: 'M9 3h6v5H9zM3 16h6v5H3zM15 16h6v5h-6zM12 8v4M6 16v-4h12v4',
@@ -543,7 +544,7 @@ return baseclass.extend({
 		// В сеансе до обновления могла сохраниться старая ссылка в «Системе».
 		const cached = session.getLocalData('menu')?.children?.admin?.children;
 		const hadManager = !!cached?.services?.children?.['zapret-manager'];
-		if (cached?.system?.children?.dementre?.title ||
+		if ((cached && !cached['dementre-resources']) || cached?.system?.children?.dementre?.title ||
 			(cached && options.zm && hadManager !== (options.zm === 'present')))
 			ui.menu.flushCache();
 		ui.menu.load().then(tree => {
