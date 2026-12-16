@@ -10,13 +10,136 @@ const interfaces = rpc.declare({ object: 'network.interface', method: 'dump', ex
 const format = (n, digits = 1) => Number.isFinite(n)
 	? n.toLocaleString('ru-RU', { maximumFractionDigits: digits }) : '—';
 
+const leases = rpc.declare({ object:'luci-rpc', method:'getDHCPLeases', expect:{ '':{} } });
+const groups = [
+	[/^dnsmasq/, 'DNS (dnsmasq)', '#17b6cd'],
+	[/^(uhttpd|rpcd|luci|ucode)/, 'Панель и LuCI', '#a47af3'],
+	[/^(tg-ws-proxy|tgws)/, 'TG WS Proxy', '#f69545'],
+	[/^steer/, 'Steer', '#2ba7ea'],
+	[/^(hostapd|wpad|wpa_supplicant)/, 'Wi-Fi', '#d469a6'],
+	[/^(zapret|nfqws|tpws)/, 'Zapret', '#bf77ef'],
+	[/^(sing-box|xray|mihomo|vless)/, 'Прокси', '#66c399'],
+	[/^(ubus|procd|netifd|odhcp|dropbear|logd|cron|ntpd|urngd|watchdog)/, 'OpenWrt', '#94a4bc']
+];
+const mib = n => format(n/1048576) + ' МиБ';
+function rate(n) {
+	return !Number.isFinite(n) ? '—' : n < 1 ? format(n*1000)+' Кбит/с' : format(n,2)+' Мбит/с';
+}
+function processes(data, previous) {
+	const ticks = data.cpu.cpu?.[0] - previous?.cpu.cpu?.[0];
+	return [...data.tasks.values()].map(task => {
+		const last = previous?.tasks.get(task.id);
+		const delta = task.ticks - last?.ticks;
+		const cpu = ticks > 0 && delta >= 0 ? Math.min(100, 100*delta/ticks) : null;
+		const group = task.kernel ? [null,'Ядро Linux','#71839c'] :
+			groups.find(([pattern])=>pattern.test(task.name)) || [null,'Прочие','#7bb19c'];
+		return { ...task, cpu, label:group[1], color:group[2] };
+	});
+}
+
+function details(root) {
+	const block = (title, cls) => {
+		const node = E('section',{class:cls},[E('h3',{},[title])]);
+		root.append(node);
+		return node;
+	};
+	const memory = block('Кто сколько занимает','dm-res-memory');
+	const chart = E('div',{class:'dm-res-bar'}), legend = E('div',{class:'dm-res-legend'});
+	const zram = E('div',{class:'dm-res-zram'});
+	memory.append(E('small',{},['Оценка по RSS. Общие библиотеки могут учитываться в нескольких процессах.']),chart,legend,zram);
+	const tasks = block('Что сейчас нагружает роутер','dm-res-tasks');
+	const buttons = E('div',{class:'dm-res-tools'}), list = E('div',{class:'dm-res-list'});
+	const count = E('span');
+	tasks.append(buttons,list,E('div',{class:'dm-res-foot'},[count,E('a',{class:'btn',href:L.url('admin','status','processes')},['Все процессы →'])]));
+	const sensors = block('Датчики','dm-res-sensors');
+	const gauges = E('div');
+	sensors.append(gauges);
+	let sort = 'cpu', entries = [];
+	function renderList() {
+		const rows = entries.slice().sort((a,b)=>(b[sort]??-1)-(a[sort]??-1) || b.rss-a.rss);
+		count.textContent = 'Всего процессов · '+rows.length;
+		list.replaceChildren(E('div',{},['Программа','Компонент','ЦП','Память'].map(text=>E('b',{},[text]))));
+		for (const item of rows.slice(0,10)) {
+			list.append(E('div',{},[
+				E('span',{title:'PID '+item.id.split(':')[0]},[item.name]),
+				E('span',{class:'dm-res-badge',style:'--group:'+item.color},[item.label]),
+				E('span',{},[item.cpu == null ? '—' : format(item.cpu)+' %']),
+				E('span',{},[mib(item.rss)])
+			]));
+		}
+		for (const btn of buttons.children) btn.setAttribute('aria-pressed',String(btn.value===sort));
+	}
+	for (const [id,label] of [['cpu','По процессору'],['rss','По памяти']]) {
+		const button = E('button',{type:'button',class:'btn',value:id},[label]);
+		button.onclick = () => { sort=id; renderList(); };
+		buttons.append(button);
+	}
+	function meter(label, value, percent) {
+		const bar = E('div',{class:'dm-res-meter'});
+		bar.append(E('div',{},[E('span',{},[label]),E('strong',{},[value])]),
+			E('div',{class:'dm-res-track'},[E('i',{style:'width:'+Math.min(100,Math.max(0,percent))+'%;--scale:'+(10000/Math.max(1,percent))+'%'})]));
+		return bar;
+	}
+	return (data, previous, mem) => {
+		entries = processes(data,previous);
+		renderList();
+		const sums = new Map();
+		let sum = 0;
+		for (const item of entries) {
+			if (!item.rss) continue;
+			const bucket = sums.get(item.label) || { ...item, rss:0 };
+			bucket.rss += item.rss;
+			sums.set(item.label,bucket);
+			sum += item.rss;
+		}
+		const parts = [...sums.values()].sort((a,b)=>b.rss-a.rss);
+		const used = mem.total-mem.free;
+		if (used>sum) parts.push({label:'Ядро, буферы и прочая память',rss:used-sum,color:'#69758b'});
+		if (mem.free>=0) parts.push({label:'Свободно',rss:mem.free,color:'#475569'});
+		chart.replaceChildren();
+		legend.replaceChildren();
+		for (const part of parts) {
+			const label = part.label+' · '+mib(part.rss);
+			chart.append(E('i',{title:label,style:'background:'+part.color+';flex:'+part.rss+' 1 0'}));
+			legend.append(E('span',{},[E('i',{style:'background:'+part.color}),label]));
+		}
+		zram.replaceChildren();
+		const [size,original,compressed,physical] = data.zram;
+		if (size) {
+			zram.append(meter('ZRAM · сжатая подкачка',mib(original)+' из '+mib(size),100*original/size));
+			const stats = E('div',{class:'dm-res-zstats'});
+			for (const [label,value] of [['Без сжатия',mib(original)],['Сжато',mib(compressed)],
+				['Сжатие',compressed ? format(original/compressed)+'×' : '—'],['Занимает в памяти',mib(physical)]])
+				stats.append(E('div',{},[E('small',{},[label]),E('strong',{},[value])]));
+			zram.append(stats);
+		}
+		gauges.replaceChildren();
+		for (const [name,n] of data.temps)
+			gauges.append(meter(name,format(n)+' °C',n));
+		if (!data.temps.size) gauges.textContent = 'Нет доступных датчиков температуры';
+	};
+}
+
 function snapshot(raw) {
-	const data = { cpu: {}, net: {}, sensor: dm.sensor(raw) };
+	const data = { cpu: {}, net: {}, tasks:new Map(), temps:new Map(), zram:[0,0,0,0], sensor: dm.sensor(raw) };
 	for (const line of raw.split('\n')) {
 		const [key, ...fields] = line.trim().split(/\s+/);
 		if (/^cpu\d*$/.test(key) && fields.length === 8) {
 			const ticks = fields.map(Number);
 			data.cpu[key] = [ticks.reduce((a,b) => a+b, 0), ticks[3]+ticks[4]];
+		}
+		if (key === 'proc' && fields.length === 6) {
+			const [pid,start,ticks,kb,kernel,name] = fields;
+			const id = pid+':'+start;
+			data.tasks.set(id,{id,name,ticks:Number(ticks),rss:Number(kb)*1024,kernel:kernel==='1'});
+		}
+		if (key === 'zram' && fields.length === 4)
+			data.zram = data.zram.map((n,i)=>n+Number(fields[i]));
+		if (/^-?\d+$/.test(key) && fields.length && key>=-40000 && key<=150000) {
+			const label = fields.join(' ').replace(/^(cpu|soc)([-_ ]?thermal)?$/i,'Процессор').replace('2.4 GHz','2,4 ГГц').replace(' GHz',' ГГц');
+			let name = label, index = 1;
+			while (data.temps.has(name) && data.temps.get(name)!==key/1000) name = label+' '+(++index);
+			data.temps.set(name,key/1000);
 		}
 		if (key === 'net') data.net[fields[0]] = fields.slice(1).map(Number);
 		if (['time','count','max'].includes(key)) data[key] = Number(fields[0]);
@@ -91,12 +214,20 @@ return view.extend({
 		card('temp','Температура','°C');
 		card('load','Средняя нагрузка за 1 минуту','');
 		card('count','Отслеживаемые соединения','');
-		card('rx','Сетевой трафик','Мбит/с',null,['rx','tx']);
+		card('rx','Сеть сейчас','Мбит/с',null,['rx','tx']);
 		cards.rx.node.querySelector('h3').after(picker);
 		const cores = E('div', { class:'dm-res-cores' });
 		cards.cpu.detail.after(cores);
 		const storage = E('section', { class:'dm-res-storage' });
 		root.append(storage);
+		const more = E('div',{class:'dm-res-more'});
+		root.append(more);
+		const updateDetails = details(more);
+		const limit = E('progress',{'aria-label':'Заполнение таблицы соединений'});
+		cards.count.detail.after(limit);
+		const dhcp = E('small');
+		limit.after(dhcp);
+		let leaseTime = 0;
 		let rows = [], previous, paused = false, busy = false, selected, epoch = 0;
 		function draw() {
 			const now = rows.at(-1)?.t;
@@ -109,8 +240,15 @@ return view.extend({
 				c.start.textContent = '−' + period.value + ' мин';
 				c.scale.textContent = peak ? peak + ' ' + c.unit : 'Нет замеров';
 				c.value.textContent = Number.isFinite(latest[key]) ? format(latest[key],2) + ' ' + c.unit : '—';
-				if (key === 'rx') c.value.replaceChildren(E('span', {}, ['↓ '+format(latest.rx,3)]),
-					E('span', { class:'dm-res-out' }, ['↑ '+format(latest.tx,3)]));
+				if (key === 'rx') {
+					c.value.replaceChildren();
+					for (const name of ['rx','tx']) {
+						const samples = visible.map(r=>r[name]).filter(Number.isFinite);
+						const max = samples.length ? Math.max(...samples) : null;
+						c.value.append(E('span',{class:name==='tx'?'dm-res-out':'dm-res-in'},[
+							(name==='tx'?'↑ ':'↓ ')+rate(latest[name]), E('small',{},['пик '+rate(max)])]));
+					}
+				}
 			}
 		}
 		function disk(label, used, total, factor) {
@@ -124,8 +262,9 @@ return view.extend({
 			busy = true;
 			const ticket = epoch;
 			try {
-				const [sys, devices, raw] = await Promise.all([L.resolveDefault(info(),{}),
-					L.resolveDefault(interfaces(),[]), dm.telemetry('resources')]);
+				const [sys, devices, raw, clients] = await Promise.all([L.resolveDefault(info(),{}),
+					L.resolveDefault(interfaces(),[]), dm.telemetry('resources'),
+					Date.now()-leaseTime>=30000 ? L.resolveDefault(leases(),{}) : null]);
 				if (ticket !== epoch) return;
 				const data = snapshot(raw), mem = sys.memory || {}, t = Date.now();
 				if (previous && data.time <= previous.time) rows = [];
@@ -133,7 +272,7 @@ return view.extend({
 				const devicesUp = devices.filter(d => d.up && d.interface !== 'loopback' && (d.l3_device || d.device));
 				const names = devicesUp.map(d => d.interface);
 				if (JSON.stringify(names) !== JSON.stringify(Array.from(picker.options,o=>o.value)))
-					picker.replaceChildren(...names.map(n=>new Option(n,n)));
+					picker.replaceChildren(...devicesUp.map(d=>new Option(d.interface+(d.route?.some(r=>r.mask===0)?' · интернет':''),d.interface)));
 				const active = devicesUp.find(d=>d.interface===selected) || dm.preferredInterface(devicesUp);
 				picker.value = active?.interface || '';
 				picker.disabled = !active;
@@ -154,8 +293,16 @@ return view.extend({
 				cards.ram.detail.textContent = 'Занято '+format((mem.total-mem.free)/1048576)+' из '+format(mem.total/1048576)+' МиБ';
 				cards.temp.detail.textContent = data.sensor?.name || 'Датчик недоступен';
 				cards.load.detail.textContent = 'За 5 и 15 мин · '+format(sys.load?.[1]/65536,2)+' / '+format(sys.load?.[2]/65536,2);
-				cards.count.detail.textContent = data.max ? 'Лимит · '+format(data.max) : 'Лимит недоступен';
-				cards.rx.detail.textContent = dev ? 'Приём / передача · Мбит/с' : 'Нет активных интерфейсов';
+				cards.count.detail.textContent = data.max ? 'Из '+format(data.max)+' доступных' : 'Лимит недоступен';
+				limit.hidden = !data.max || !Number.isFinite(data.count);
+				if (!limit.hidden) { limit.max=data.max; limit.value=data.count; }
+				if (clients) {
+					const ids = new Set((clients.dhcp_leases || []).filter(l=>l.expires!==0).map(l=>l.macaddr || l.ipaddr).filter(Boolean));
+					dhcp.textContent = 'Устройств в сети (DHCPv4) · '+(Array.isArray(clients.dhcp_leases)?ids.size:'—');
+					leaseTime = t;
+				}
+				updateDetails(data,previous,mem);
+				cards.rx.detail.textContent = dev ? 'Приём / передача · '+dev : 'Нет активных интерфейсов';
 				storage.replaceChildren();
 				disk('Хранилище',sys.root?.used,sys.root?.total,1024);
 				disk('Временное хранилище',sys.tmp?.used,sys.tmp?.total,1024);

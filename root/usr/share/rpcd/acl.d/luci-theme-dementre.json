@@ -4,6 +4,7 @@
 		"read": {
 			"ubus": {
 				"system": [ "info", "board" ],
+				"luci-rpc": [ "getDHCPLeases" ],
 				"network.interface": [ "dump" ]
 			},
 			"cgi-io": [

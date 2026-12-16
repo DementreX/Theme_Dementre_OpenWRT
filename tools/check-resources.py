@@ -40,6 +40,8 @@ def rpc(request):
         obj, method = params[1:3]
         if method == 'access':
             result = {'access': True}
+        if method == 'getDHCPLeases':
+            result = {'dhcp_leases':[{'ipaddr':'192.168.1.5','expires':300}]}
         if method == 'board':
             result = {'model':'Netis NX31'}
         if method == 'info':
@@ -56,6 +58,9 @@ def route(r):
     if path.endswith('/cgi-exec'):
         tick += 1
         data = f"time {tick*3}\ncpu {tick*30} 0 0 {tick*70} 0 0 0 0\ncpu0 {tick*30} 0 0 {tick*70} 0 0 0 0\nnet wan {tick*375000} {tick*750000}\nnet lan {tick*1125000} 0\ncount 213\nmax 16384\n"
+        data += f'proc 12 20 {tick*10} 1024 0 uhttpd\nproc 23 30 {tick*2} 5120 0 dnsmasq\nzram 167772160 31457280 12582912 15728640\n'
+        if tick<=2:
+            data += '48000 Wi-Fi 2.4 GHz\n48000 Wi-Fi 5 GHz\n'
         return r.fulfill(body=data+('53200 cpu-thermal' if tick<=2 else ''),content_type='text/plain')
 
     if r.request.method == "POST":
@@ -84,11 +89,20 @@ with sync_playwright() as pw:
     expect(page.locator('.dm-res-cpu > strong')).to_have_text('30 %',timeout=9000)
     expect(page.locator('.dm-res-temp > strong')).to_contain_text('53,2')
     expect(page.locator('.dm-res-rx > strong')).to_contain_text('↓ 1')
+    expect(page.locator('.dm-res-count')).to_contain_text('DHCPv4) · 1')
+    expect(page.locator('.dm-res-rx')).to_contain_text('пик 2 Мбит/с')
+    expect(page.locator('.dm-res-zstats')).to_contain_text('2,5×')
+    expect(page.locator('.dm-res-sensors')).to_contain_text('Wi-Fi 5 ГГц')
+    first = page.locator('.dm-res-list > div').nth(1)
+    expect(first).to_contain_text('uhttpd')
+    expect(first).to_contain_text('10 %')
+    page.get_by_text('По памяти',exact=True).click()
+    expect(first).to_contain_text('dnsmasq')
     page.locator('.dm-res-rx select').select_option('lan')
     expect(page.locator('.dm-res-rx > strong')).to_contain_text('↓ 3',timeout=8500)
     expect(page.locator('.dm-res-temp small')).to_have_text('Датчик недоступен')
-    page.locator('.dm-res-tools button').click()
-    expect(page.locator('.dm-res-tools button')).to_have_text('Продолжить')
+    page.locator('.dm-res-head button').click()
+    expect(page.locator('.dm-res-head button')).to_have_text('Продолжить')
     page.locator('.dm-res-tools select').select_option('15')
     expect(page.locator('.dm-res-axis').first).to_contain_text('15 мин')
     for width in [320,390,768,1366]:

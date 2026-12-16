@@ -54,6 +54,35 @@ resources|temperature)
 			file="/proc/sys/net/netfilter/nf_conntrack_$field"
 			[ -r "$file" ] && read -r value < "$file" && echo "$field $value"
 		done
+		# Читаем только имя, время запуска, тики ЦП и резидентную память.
+		# Процессы могут завершиться между обходом каталога и чтением файла.
+		awk 'BEGIN {
+			for (i=1; i<ARGC; i++) {
+				file=ARGV[i]
+				if ((getline line < file) <= 0) { close(file); continue }
+				close(file)
+				if (!match(line, /\(.*\) /)) continue
+				name=substr(line,RSTART+1,RLENGTH-3)
+				gsub(/[^a-zA-Z0-9._:+@\/-]/,"_",name)
+				pid=substr(line,1,RSTART-2)
+				split(substr(line,RSTART+RLENGTH),a," ")
+				sub(/stat$/, "status", file)
+				rss=0
+				while ((getline item < file)>0) {
+					if (item ~ /^VmRSS:/) { split(item,m," "); rss=m[2]; break }
+				}
+				close(file)
+				printf "proc %s %s %.0f %s %d %s\n",pid,a[20],a[12]+a[13],rss,int(a[7]/2097152)%2,name
+			}
+			exit
+		}' /proc/[0-9]*/stat
+		while read -r dev rest; do
+			case "$dev" in /dev/zram[0-9]*) ;; *) continue ;; esac
+			dir=/sys/block/${dev##*/}
+			read -r size < "$dir/disksize" || continue
+			read -r original compressed used rest < "$dir/mm_stat" || continue
+			echo "zram $size $original $compressed $used"
+		done < /proc/swaps
 	fi
 	for zone in /sys/class/thermal/thermal_zone* /sys/class/hwmon/hwmon*/temp*_input; do
 		case "$zone" in
@@ -64,6 +93,31 @@ resources|temperature)
 				file=$zone/temp
 				read -r name < "$zone/type" || continue ;;
 		esac
+		if [ "$1" = resources ]; then
+			case "$zone" in
+				*/temp*_input)
+					path=$(readlink -f "${zone%/*}")
+					case "$path" in
+						*/ieee80211/phy*/*)
+							phy=${path#*/ieee80211/}
+							phy=${phy%%/*}
+							name="Wi-Fi $phy"
+							for radio in /sys/class/ieee80211/"$phy"/device/net/*; do
+								[ -r "$radio/phy80211/name" ] || continue
+								read -r id < "$radio/phy80211/name" || continue
+								[ "$id" = "$phy" ] || continue
+								band=$(iw dev "${radio##*/}" info | awk '/channel [0-9]+ \(/ {
+									sub(/^\(/,"",$3); f=$3+0
+									if (f>=2400 && f<2500) print "2.4"
+									else if (f>=4900 && f<5925) print "5"
+									else if (f>=5925 && f<7125) print "6"
+									exit
+								}')
+								[ -n "$band" ] && { name="Wi-Fi $band GHz"; break; }
+							done ;;
+					esac ;;
+			esac
+		fi
 		read -r value < "$file" || continue
 		printf '%s %s\n' "$value" "$name"
 	done
