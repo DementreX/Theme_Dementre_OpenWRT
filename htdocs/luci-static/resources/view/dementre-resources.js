@@ -4,6 +4,8 @@
 'require ui';
 'require dementre as dm';
 
+const getLayout = rpc.declare({ object:'dementre.layout', method:'get', expect:{ '':{} }, reject:true });
+const saveLayout = rpc.declare({ object:'dementre.layout', method:'save', params:['widgets'], expect:{ '':{} }, reject:true });
 const info = rpc.declare({ object: 'system', method: 'info', expect: { '': {} } });
 const board = rpc.declare({ object: 'system', method: 'board', expect: { '': {} } });
 const interfaces = rpc.declare({ object: 'network.interface', method: 'dump', expect: { interface: [] } });
@@ -322,8 +324,10 @@ function plot(svg, rows, keys, range, now, fixed) {
 }
 
 return view.extend({
-	load() { return L.resolveDefault(board(), {}); },
-	render(device) {
+	load() {
+		return Promise.all([L.resolveDefault(board(), {}), L.resolveDefault(getLayout(), {})]);
+	},
+	render([device, layout]) {
 		const root = E('div', { id: 'dm-resources' });
 		const state = E('span'), runtime = E('span'), picker = E('select', { 'aria-label':'Сетевой интерфейс' });
 		const period = E('select', { 'aria-label':'Период графиков' }, [1,5,15].map(n => E('option', { value:String(n) }, [n + ' мин'])));
@@ -451,10 +455,21 @@ return view.extend({
 		const allIds=[...widgetNodes.keys()];
 		const layoutKey='dementre.resources.widgets.v1.'+L.env.scriptname;
 		let activeWidgets=new Set(firstIds);
-		try {
-			const saved=JSON.parse(localStorage.getItem(layoutKey));
-			if (Array.isArray(saved)) activeWidgets=new Set(saved.filter(id=>allIds.includes(id)));
-		} catch { /* Сохраняем исходную раскладку. */ }
+		let legacy = false;
+		if (layout.widgets) {
+			activeWidgets = new Set(layout.widgets.split(',').filter(id=>allIds.includes(id)));
+		} else if (layout.widgets === '') {
+			// Старый выбор доступен до первого сохранения общей раскладки.
+			try {
+				const saved = JSON.parse(localStorage.getItem(layoutKey));
+				if (Array.isArray(saved)) {
+					activeWidgets = new Set(saved.filter(id=>allIds.includes(id)));
+					legacy = true;
+				}
+			} catch { /* Используем первый набор. */ }
+		} else {
+			ui.addNotification(null,E('p',{},['Не удалось прочитать раскладку роутера. Показан первый набор.']));
+		}
 		const empty=E('section',{class:'dm-res-empty'},['Виджеты отключены. Нажмите «Виджеты», чтобы выбрать нужные.']);
 		root.append(empty);
 		function applyWidgets() {
@@ -492,16 +507,31 @@ return view.extend({
 			for (const [label,ids] of [['Набор 1',firstIds],['Набор 2',secondIds],['Все',allIds],['Отключить все',[]]])
 				presets.append(button(label,()=>{ draft=new Set(ids); renderList(); }));
 			renderList();
+			const message = E('p',{role:'status'},[legacy
+				? 'Показан прежний выбор браузера. Нажмите «Сохранить», чтобы применить его на всех устройствах.'
+				: 'Раскладка сохраняется на роутере для всех устройств.']);
 			const actions=E('div',{class:'dm-menu-actions'},[
 				button('Отмена',()=>ui.hideModal()),
-				button('Сохранить',()=>{
+				button('Сохранить',async ()=>{
+					const widgets = allIds.filter(id=>draft.has(id)).join(',') || 'none';
+					const controls = [...actions.children,...presets.children,...list.querySelectorAll('input')];
+					controls.forEach(el=>{ el.disabled=true; });
+					message.textContent='Сохранение на роутере…';
+					try {
+						const result = await saveLayout(widgets);
+						if (result.widgets !== widgets) throw new Error();
+					} catch {
+						controls.forEach(el=>{ el.disabled=false; });
+						message.textContent='Не удалось сохранить раскладку. Проверьте права на изменение настроек темы и повторите попытку.';
+						return;
+					}
 					activeWidgets=new Set(draft);
-					try { localStorage.setItem(layoutKey,JSON.stringify([...activeWidgets])); }
-					catch { ui.addNotification(null,E('p',{},['Настройки действуют до перезагрузки страницы.'])); }
-					ui.hideModal();
-					applyWidgets(); draw(); drawNetwork();
+					legacy=false;
+					try { localStorage.removeItem(layoutKey); } catch { /* Общая раскладка уже сохранена. */ }
+					if (actions.isConnected) ui.hideModal();
+					applyWidgets(); draw(); drawNetwork(); drawCombined();
 				},true)]);
-			ui.showModal('Виджеты мониторинга',[E('p',{},['Выберите любые виджеты из двух наборов. Общие карточки доступны в обоих. Выбор сохраняется в этом браузере.']),presets,list,actions]);
+			ui.showModal('Виджеты мониторинга',[message,presets,list,actions]);
 		};
 		const limit = E('progress',{'aria-label':'Заполнение таблицы соединений'});
 		cards.count.detail.after(limit);
