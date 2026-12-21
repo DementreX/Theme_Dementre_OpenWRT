@@ -95,14 +95,21 @@ function details(root) {
 		}
 		if (!sensorRows.size) gauges.textContent='Нет доступных датчиков температуры';
 	}
+	const search = E('input',{type:'search',class:'dm-res-filter',placeholder:'Имя, компонент или PID',
+		'aria-label':'Поиск процессов',autocomplete:'off'});
+	buttons.after(search);
+	search.oninput = renderList;
 	let sort = 'cpu', entries = [];
 	function renderList() {
-		const rows = entries.slice().sort((a,b)=>(b[sort]??-1)-(a[sort]??-1) || b.rss-a.rss);
-		count.textContent = 'Всего процессов · '+rows.length;
+		const query = search.value.trim().toLowerCase();
+		const rows = entries.filter(item=>!query || item.id.split(':')[0]===query ||
+			item.name.toLowerCase().includes(query) || item.label.toLowerCase().includes(query)).sort((a,b)=>(b[sort]??-1)-(a[sort]??-1) || b.rss-a.rss);
+		count.textContent = query ? 'Найдено · '+rows.length+' из '+entries.length : 'Всего процессов · '+rows.length;
 		list.replaceChildren(E('div',{},['Программа','Компонент','ЦП','Память'].map(text=>E('b',{},[text]))));
+		if (!rows.length) list.append(E('div',{class:'dm-res-none'},[query?'Совпадений нет':'Нет данных']));
 		for (const item of rows.slice(0,10)) {
 			list.append(E('div',{},[
-				E('span',{title:'PID '+item.id.split(':')[0]},[item.name]),
+				E('span',{},[item.name,E('small',{},['PID '+item.id.split(':')[0]])]),
 				E('span',{class:'dm-res-badge',style:'--group:'+item.color},[item.label]),
 				E('span',{},[item.cpu == null ? '—' : format(item.cpu)+' %']),
 				E('span',{},[mib(item.rss)])
@@ -234,6 +241,64 @@ function speed(a, b, dev, index) {
 	return dt > 0 && dt < 10 && delta >= 0 ? delta * 8 / dt / 1e6 : null;
 }
 
+// Просмотр сохранённого замера без дополнительных запросов к роутеру.
+function inspector(svg, title, keys, unit) {
+	const box = E('div', { class:'dm-probe', tabindex:0, role:'group',
+		'aria-label':title+' — выберите замер касанием или стрелками' });
+	const marker = E('i'), tip = E('output');
+	svg.before(box);
+	box.append(svg, marker, tip);
+	let samples = [], now, range, selected = null;
+	function show(row) {
+		selected = row?.t ?? null;
+		box.classList.toggle('dm-probing', !!row);
+		if (!row) { tip.textContent = ''; return; }
+		const x = 1 - (now-row.t)/range;
+		box.style.setProperty('--pos', (100*x)+'%');
+		const values = keys.map(key => {
+			if (key === 'rx' || key === 'tx') return (key==='rx'?'↓ ':'↑ ')+rate(row[key]);
+			const prefix = keys.length===1 ? '' : {cpu:'CPU ',ram:'RAM ',temp:'Темп. '}[key];
+			return prefix + (Number.isFinite(row[key]) ? format(row[key],2)+' '+(unit ?? (key==='temp'?'°C':'%')) : '—');
+		});
+		const date = new Date(row.t);
+		tip.textContent = date.toLocaleTimeString('ru-RU') +
+			(keys[0]==='rx' ? ','+String(date.getMilliseconds()).padStart(3,'0') : '') + ' · '+values.join(' · ');
+	}
+	function point(event) {
+		if (!samples.length) return;
+		const bounds = box.getBoundingClientRect();
+		const target = now - range*(1-(event.clientX-bounds.left)/bounds.width);
+		const nearest = samples.reduce((a,b)=>Math.abs(a.t-target)<=Math.abs(b.t-target)?a:b);
+		show(nearest);
+	}
+	box.onpointerdown = point;
+	box.onpointermove = event => { if (event.pointerType==='mouse' || event.buttons) point(event); };
+	box.onpointerleave = event => { if (event.pointerType==='mouse') show(null); };
+	box.onblur = () => show(null);
+	box.onkeydown = event => {
+		if (event.key==='Escape') { show(null); return; }
+		if (!samples.length || !['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) return;
+		event.preventDefault();
+		const index = samples.findIndex(r=>r.t===selected);
+		const next = event.key==='Home' ? 0 : event.key==='End' || index<0 ? samples.length-1 :
+			index+(event.key==='ArrowRight'?1:-1);
+		show(samples[Math.max(0,Math.min(samples.length-1,next))]);
+	};
+	return (visible, time, duration) => {
+		samples = visible.filter(row => keys.some(key => Number.isFinite(row[key])));
+		now = time;
+		range = duration;
+		if (selected!==null) show(samples.find(r=>r.t===selected));
+	};
+}
+
+function summary(rows, key, unit) {
+	const values = rows.map(r=>r[key]).filter(Number.isFinite);
+	if (!values.length) return '';
+	const mean = values.reduce((a,b)=>a+b,0)/values.length;
+	return 'Мин. '+format(Math.min(...values),2)+' · Сред. '+format(mean,2)+' · Макс. '+format(Math.max(...values),2)+' '+unit;
+}
+
 function plot(svg, rows, keys, range, now, fixed) {
 	const points = rows.flatMap(row => keys.map(k => row[k])).filter(Number.isFinite);
 	const low = Math.min(0,...points);
@@ -245,7 +310,7 @@ function plot(svg, rows, keys, range, now, fixed) {
 			if (!Number.isFinite(row[key])) { last = 0; continue; }
 			const x = 400 * (1 - (now-row.t)/range);
 			const y = 93 - (row[key]-low) / (peak-low) * 87;
-			d += (last && row.t-last < 10000 ? 'L' : 'M') + x.toFixed(2) + ',' + y.toFixed(2);
+			d += (last && !row.gap && row.t-last < 10000 ? 'L' : 'M') + x.toFixed(2) + ',' + y.toFixed(2);
 			last = row.t;
 		}
 		path.setAttribute('d', d);
@@ -262,7 +327,11 @@ return view.extend({
 		const root = E('div', { id: 'dm-resources' });
 		const state = E('span'), runtime = E('span'), picker = E('select', { 'aria-label':'Сетевой интерфейс' });
 		const period = E('select', { 'aria-label':'Период графиков' }, [1,5,15].map(n => E('option', { value:String(n) }, [n + ' мин'])));
-		period.value = '1';
+		const periodKey = 'dementre.resources.period.' + L.env.scriptname;
+		try {
+			const stored = localStorage.getItem(periodKey);
+			if (['1','5','15'].includes(stored)) period.value = stored;
+		} catch { /* Используем первый вариант. */ }
 		const intervals = { '500':'0,5 сек', '1000':'1 сек', '2000':'2 сек', '3000':'3 сек' };
 		const intervalKey = 'dementre.resources.interval.' + L.env.scriptname;
 		const interval = E('select', { 'aria-label':'Частота обновления' },
@@ -278,7 +347,7 @@ return view.extend({
 		const grid = E('div', { class:'dm-res-grid' });
 		root.append(E('section', { class:'dm-res-head' }, [
 			E('div', {}, [E('h2', {}, ['Мониторинг ресурсов']), E('strong', {}, [device.model || device.hostname || 'OpenWrt']), runtime]),
-			E('div', { class:'dm-res-tools' }, [E('label',{class:'dm-res-interval'},[E('span',{},['Обновление']),interval]),period, pause, customize]), state
+			E('div', { class:'dm-res-tools' }, [E('label',{class:'dm-res-interval'},[E('span',{},['Обновление']),interval]),E('label',{class:'dm-res-interval'},[E('span',{},['Период']),period]), pause, customize]), state
 		]), grid);
 		const cards = {};
 		const widgetNodes = new Map();
@@ -294,7 +363,9 @@ return view.extend({
 				E('div', { class:'dm-res-axis' }, [start, scale, E('span', {}, ['сейчас'])])
 			]);
 			grid.append(register(key,node));
-			cards[key] = { node, value, detail, unit, fixed, keys, svg, scale, start };
+			const stats = E('div',{class:'dm-res-summary'});
+			node.append(stats);
+			cards[key] = { inspect:inspector(svg,title,keys,unit), stats, node, value, detail, unit, fixed, keys, svg, scale, start };
 		}
 		card('cpu','CPU','%',100);
 		card('ram','RAM','%',100);
@@ -359,6 +430,7 @@ return view.extend({
 				E('span',{class:'dm-res-series-temp'},['Температура, °C'])]),
 			E('div',{class:'dm-res-chart-grid'},[leftAxis,combinedSvg,rightAxis]),timeAxis]));
 		overview.append(combined);
+		const inspectCombined = inspector(combinedSvg,'Общий график',['cpu','ram','temp']);
 		const coreMeters=E('div',{class:'dm-res-core-meters'});
 		const cpuModes=E('div',{class:'dm-res-cpu-modes'});
 		const corePanel=register('core-panel',E('section',{class:'dm-res-core-panel'},[
@@ -468,6 +540,8 @@ return view.extend({
 			cards.rx.value.textContent = '—';
 			volume.textContent='Трафик · ↓ — / ↑ —';
 			cards.rx.svg.replaceChildren();
+			cards.rx.stats.textContent = '';
+			cards.rx.inspect([],0,1);
 			cards.rx.scale.textContent = 'Нет замеров';
 			cards.rx.detail.textContent = dev ? 'Приём / передача · '+dev+' · обновление 250 мс' : 'Нет активных интерфейсов';
 			scheduleNetwork(true);
@@ -478,16 +552,21 @@ return view.extend({
 			const range=Number(period.value)*60000;
 			const visible=networkRows.filter(r=>now-r.t<=range);
 			const latest=visible.at(-1);
+			c.inspect(visible,now,range);
 			const peak=plot(c.svg,visible,c.keys,range,now,c.fixed);
 			c.start.textContent='−'+period.value+' мин';
 			c.scale.textContent=peak?peak+' '+c.unit:'Нет замеров';
 			c.value.replaceChildren();
+			const averages = [];
 			for (const name of ['rx','tx']) {
 				const samples=visible.map(r=>r[name]).filter(Number.isFinite);
 				const max=samples.length?Math.max(...samples):null;
+				const average = samples.length ? samples.reduce((a,b)=>a+b,0)/samples.length : null;
+				averages.push((name==='rx'?'↓ ':'↑ ')+rate(average));
 				c.value.append(E('span',{class:name==='tx'?'dm-res-out':'dm-res-in'},[
 					(name==='tx'?'↑ ':'↓ ')+rate(latest[name]), E('small',{},['пик '+rate(max)])]));
 			}
+			c.stats.textContent = 'Сред. '+averages.join(' · ');
 		}
 		async function refreshNetwork() {
 			if (stopped || paused || document.hidden || !activeWidgets.has('rx') || networkBusy || !networkDevice) return;
@@ -556,6 +635,8 @@ return view.extend({
 			for (const [key,c] of Object.entries(cards)) {
 				if (key === 'rx' || c.node.hidden) continue;
 				const latest = visible.at(-1);
+				c.inspect(visible,now,range);
+				c.stats.textContent = summary(visible,key,c.unit);
 				const peak = plot(c.svg,visible,c.keys,range,now,c.fixed);
 				c.start.textContent = '−' + period.value + ' мин';
 				c.scale.textContent = peak ? peak + ' ' + c.unit : 'Нет замеров';
@@ -566,6 +647,7 @@ return view.extend({
 			if (combined.hidden || !rows.length) return;
 			const now=rows.at(-1).t, range=Number(period.value)*60000;
 			const visible=rows.filter(r=>now-r.t<=range);
+			inspectCombined(visible,now,range);
 			const temps=visible.map(r=>r.temp).filter(Number.isFinite);
 			const low=Math.min(0,Math.floor(Math.min(0,...temps)/20)*20);
 			const high=Math.max(100,Math.ceil(Math.max(100,...temps)/20)*20);
@@ -637,7 +719,7 @@ return view.extend({
 					picker.replaceChildren(...devicesUp.map(d=>new Option(d.interface+(d.route?.some(r=>r.mask===0)?' · интернет':''),d.interface)));
 				networkDevices = devicesUp;
 				selectNetwork();
-				const row = { t, cpu:usage(previous?.cpu.cpu,data.cpu.cpu), ram:dm.memoryUsage(mem),
+				const row = { t, gap: !previous, cpu:usage(previous?.cpu.cpu,data.cpu.cpu), ram:dm.memoryUsage(mem),
 					temp:data.sensor?.value, load:sys.load?.[0]/65536, count:data.count };
 				rows.push(row);
 				rows = rows.filter(r=>t-r.t<=900000).slice(-1805);
@@ -677,7 +759,10 @@ return view.extend({
 				schedule(now);
 			}
 		}
-		period.onchange = () => { draw(); drawNetwork(); drawCombined(); };
+		period.onchange = () => {
+			try { localStorage.setItem(periodKey,period.value); } catch { /* Только в этой вкладке. */ }
+			draw(); drawNetwork(); drawCombined();
+		};
 		picker.onchange = () => { selected = picker.value; selectNetwork(); };
 		interval.onchange = () => {
 			if (!Object.prototype.hasOwnProperty.call(intervals,interval.value)) return;
