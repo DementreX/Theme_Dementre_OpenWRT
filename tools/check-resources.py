@@ -135,11 +135,19 @@ tick = 0
 traffic_tick = 0
 sensor_case = None
 
+router_layout = ''
+fail_save = False
+
 def rpc(request):
+    global router_layout
     params = request.get('params',[])
     result = {}
     if len(params)>=4:
         obj, method = params[1:3]
+        if obj == 'dementre.layout':
+            if method == 'save' and not fail_save:
+                router_layout = params[3]['widgets']
+            result = {'widgets':router_layout}
         if method == 'access':
             result = {'access': True}
         if method == 'getDHCPLeases':
@@ -277,6 +285,11 @@ with sync_playwright() as pw:
     expect(page.locator('[data-dm-widget="ring-cpu"]')).to_be_hidden()
     widgets.click()
     page.get_by_role('button',name='Набор 2',exact=True).click()
+    fail_save = True
+    page.get_by_role('button',name='Сохранить',exact=True).click()
+    expect(page.get_by_text('Не удалось сохранить раскладку',exact=False)).to_be_visible()
+    assert router_layout == ''
+    fail_save = False
     page.get_by_role('button',name='Сохранить',exact=True).click()
     expect(page.locator('[data-dm-widget="ring-cpu"]')).to_be_visible()
     expect(page.locator('[data-dm-widget="cpu"]')).to_be_hidden()
@@ -298,6 +311,13 @@ with sync_playwright() as pw:
     before=traffic_tick
     page.wait_for_timeout(1200)
     assert traffic_tick==before
+    other = browser.new_page()
+    other.route("**/*",route)
+    other.goto(page.url)
+    expect(other.locator('[data-dm-widget="ring-cpu"]')).to_be_visible()
+    expect(other.locator('[data-dm-widget="cpu"]')).to_be_visible()
+    expect(other.locator('[data-dm-widget="rx"]')).to_be_hidden()
+    other.close()
     page.reload()
     expect(page.locator('[data-dm-widget="cpu"]')).to_be_visible()
     expect(page.locator('[data-dm-widget="ring-cpu"]')).to_be_visible()
@@ -308,6 +328,9 @@ with sync_playwright() as pw:
     widgets.click()
     page.get_by_role('button',name='Отключить все',exact=True).click()
     page.get_by_role('button',name='Сохранить',exact=True).click()
+    expect(page.locator('.dm-res-empty')).to_be_visible()
+    assert router_layout == 'none'
+    page.reload()
     expect(page.locator('.dm-res-empty')).to_be_visible()
     before=tick
     page.wait_for_timeout(2400)

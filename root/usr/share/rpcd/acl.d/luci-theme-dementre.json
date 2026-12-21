@@ -3,6 +3,7 @@
 		"description": "Температура, сеть, службы, проверка связи и внешнего IP",
 		"read": {
 			"ubus": {
+				"dementre.layout": [ "get" ],
 				"system": [ "info", "board" ],
 				"luci-rpc": [ "getDHCPLeases" ],
 				"network.interface": [ "dump" ]
@@ -79,6 +80,7 @@
 				"dementre"
 			],
 			"ubus": {
+				"dementre.layout": [ "save" ],
 				"dementre.wallpaper": [
 					"begin",
 					"append",

@@ -1,0 +1,38 @@
+#!/bin/sh
+# Отдельный каталог изменений не затрагивает ожидающие применения настройки LuCI.
+case "$1:$2" in
+list:) echo '{"get":{},"save":{"widgets":"String"}}'; exit 0 ;;
+call:get|call:save) ;;
+*) exit 1 ;;
+esac
+umask 077
+work=$(mktemp -d /tmp/dementre-layout.XXXXXX) || exit 1
+trap 'rm -rf "$work"' EXIT
+exec 9>/var/lock/dementre-layout.lock || exit 1
+flock -n 9 || exit 1
+ucode -luci -lfs -e '
+	const cfg = uci.cursor("/etc/config", ARGV[1]);
+	const allowed = ["cpu","ram","temp","load","count","rx","storage","memory","tasks","sensors",
+		"ring-cpu","ring-temp","ring-ram","ring-flash","combined","core-panel","router"];
+	function valid(value) {
+		if (type(value) != "string" || length(value) > 256) return false;
+		if (value == "none") return true;
+		let seen = {};
+		for (let id in split(value, ",")) {
+			if (index(allowed, id) < 0 || seen[id]) return false;
+			seen[id] = true;
+		}
+		return length(value) > 0;
+	}
+	if (cfg.get("dementre", "main") != "theme") exit(1);
+	let value = cfg.get("dementre", "main", "resource_widgets");
+	if (ARGV[0] == "save") {
+		const next = json(fs.stdin.read("all")).widgets;
+		if (!valid(next)) exit(1);
+		if (next != value) {
+			if (!cfg.set("dementre","main","resource_widgets",next) || !cfg.commit("dementre")) exit(1);
+			value = next;
+		}
+	}
+	print(sprintf("%J", { widgets: valid(value) ? value : "" }));
+' "$2" "$work"
