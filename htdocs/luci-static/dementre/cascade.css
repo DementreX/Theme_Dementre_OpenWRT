@@ -1953,3 +1953,27 @@ body.dm-auth > footer { width: 100%; margin-top: 0; }
 @media(max-width:1250px) { .dm-res-compact-grid { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media(max-width:950px) { .dm-res-overview { grid-template-columns:minmax(0,1fr); } .dm-res-router-info { grid-template-columns:repeat(2,minmax(0,1fr)); } }
 @media(max-width:560px) { .dm-res-compact-grid { grid-template-columns:minmax(0,1fr); } .dm-res-chart-grid svg { height:170px; } .dm-res-time-axis { font-size:10px; } .dm-res-time-axis span:nth-child(even):not(:last-child) { display:none; } }
+
+/* Управление замерами мышью, касанием и клавиатурой. */
+#dm-resources .dm-probe { position: relative; min-width: 0; cursor: crosshair; touch-action: pan-y; }
+#dm-resources .dm-probe:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+#dm-resources .dm-res-card .dm-probe { margin-top: auto; }
+#dm-resources .dm-probe svg { display: block; margin: 0; }
+#dm-resources .dm-probe > :is(i,output) { display: none; position: absolute; pointer-events: none; }
+#dm-resources .dm-probing > i { display: block; inset: 0 auto 0 var(--pos); border-left: 1px dashed var(--ink); }
+#dm-resources .dm-probing > output {
+	display: block; top: 3px; left: 50%; transform: translateX(-50%); width: max-content;
+	max-width: 98%; box-sizing: border-box; padding: 5px 8px; border-radius: 7px;
+	color: var(--ink); background: var(--panel); border: 1px solid var(--line); font: 600 12px/1.45 system-ui;
+}
+#dm-resources .dm-res-summary { font-size: 12px; color: var(--muted); margin-top: 9px; font-variant-numeric: tabular-nums; }
+#dm-resources .dm-res-filter { width: 100%; max-width: 100%; box-sizing: border-box; margin: 12px 0 0; min-height: 42px; font-size: 16px; }
+#dm-resources .dm-res-list span small { display: block; font-size: 11px; }
+#dm-resources .dm-res-list .dm-res-none { display: block; text-align: center; padding: 16px; }
+@media (max-width: 540px) {
+	#dm-resources .dm-res-head > .dm-res-tools { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
+	#dm-resources .dm-res-head .dm-res-interval { display: grid; gap: 3px; }
+	#dm-resources .dm-res-head :is(select,button) { width: 100%; min-width: 0; min-height: 44px; }
+	#dm-resources .dm-res-time-axis { margin-inline: 24px; }
+	#dm-resources .dm-res-time-axis span:nth-child(2), #dm-resources .dm-res-time-axis span:nth-child(5) { display: none; }
+}
