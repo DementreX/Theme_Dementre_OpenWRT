@@ -214,6 +214,12 @@ with sync_playwright() as pw:
     page.locator('.dm-wallpapers input[value="peaks"]').check()
     tab('appearance')
     toggle.check()
+    effects = page.locator('.dm-appearance-block:has([data-name="snow"])')
+    expect(effects.locator('h3')).to_have_text('Визуальные эффекты')
+    for key in 'aurora stars rain web leaves fireflies flows'.split():
+        flag = effects.locator(f'[data-name="{key}"] input[type=checkbox]')
+        assert not flag.is_checked()
+        flag.check()
     slider.fill("70")
     side.fill("35")
     previous = custom.element_handle()
@@ -221,6 +227,7 @@ with sync_playwright() as pw:
     page.wait_for_function("input => !input.isConnected", arg=previous)
     page.wait_for_function("() => document.querySelector('input[type=range]')?.value === '70'")
     page.wait_for_load_state("networkidle")
+    assert all(values[key] == '1' for key in 'aurora stars rain web leaves fireflies flows'.split())
     assert values["glass"] == "1" and values["transparency"] == "70" and values["snow"] == "1"
     assert values["wallpaper"] == "peaks" and values["mode"] == "auto"
     page.reload()

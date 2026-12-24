@@ -785,6 +785,8 @@ function mount() {
 		if (ticket !== epoch) return;
 		traffic = rates(rows);
 		const last = traffic[traffic.length - 1];
+		if (document.getElementById('topmenu')?.dataset.flows === '1')
+			document.dispatchEvent(new CustomEvent('dm-traffic',{detail:[last?.[1],last?.[2]]}));
 		set('link', item?.interface);
 		set('rate', last ? '↓ ' + number(last[1]) + '   ↑ ' + number(last[2]) + ' Мбит/с' : '—');
 		set('rx', number(last?.[1]));
