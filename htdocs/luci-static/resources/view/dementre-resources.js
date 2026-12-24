@@ -614,6 +614,10 @@ return view.extend({
 				} else {
 					if (networkPrevious && data.time < networkPrevious.time) { networkRows=[]; networkPrevious=null; }
 					networkRows.push({t,rx:speed(networkPrevious,data,dev,0),tx:speed(networkPrevious,data,dev,1)});
+					if (document.getElementById('topmenu')?.dataset.flows === '1') {
+						const {rx,tx}=networkRows.at(-1);
+						document.dispatchEvent(new CustomEvent('dm-traffic',{detail:[rx,tx]}));
+					}
 					networkPrevious=data;
 					volume.textContent='Всего по интерфейсу · ↓ '+trafficVolume(data.net[dev][0])+' / ↑ '+trafficVolume(data.net[dev][1]);
 					cards.rx.detail.textContent='Приём / передача · '+dev+' · обновление 250 мс';
