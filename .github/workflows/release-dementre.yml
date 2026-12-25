@@ -1,4 +1,4 @@
-name: Выпуск Dementre 0.7.47 и 0.8.45
+name: Выпуск Dementre 0.7.48 и 0.8.46
 on:
   workflow_dispatch:
   push:

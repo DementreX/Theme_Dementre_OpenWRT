@@ -10,6 +10,10 @@ with tempfile.TemporaryDirectory() as tmp:
     for prefix in ('/sys/class/net/', '/etc/', '/usr/bin/'):
         script = script.replace(prefix, tmp+'/')
     script = script.replace('/proc/sys/kernel/random/boot_id',tmp+'/boot')
+    script=script.replace('/usr/libexec/dementre-monitor',tmp+'/monitor')
+    sensor=path/'monitor'
+    sensor.write_text('#!/bin/sh\necho "91000 Wi-Fi"\necho "65000 soc-thermal"\necho "59000 cpu-thermal"\n')
+    sensor.chmod(0o755)
     (path/'test').write_text(script)
     (path/'boot').write_text('abc')
     (path/'dementre-modem.json').write_text(json.dumps(dict(time=int(time.time()),temp=51)))
@@ -27,7 +31,12 @@ with tempfile.TemporaryDirectory() as tmp:
         return json.loads(subprocess.check_output([root/'lib/ld-musl-x86_64.so.1','--library-path',
             f'{root}/lib:{root}/usr/lib',root/'usr/bin/ucode','-L',str(root/'usr/lib/ucode/*.so'),
             '-lfs',path/'test',method],input=json.dumps(params).encode(),env=dict(os.environ,PATH=tmp+':'+os.environ['PATH'])))
-    assert call('read')['seconds']==-1
+    initial=call('read')
+    assert initial['seconds']==0 and initial['enabled']==['cpu','cputemp','ram','latency']
+    row=call('sample')['stats']['rows'][0]
+    assert row['cputemp']==59 and row['latency']==59 and 'ram' in row and 'signal' not in row
+    call('reset')
+    call('configure',seconds='-1',keep=False,metrics='volume,latency,signal,rsrp,sinr,temp')
     assert not call('sample')['stats']['rows']
     assert call('configure',seconds='60',keep=True)['keep']
     row=call('sample')['stats']['rows'][0]
@@ -44,7 +53,7 @@ with tempfile.TemporaryDirectory() as tmp:
     assert call('reset')['stats']['rows']==[]
     assert not call('configure',seconds='-1',keep=False)['keep']
     print('Проверены аплинки, данные модема, трафик, сохранение и сброс')
-    all_keys='volume latency signal rsrp sinr temp cpu heat load load5 load15 uptime processes threads services ram available cached swap flash tmp connections fill dhcp wifi radios clientspeed down up packets errors drops lanrx lantx loss'.split()
+    all_keys='volume latency signal rsrp sinr temp cpu cputemp heat load load5 load15 uptime processes threads services ram available cached swap flash tmp connections fill dhcp wifi radios clientspeed down up packets errors drops lanrx lantx loss'.split()
     call('configure',seconds='60',keep=False,metrics=','.join(all_keys))
     data=call('sample')
     assert {'ram','load','uptime'} <= set(data['stats']['rows'][0])
