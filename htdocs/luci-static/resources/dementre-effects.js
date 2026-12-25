@@ -1,7 +1,7 @@
 'use strict';
 'require baseclass';
 
-function mount(options) {
+function mount(options,sideLayer) {
 	if (document.getElementById('dm-effects')) return;
 	const canvas = document.createElement('canvas');
 	canvas.id = 'dm-effects';
@@ -9,6 +9,7 @@ function mount(options) {
 	document.body.classList.add('dm-effects');
 	document.body.appendChild(canvas);
 	const ctx = canvas.getContext('2d');
+	const paintSide=sideLayer?.(canvas);
 	const reduced = matchMedia('(prefers-reduced-motion: reduce)');
 	const rand = Math.random, tau = 2 * Math.PI;
 	const layers = [];
@@ -151,7 +152,7 @@ function mount(options) {
 	if (enabled('flows')) document.addEventListener('dm-traffic',e=>{
 		speeds=e.detail.map(v=>v>0?Math.min(600,45+95*Math.log1p(v)):0);
 		expires=performance.now()+6500;
-		if (!ambient && !speeds.some(Boolean)) ctx.clearRect(0,0,w,h);
+		if (!ambient && !speeds.some(Boolean)) { ctx.clearRect(0,0,w,h); paintSide?.(); }
 		schedule();
 	});
 	particles('flows',82,(p,x,y,dt,items,i)=>{
@@ -183,6 +184,7 @@ function mount(options) {
 			ctx.globalAlpha=1;
 			layer(dt);
 		}
+		paintSide?.();
 		schedule();
 	}
 	function resize() {
