@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="116" height="38" viewBox="0 0 116 38">
+  <rect x="3" y="11" width="20" height="16" rx="3" fill="#141416" stroke="#79797f"/>
+  <path d="m7 15 4 4-4 4m6-1h6" fill="none" stroke="#ecedef" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <text x="30" y="24" font-family="-apple-system, system-ui, sans-serif" font-size="13" font-weight="600" fill="#ececf0">Терминал</text>
+</svg>
