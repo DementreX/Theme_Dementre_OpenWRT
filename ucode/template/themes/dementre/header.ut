@@ -13,6 +13,7 @@
 	const signedIn = !!ctx.authsession;
 	// На странице входа используем только оформление из разрешённого набора.
 	const theme = cursor().get_all('dementre', 'main');
+	const skin = theme?.skin in ['classic', 'win98', 'mac9', 'xp', 'matrix', 'amber', 'fluent', 'sonoma', 'material', 'paper', 'solarized', 'synthwave', 'nord', 'dracula', 'catppuccin', 'gruvbox'] ? theme.skin : 'classic';
 	const mode = theme?.mode in ['light', 'auto'] ? theme.mode : 'dark';
 	const wallpaper = theme?.wallpaper in ['aurora','peaks','eclipse','forest','waves','sunset','ocean','desert','sakura','nebula','cyber','glacier','graphite','emerald','abstract','custom'] ? theme.wallpaper : 'default';
 	// Один JPEG на роутере: цвет и ревизия читаются из служебного COM-маркера.
@@ -45,7 +46,7 @@
 	http.prepare_content('text/html; charset=UTF-8');
 -%}
 <!DOCTYPE html>
-<html lang="{{ dispatcher.lang }}" data-darkmode="{{ mode == 'light' ? 'false' : 'true' }}" data-dm-mode="{{ mode }}" data-dm-wallpaper="{{ wallpaper }}" data-dm-palette="{{ palette }}" data-dm-accent="{{ accent }}" data-dm-surface="{{ surface }}" data-dm-sidebar="{{ sidebar }}" data-dm-custom-color="{{ custom_color }}" data-dm-custom-revision="{{ custom_revision }}" data-dm-controlbuttons="{{ control_buttons }}" data-dm-controlbutton="{{ control_button }}" data-dm-controlsecondary="{{ control_secondary }}" data-dm-controltoggles="{{ control_toggles }}" data-dm-controltoggleon="{{ control_toggleon }}" data-dm-controltoggleoff="{{ control_toggleoff }}" data-dm-controlselectors="{{ control_selectors }}" data-dm-controlselector="{{ control_selector }}">
+<html data-dm-skin="{{ skin }}" lang="{{ dispatcher.lang }}" data-darkmode="{{ mode == 'light' ? 'false' : 'true' }}" data-dm-mode="{{ mode }}" data-dm-wallpaper="{{ wallpaper }}" data-dm-palette="{{ palette }}" data-dm-accent="{{ accent }}" data-dm-surface="{{ surface }}" data-dm-sidebar="{{ sidebar }}" data-dm-custom-color="{{ custom_color }}" data-dm-custom-revision="{{ custom_revision }}" data-dm-controlbuttons="{{ control_buttons }}" data-dm-controlbutton="{{ control_button }}" data-dm-controlsecondary="{{ control_secondary }}" data-dm-controltoggles="{{ control_toggles }}" data-dm-controltoggleon="{{ control_toggleon }}" data-dm-controltoggleoff="{{ control_toggleoff }}" data-dm-controlselectors="{{ control_selectors }}" data-dm-controlselector="{{ control_selector }}">
 <head>
 	<meta charset="utf-8">
 	<meta name="darkreader-lock">

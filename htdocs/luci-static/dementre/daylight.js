@@ -88,6 +88,46 @@
 			}
 		}
 	}
+	// Эти же цвета используются в миниатюрах настроек.
+	const styles=window.dmStyles={
+		classic: {"name":"Dementre","group":"Стандартный","radius":14,"page":"#0c1320","panel":"#131e2f","sidebar":"#101927","accent":"#40e3bb","ink":"#edf3fd","muted":"#9cacc1","tx":"#9584eb","row":"#162235"},
+		win98: {"name":"Windows 98","group":"Ретро","radius":0,"page":"#008080","panel":"#c0c0c0","sidebar":"#c0c0c0","accent":"#000080","ink":"#101010","muted":"#303030","tx":"#800040","row":"#e2e2e2"},
+		mac9: {"name":"Mac OS 9","group":"Ретро","radius":3,"page":"#71849b","panel":"#dddddd","sidebar":"#e8e8e8","accent":"#343478","ink":"#161620","muted":"#444451","tx":"#8e2356","row":"#c8c8ce"},
+		xp: {"name":"Windows XP Luna","group":"Ретро","radius":9,"page":"#759cd9","panel":"#ece9d8","sidebar":"#e3ebfc","accent":"#0649ae","ink":"#102750","muted":"#334e74","tx":"#307612","row":"#ffffff"},
+		matrix: {"name":"Матрица","group":"Ретро","radius":2,"page":"#020805","panel":"#07170f","sidebar":"#041009","accent":"#51ff89","ink":"#d3ffe1","muted":"#85cda1","tx":"#a4f9d6","row":"#0b2918"},
+		amber: {"name":"Янтарный терминал","group":"Ретро","radius":4,"page":"#100a04","panel":"#211506","sidebar":"#171006","accent":"#ffb848","ink":"#ffecc0","muted":"#d2af7d","tx":"#ff794f","row":"#35240e"},
+		fluent: {"name":"Windows 11 Fluent","group":"Современные","radius":8,"page":"#e4edfa","panel":"#f9fbff","sidebar":"#eff4fc","accent":"#005fb8","ink":"#16273c","muted":"#445977","tx":"#7c47b3","row":"#e6eef7"},
+		sonoma: {"name":"macOS Sonoma","group":"Современные","radius":15,"page":"#e9e2f6","panel":"#fbfaff","sidebar":"#eee8f8","accent":"#075bc8","ink":"#242239","muted":"#544e70","tx":"#a72d88","row":"#e9e6f4"},
+		material: {"name":"Material You","group":"Современные","radius":26,"page":"#f6f1fc","panel":"#fffbff","sidebar":"#eaddff","accent":"#63429d","ink":"#271d35","muted":"#594869","tx":"#875625","row":"#eee5f8"},
+		paper: {"name":"Электронная бумага","group":"Современные","radius":0,"page":"#efefeb","panel":"#fffffe","sidebar":"#f6f6f2","accent":"#181818","ink":"#141414","muted":"#494949","tx":"#616161","row":"#eaeae6"},
+		solarized: {"name":"Solarized","group":"Цветовые схемы","radius":6,"page":"#002b36","panel":"#073642","sidebar":"#032f3a","accent":"#75c4ff","ink":"#fdf6e3","muted":"#a2b6b8","tx":"#eeb950","row":"#104651"},
+		synthwave: {"name":"Synthwave","group":"Цветовые схемы","radius":12,"page":"#110a29","panel":"#241339","sidebar":"#190f32","accent":"#ff79da","ink":"#f9edff","muted":"#c8afeb","tx":"#58ecff","row":"#351c50"},
+		nord: {"name":"Nord","group":"Цветовые схемы","radius":9,"page":"#2e3440","panel":"#3b4252","sidebar":"#333a48","accent":"#8fdfeb","ink":"#eceff4","muted":"#c4cddd","tx":"#ebcb8b","row":"#434c5e"},
+		dracula: {"name":"Dracula","group":"Цветовые схемы","radius":10,"page":"#20212b","panel":"#282a36","sidebar":"#22232e","accent":"#bd93f9","ink":"#f8f8f2","muted":"#c4c7e2","tx":"#ff79c6","row":"#383a4c"},
+		catppuccin: {"name":"Catppuccin","group":"Цветовые схемы","radius":18,"page":"#181825","panel":"#1e1e2e","sidebar":"#11111b","accent":"#cba6f7","ink":"#cdd6f4","muted":"#bac2de","tx":"#a6e3a1","row":"#313244"},
+		gruvbox: {"name":"Gruvbox","group":"Цветовые схемы","radius":5,"page":"#1d2021","panel":"#282828","sidebar":"#232323","accent":"#fabd2f","ink":"#ebdbb2","muted":"#ccb990","tx":"#8ec07c","row":"#3c3836"}
+	};
+	function currentStyle() {
+		const id=root.dataset.dmSkin;
+		return id!=='classic' && Object.prototype.hasOwnProperty.call(styles,id) ? styles[id] : null;
+	}
+	function stylePalette(style) {
+		const {page,panel,sidebar,accent,ink,muted,tx,row}=style;
+		const dark=foreground(panel)==='#ffffff';
+		const mix=(a,b,k)=>'rgb('+rgb(a).map((v,i)=>Math.round(v*(1-k)+rgb(b)[i]*k)).join(' ')+')';
+		const vars={page,panel,sidebar,accent,ink,muted,tx,row,header:sidebar,
+			nav:ink,text:ink,label:muted,load:tx,temp:accent,ram:tx,
+			hover:mix(sidebar,accent,.12),selected:mix(sidebar,accent,.16),
+			line:mix(panel,ink,.23),track:mix(panel,ink,.19),glass:rgb(panel).join(' '),
+			'button-text':foreground(accent),'accent-hover':mix(accent,dark?'#ffffff':'#000000',.16),
+			tint:page+'dd, '+page+'aa 62%, '+page+'cc'};
+		root.dataset.dmPaletteActive='1';
+		root.setAttribute('data-dm-buttons-standard','0');
+		for (const group of ['buttons','toggles','selectors']) root.setAttribute('data-dm-control-'+group+'-active','0');
+		for (const [k,v] of Object.entries(vars)) root.style.setProperty('--dm-palette-'+k,v);
+		root.style.setProperty('--dm-radius',style.radius+'px');
+	}
+
 	function palette() {
 		controlPalette();
 		const data = root.dataset, dark = data.darkmode === 'true';
@@ -102,6 +142,8 @@
 		const enabled = manual || (data.dmPalette === 'auto' && !!seed);
 		root.dataset.dmPaletteActive = enabled ? '1' : '0';
 		if (document.body) document.body.dataset.dmWallpaper = name === 'custom' && !saved ? 'default' : name;
+		if (currentStyle()) return stylePalette(currentStyle());
+		root.style.removeProperty('--dm-radius');
 		if (!enabled) {
 			// The original stylesheet supplies every classic token. Drop stale dynamic tokens.
 			for (const key of ['accent','accent-hover','page','panel','sidebar','header','row','hover','selected','line','track','ink','text','muted','nav','label','button-text','glass','tint','tx','load','temp','ram'])
@@ -188,7 +230,7 @@
 
 	function update() {
 		clearTimeout(timer);
-		const mode = root.dataset.dmMode;
+		const mode = currentStyle() ? (foreground(currentStyle().panel)==='#ffffff'?'dark':'light') : root.dataset.dmMode;
 		let light = mode === 'light' ? 1 : 0;
 		if (mode === 'auto') {
 			const now = new Date();
@@ -211,6 +253,11 @@
 		}
 	}
 
+	document.addEventListener('dm-skin',event=>{
+		root.dataset.dmSkin=event.detail;
+		update();
+		document.dispatchEvent(new Event('dm-palette'));
+	});
 	document.addEventListener('dm-mode', event => {
 		root.dataset.dmMode = event.detail;
 		update();

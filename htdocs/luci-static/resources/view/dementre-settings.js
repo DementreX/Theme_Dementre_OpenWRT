@@ -29,6 +29,7 @@ async function replaceWallpaper(image, color) {
 }
 const removeWallpaper = rpc.declare({ object: 'dementre.wallpaper', method: 'remove', expect: { '': {} } });
 
+const styles=window.dmStyles || {};
 const modes = { light: 'Светлая', dark: 'Тёмная', auto: 'Время суток' };
 const wallpapers = {
 	default: 'Стандартный', aurora: 'Северное сияние', peaks: 'Лунные горы',
@@ -88,6 +89,34 @@ const SettingsMap = form.Map.extend({
 			};
 			radio.addEventListener('change', previewMode);
 			previewMode();
+		}
+		let group;
+		for (const radio of element.querySelectorAll('[data-name="skin"] input[type="radio"]')) {
+			const style=styles[radio.value], tile=radio.closest('.cbi-radio');
+			if (!style || !tile) continue;
+			const list=tile.parentElement;
+			list.classList.add('dm-styles');
+			if (group!==style.group) {
+				group=style.group;
+				tile.before(E('h4',{},[group]));
+			}
+			tile.dataset.skin=radio.value;
+			radio.setAttribute('aria-label',style.name);
+			for (const key of ['page','panel','sidebar','accent','ink','muted','tx','row'])
+				tile.style.setProperty('--mini-'+key,style[key]);
+			tile.style.setProperty('--mini-radius',Math.round(style.radius/2)+'px');
+			const mini=E('span',{class:'dm-mini','aria-hidden':'true'});
+			// Миниатюра состоит из элементов интерфейса и двух графиков.
+			mini.innerHTML='<i><b>D</b><em></em><em></em><em></em><em></em></i>'+
+				'<strong>OpenWrt</strong><small>CPU　32%</small><small>RAM　58%</small>'+
+				'<svg viewBox="0 0 120 34" preserveAspectRatio="none"><path d="M0 26L12 21 21 24 30 9 39 15 47 7 55 18 67 21 76 9 83 11 96 4 106 18 120 9"/>'+
+				'<path d="M0 30L15 25 24 27 36 20 46 28 59 23 73 25 82 18 93 23 110 17 120 23"/></svg><b></b>';
+			tile.append(mini,E('span',{class:'dm-style-name'},[style.name]));
+			function selectStyle() {
+				if (radio.checked) document.dispatchEvent(new CustomEvent('dm-skin',{detail:radio.value}));
+			}
+			radio.addEventListener('change',selectStyle);
+			selectStyle();
 		}
 		const gallery = element.querySelector('[data-name="wallpaper"]');
 		for (const radio of gallery.querySelectorAll('input[type="radio"]')) {
@@ -240,8 +269,12 @@ return view.extend({
 			'Оформление сохраняется на роутере. Для бокового меню можно выбрать персональный режим.');
 		const section = map.section(form.NamedSection, 'main', 'theme');
 		section.tab('appearance', 'Оформление');
+		if (styles.classic) section.tab('styles','Стили');
 		section.tab('graphics', 'Графика');
 		section.tab('sidebar', 'Боковое меню');
+		if (styles.classic) choices(section,'styles','skin','Стиль панели',
+			'Выберите карточку для предпросмотра, затем нажмите «Сохранить и применить». Чтобы вернуть свой режим и палитру, выберите Dementre.',
+			Object.fromEntries(Object.entries(styles).map(([id,item])=>[id,item.name])),'classic');
 		const scope = section.taboption('sidebar', form.DummyValue, '_scope', 'Применять настройки меню',
 			'Общий список сохранится после нажатия «Сохранить и применить». Личный список хранится в этом браузере и имеет приоритет над общим.');
 		scope.renderWidget = function() {

@@ -119,6 +119,24 @@ with sync_playwright() as pw:
     page.set_viewport_size({"width": 320, "height": 844})
     tab("appearance")
     root = page.locator("html")
+    tab("styles")
+    expect(page.locator(".dm-mini")).to_have_count(16)
+    for skin in "win98 mac9 xp matrix amber fluent sonoma material paper solarized synthwave nord dracula catppuccin gruvbox classic".split():
+        page.locator(f'.dm-styles input[value="{skin}"]').check(timeout=2500)
+        expect(root).to_have_attribute("data-dm-skin",skin)
+        if skin != 'classic':
+            assert page.evaluate("""id=>{
+                const card=document.createElement('div');
+                card.className='plugin-card';
+                document.querySelector('#view').append(card);
+                const css=getComputedStyle(card), style=window.dmStyles[id];
+                const ok=css.borderTopLeftRadius===style.radius+'px' &&
+                    getComputedStyle(document.documentElement).getPropertyValue('--accent').trim()===style.accent;
+                card.remove();
+                return ok;
+            }""",skin),skin
+        assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"),skin
+    tab("appearance")
     mode = page.locator(".dm-modes input:checked")
     expect(mode).to_have_value("dark")
     page.get_by_role("radio", name="Светлая").check()

@@ -470,6 +470,35 @@ function render(tree, pins = new Set()) {
 
 // В LuCI вкладки появляются и в уже открытых диалогах. Zapret Manager
 // при переключении может заменить как отдельные кнопки, так и всю панель.
+// Показываем левую часть готового кадра без отдельной симуляции частиц.
+function sideLayer(source) {
+	const side=document.getElementById('dm-side');
+	if (!side) return ()=>{};
+	let holder=side.querySelector('.dm-side-fx');
+	if (!holder) {
+		holder=E('div',{class:'dm-side-fx','aria-hidden':'true'});
+		side.prepend(holder);
+	}
+	const layer=E('canvas',{'data-layer':source.id});
+	holder.append(layer);
+	const ctx=layer.getContext('2d');
+	let width=0;
+	function paint() {
+		if (!width || !source.width || !source.height) return;
+		const crop=Math.min(source.width,Math.round(source.width*width/source.clientWidth));
+		if (layer.width!==crop) layer.width=crop;
+		if (layer.height!==source.height) layer.height=source.height;
+		ctx.clearRect(0,0,crop,layer.height);
+		ctx.drawImage(source,0,0,crop,source.height,0,0,crop,layer.height);
+	}
+	new ResizeObserver(()=>{
+		width=side.clientWidth;
+		holder.style.setProperty('--dm-side-height',side.clientHeight+'px');
+		paint();
+	}).observe(side);
+	return paint;
+}
+
 function watchTabs(path) {
 	const rows = ['ul.tabs', 'ul.cbi-tabmenu'];
 	if (path.slice(0, 3).join('/') === 'admin/services/zapret-manager') {
@@ -586,9 +615,9 @@ return baseclass.extend({
 		});
 		watchTabs(L.env.dispatchpath);
 		if (['aurora', 'stars', 'rain', 'web', 'leaves', 'fireflies', 'flows'].some(key => options[key] === '1'))
-			L.require('dementre-effects').then(effects => effects.mount(options));
+			L.require('dementre-effects').then(effects => effects.mount(options,sideLayer));
 		if (options.snow === '1' || options.snowdrifts === '1')
-			L.require('dementre-snow').then(winter => winter.mount(options.snow === '1', options.snowdrifts === '1'));
+			L.require('dementre-snow').then(winter => winter.mount(options.snow === '1', options.snowdrifts === '1',sideLayer));
 		if (options.dashboard !== '0' && L.env.dispatchpath.join('/') === 'admin/status/overview')
 			L.require('dementre').then(dashboard => dashboard.mount());
 	}

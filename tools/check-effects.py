@@ -36,5 +36,25 @@ with sync_playwright() as pw:
             page.evaluate('flow(0)')
             assert layer.evaluate('el=>el.toDataURL()') == blank
         page.close()
+    menu=(static/'resources/menu-dementre.js').read_text()
+    helper=menu[menu.index('function sideLayer'):menu.index('function watchTabs')]
+    page=browser.new_page()
+    page.set_content('<!doctype html><body class="dm-admin dm-open"><aside id="dm-side"><button>Меню</button><div style="height:200vh"></div></aside></body>')
+    page.add_style_tag(path=str(static/'dementre/cascade.css'))
+    page.evaluate("""([src,helper,snow])=>{
+        const E=(tag,attrs)=>{const el=document.createElement(tag);for (const [k,v] of Object.entries(attrs)) el.setAttribute(k,v);return el};
+        const mirror=new Function('E',helper+';return sideLayer;')(E);
+        const load=s=>new Function('baseclass',s)({extend:x=>x});
+        load(src).mount({aurora:'1'},mirror);
+        load(snow).mount(true,true,mirror);
+    }""",[source,helper,(static/'resources/dementre-snow.js').read_text()])
+    for width in [1280,390]:
+        page.set_viewport_size(dict(width=width,height=680))
+        page.wait_for_function("""()=>{
+            const layers=[...document.querySelectorAll('#dm-side canvas')];
+            return layers.length===3 && layers.every(el=>el.width>0 && getComputedStyle(el).pointerEvents==='none')
+                && layers[0].getContext('2d').getImageData(0,0,layers[0].width,680).data.some(v=>v);
+        }""",timeout=4000)
+        page.locator('#dm-side button').click(timeout=2500)
     browser.close()
 print('Семь эффектов проверены по отдельности и вместе')

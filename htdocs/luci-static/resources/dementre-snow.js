@@ -31,13 +31,15 @@ function layer(id) {
 	return canvas.getContext('2d');
 }
 
-function mount(snow, drifts) {
+function mount(snow, drifts, sideLayer) {
 	if ((!snow && !drifts) || document.body.classList.contains('dm-winter')) return;
 	document.body.classList.add('dm-winter');
 	document.body.classList.toggle('dm-drifts', drifts);
 	const sky = snow && layer('dm-snow');
 	const bank = drifts && layer('dm-snowdrifts');
 	if (!sky && !bank) return;
+	const paintSky=sky && sideLayer?.(sky.canvas);
+	const paintBank=bank && sideLayer?.(bank.canvas);
 
 	const sprite = sky && crystal();
 	const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -173,8 +175,8 @@ function mount(snow, drifts) {
 		const dt = last ? Math.min(elapsed / 1000, 0.1) : 0;
 		last = now;
 		time += dt * (reduced ? 0.4 : 1);
-		if (bank && growing) accumulate(dt);
-		if (sky) fall(dt * (reduced ? 0.4 : 1));
+		if (bank && growing) { accumulate(dt); paintBank?.(); }
+		if (sky) { fall(dt * (reduced ? 0.4 : 1)); paintSky?.(); }
 		if (sky || growing) schedule();
 	}
 
