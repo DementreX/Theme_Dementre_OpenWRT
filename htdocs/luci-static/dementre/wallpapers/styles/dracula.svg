@@ -1,13 +1,15 @@
 <svg id="live" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1200 760">
 <title>Замок в сумерках</title>
 <style>
- @keyframes glide { 30% { transform:translate(24px,13px) } 60% { transform:translate(51px,-8px) } to { transform:translate(82px,18px) } }
- :target .flock { animation:glide 10s ease-in-out infinite alternate }
+ @keyframes glide { to { transform:translateX(82px) } }
+ @keyframes rise { from { transform:translateY(-13px) } to { transform:translateY(13px) } }
+ svg[data-animated] .flock { animation:glide 10s ease-in-out infinite alternate }
+ svg[data-animated] .flight { animation:rise 3.8s ease-in-out -1.9s infinite alternate }
 </style>
 <defs><linearGradient id="base" x2="0" y2="1"><stop offset="0.00" stop-color="#151224"/><stop offset="0.33" stop-color="#4e327b"/><stop offset="0.67" stop-color="#915496"/><stop offset="1.00" stop-color="#2f1e46"/></linearGradient>
 <pattern id="stars" width="247" height="191" patternUnits="userSpaceOnUse"><path stroke="#f1eedb" stroke-width="2" d="M37 20h2m95 156h1m36-90h2M20 97h1M184 41h1M75 132h1"/><circle cx="221" cy="128" r="1.7" fill="#fff"/></pattern><linearGradient id="moon" x2="0" y2="1"><stop offset="0.00" stop-color="#ffdaf3"/><stop offset="1.00" stop-color="#ff84be"/></linearGradient><path id="bat" d="M0 0Q-16-18-36-14Q-21-9-24 2Q-8-4 0 11Q8-4 24 2Q21-9 36-14Q16-18 0 0" fill="#211332"/></defs>
 <path fill="url(#base)" d="M0 0h1200v760H0z"/>
 <path fill="url(#stars)" opacity=".6" d="M0 0h1200v550H0z"/><circle cx="906" cy="258" r="152" fill="url(#moon)"/><path fill="#432a63" d="M0 487 159 302 340 461 490 377 780 495 1000 387 1200 471V760H0Z"/><path fill="#231834" d="M0 468 320 583 718 471 836 495 1200 410V760H0Z"/><g fill="#140f25"><path transform="translate(820 365)" d="M-39 257V60H-45L-11 0 23 60H16V257Z"/><path fill="#ffb266" transform="translate(814 365)" d="M-20 100V83q4-8 8 0v17Z"/><path transform="translate(871 316)" d="M-39 257V60H-45L-11 0 23 60H16V257Z"/><path fill="#ffb266" transform="translate(865 316)" d="M-20 100V83q4-8 8 0v17Z"/><path transform="translate(922 239)" d="M-39 257V60H-45L-11 0 23 60H16V257Z"/><path fill="#ffb266" transform="translate(916 239)" d="M-20 100V83q4-8 8 0v17Z"/><path transform="translate(973 351)" d="M-39 257V60H-45L-11 0 23 60H16V257Z"/><path fill="#ffb266" transform="translate(967 351)" d="M-20 100V83q4-8 8 0v17Z"/><path transform="translate(1024 306)" d="M-39 257V60H-45L-11 0 23 60H16V257Z"/><path fill="#ffb266" transform="translate(1018 306)" d="M-20 100V83q4-8 8 0v17Z"/></g><path fill="#140f25" d="M0 671 307 565 597 676 872 441 1040 463 1200 532V760H0Z"/>
-<g class="flock"><use xlink:href="#bat" transform="translate(757 158) rotate(19)"/><use xlink:href="#bat" transform="translate(835 195) rotate(-21) scale(.7)"/><use xlink:href="#bat" transform="translate(1051 115) rotate(-8) scale(1.3)"/>
-</g>
+<g class="flock"><g class="flight"><use xlink:href="#bat" transform="translate(757 158) rotate(19)"/><use xlink:href="#bat" transform="translate(835 195) rotate(-21) scale(.7)"/><use xlink:href="#bat" transform="translate(1051 115) rotate(-8) scale(1.3)"/>
+</g></g>
 </svg>

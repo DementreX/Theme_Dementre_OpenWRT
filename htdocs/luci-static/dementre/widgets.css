@@ -1,0 +1,85 @@
+/* Образцы и реальные виджеты используют одни и те же параметры. */
+[data-dm-widgets] { --w-font:system-ui,sans-serif; }
+[data-dm-widgets=mist] {
+	--w-bg:#eff6ff; --w-row:#deebfb; --w-ink:#102942; --w-muted:#345476; --w-line:#b8cce3;
+	--w-rx:#005abd; --w-tx:#7539ac; --w-temp:#954410; --w-on:white;
+	--w-radius:20px; --w-edge:0 6px 16px #13263c24;
+}
+[data-dm-widgets=slate] {
+	--w-bg:#1a2231; --w-row:#252f42; --w-ink:#f6f8ff; --w-muted:#bccde4; --w-line:#42516b;
+	--w-rx:#65d5ff; --w-tx:#c7a6ff; --w-temp:#ffbd7d; --w-on:#101c29;
+	--w-radius:10px; --w-edge:inset 3px 0 #65d5ff;
+}
+[data-dm-widgets=paper] {
+	--w-bg:#fff; --w-row:#f0f3f5; --w-ink:#111923; --w-muted:#435062; --w-line:#cad1d9;
+	--w-rx:#145448; --w-tx:#9b3215; --w-temp:#4c3b9a; --w-on:white;
+	--w-radius:5px; --w-edge:none;
+}
+[data-dm-widgets=oled] {
+	--w-bg:#000; --w-row:#161619; --w-ink:white; --w-muted:#d1d1d9; --w-line:#414147;
+	--w-rx:#66ffac; --w-tx:#ffa348; --w-temp:#8feaff; --w-on:#000;
+	--w-radius:16px; --w-edge:none;
+}
+[data-dm-widgets=console] {
+	--w-bg:#061811; --w-row:#0b291d; --w-ink:#dafbe6; --w-muted:#9dd8ba; --w-line:#2b6549;
+	--w-rx:#45fb9e; --w-tx:#ffe474; --w-temp:#9ad5ff; --w-on:#00190a;
+	--w-radius:0px; --w-edge:inset 0 2px #45fb9e; --w-font:Consolas,monospace;
+}
+
+/* Не меняем стиль панели управления и диалогов настройки раскладки. */
+:root[data-dm-widgets]:not([data-dm-widgets=theme]) #maincontent :is(
+	#dm-panel .dm-layout > article, #dm-resources [data-dm-widget], #dm-resources .dm-res-card,
+	#dm-resources .dm-tiles section
+), #cbi-dementre .dm-sample:not([data-dm-widgets=theme]) {
+	--panel:var(--w-bg); --dm-card-background:var(--w-bg); --dm-row:var(--w-row);
+	--ink:var(--w-ink); --dm-text:var(--w-ink); --muted:var(--w-muted); --dm-label:var(--w-muted);
+	--dm-track:var(--w-line); --line:var(--w-line); --dm-field:var(--w-row);
+	--accent:var(--w-rx); --dm-button-text:var(--w-on); --dm-choice:var(--w-rx); --dm-choice-ink:var(--w-on);
+	--dm-button-face:var(--w-rx); --dm-button-ink:var(--w-on); --dm-title:transparent; --dm-title-ink:var(--w-ink);
+	--dm-style-edge:var(--w-edge); --dm-radius:var(--w-radius); --dm-font:var(--w-font,system-ui,sans-serif);
+	--dm-palette-rx:var(--w-rx); --dm-palette-tx:var(--w-tx); --dm-palette-temp:var(--w-temp);
+	--dm-palette-ram:var(--w-rx); --dm-palette-load:var(--w-tx);
+	background:var(--w-bg) !important; color:var(--w-ink) !important;
+	border:1px solid var(--w-line) !important; border-radius:var(--w-radius) !important;
+	box-shadow:var(--w-edge) !important; font-family:var(--dm-font) !important;
+	font-variant-numeric:tabular-nums;
+}
+:root[data-dm-widgets]:not([data-dm-widgets=theme]) #maincontent :is(#dm-panel article,#dm-resources [data-dm-widget],#dm-resources .dm-res-card) :is(h2,h3,label,.dm-ticks,.dm-key,.dm-legend) {
+	font-family:var(--dm-font) !important;
+}
+:root[data-dm-widgets]:not([data-dm-widgets=theme]) #maincontent :is(#dm-panel article,#dm-resources [data-dm-widget],#dm-resources .dm-res-card) :is(h2,h3) {
+	background:transparent !important; color:var(--ink) !important; padding:0 0 8px; text-shadow:none;
+}
+:root[data-dm-widgets]:not([data-dm-widgets=theme]) #dm-panel :is(.dm-metric.dm-tx-card,.dm-metric.dm-load-card,.dm-legend span:nth-child(2)) { --tone:var(--w-tx); }
+:root[data-dm-widgets]:not([data-dm-widgets=theme]) #dm-panel :is(.dm-metric.dm-ram-card,.dm-metric.dm-temp) { --tone:var(--w-temp); }
+:root[data-dm-widgets]:not([data-dm-widgets=theme]) #dm-panel .dm-metric { color:var(--muted) !important; }
+
+/* Третья серия должна отличаться от RAM даже в монохромных темах. */
+:root[data-dm-skin]:not([data-dm-skin=classic]) #dm-resources .dm-res-series-temp { --series:var(--dm-warning); }
+:root[data-dm-widgets]:not([data-dm-widgets=theme]) #dm-resources .dm-res-series-temp { --series:var(--w-temp); }
+:root[data-dm-skin=paper][data-dm-widgets=theme] #dm-resources .dm-res-chart-grid path.dm-res-series-temp { stroke-dasharray:2 4; }
+:root[data-dm-charts=contrast] #dm-resources svg path:not(.dm-isolated),
+.dm-sample[data-dm-charts=contrast] svg path { stroke-width:3.2px; }
+:root[data-dm-charts=contrast] #dm-resources svg :is(.dm-res-out,.dm-res-series-cpu):not(.dm-isolated),
+.dm-sample[data-dm-charts=contrast] .dm-sample-tx { stroke-dasharray:7 4; }
+:root[data-dm-charts=contrast] #dm-resources svg .dm-res-series-temp:not(.dm-isolated) { stroke-dasharray:2 4; stroke-linecap:round; }
+:root[data-dm-charts=contrast] #dm-resources :is(.dm-ticks,.dm-key,.dm-res-axis,.dm-res-y-axis) { color:var(--ink); font-weight:600; }
+
+#cbi-dementre :is([data-name=widget_style],[data-name=chart_style]) { display:block; }
+#cbi-dementre :is([data-name=widget_style],[data-name=chart_style]) .cbi-value-field { width:100%; margin:0; }
+#cbi-dementre .dm-widget-styles { grid-template-columns:repeat(auto-fit,minmax(min(100%,144px),1fr)); gap:10px; margin:9px 0; }
+#cbi-dementre .dm-widget-styles .cbi-radio > .dm-sample {
+	display:grid; gap:4px; padding:12px; min-width:0; text-align:left;
+	font:13px/1.3 var(--dm-font,system-ui,sans-serif); white-space:normal; color:var(--ink);
+	background:var(--panel); border:1px solid var(--line); border-radius:var(--dm-radius,12px);
+	box-shadow:var(--dm-style-edge,none);
+}
+#cbi-dementre .dm-sample > :is(span,strong,svg) { display:block; width:100%; color:var(--ink); }
+#cbi-dementre .dm-sample strong { font-size:21px; font-variant-numeric:tabular-nums; }
+#cbi-dementre .dm-sample small { font-size:12px; font-weight:500; color:var(--muted); }
+.dm-sample svg { height:48px; background:repeating-linear-gradient(to top,var(--line) 0 1px,transparent 1px 50%); }
+.dm-sample path { stroke:var(--accent); stroke-width:2px; fill:none; vector-effect:non-scaling-stroke; stroke-linejoin:round; }
+.dm-sample .dm-sample-tx { stroke:var(--dm-palette-tx,#9584eb); }
+.dm-sample .dm-sample-fill { stroke:none; fill:var(--accent); opacity:0; }
+.dm-sample[data-dm-charts=theme] .dm-sample-fill { opacity:.15; }
+.dm-sample[data-dm-charts=area] .dm-sample-fill { opacity:.4; }

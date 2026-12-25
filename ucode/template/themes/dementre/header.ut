@@ -14,6 +14,8 @@
 	// На странице входа используем только оформление из разрешённого набора.
 	const theme = cursor().get_all('dementre', 'main');
 	const skin = theme?.skin in ['classic', 'win98', 'mac9', 'xp', 'matrix', 'amber', 'fluent', 'sonoma', 'material', 'paper', 'solarized', 'synthwave', 'nord', 'dracula', 'catppuccin', 'gruvbox', 'andromeda', 'orbit', 'horizon'] ? theme.skin : 'classic';
+	const widgets = theme?.widget_style in ['mist','slate','paper','oled','console'] ? theme.widget_style : 'theme';
+	const charts = theme?.chart_style in ['line','area','steps','contrast'] ? theme.chart_style : 'theme';
 	const mode = theme?.mode in ['light', 'auto'] ? theme.mode : 'dark';
 	const selected_wallpaper = theme?.[skin == 'classic' ? 'wallpaper' : 'wallpaper_' + skin];
 	const wallpaper = selected_wallpaper in ['aurora','peaks','eclipse','forest','waves','sunset','ocean','desert','sakura','nebula','cyber','glacier','graphite','emerald','abstract','custom'] ? selected_wallpaper : 'default';
@@ -47,7 +49,7 @@
 	http.prepare_content('text/html; charset=UTF-8');
 -%}
 <!DOCTYPE html>
-<html data-dm-skin="{{ skin }}" lang="{{ dispatcher.lang }}" data-darkmode="{{ mode == 'light' ? 'false' : 'true' }}" data-dm-mode="{{ mode }}" data-dm-wallpaper="{{ wallpaper }}" data-dm-palette="{{ palette }}" data-dm-accent="{{ accent }}" data-dm-surface="{{ surface }}" data-dm-sidebar="{{ sidebar }}" data-dm-custom-color="{{ custom_color }}" data-dm-custom-revision="{{ custom_revision }}" data-dm-controlbuttons="{{ control_buttons }}" data-dm-controlbutton="{{ control_button }}" data-dm-controlsecondary="{{ control_secondary }}" data-dm-controltoggles="{{ control_toggles }}" data-dm-controltoggleon="{{ control_toggleon }}" data-dm-controltoggleoff="{{ control_toggleoff }}" data-dm-controlselectors="{{ control_selectors }}" data-dm-controlselector="{{ control_selector }}">
+<html data-dm-widgets="{{ widgets }}" data-dm-charts="{{ charts }}" data-dm-skin="{{ skin }}" lang="{{ dispatcher.lang }}" data-darkmode="{{ mode == 'light' ? 'false' : 'true' }}" data-dm-mode="{{ mode }}" data-dm-wallpaper="{{ wallpaper }}" data-dm-palette="{{ palette }}" data-dm-accent="{{ accent }}" data-dm-surface="{{ surface }}" data-dm-sidebar="{{ sidebar }}" data-dm-custom-color="{{ custom_color }}" data-dm-custom-revision="{{ custom_revision }}" data-dm-controlbuttons="{{ control_buttons }}" data-dm-controlbutton="{{ control_button }}" data-dm-controlsecondary="{{ control_secondary }}" data-dm-controltoggles="{{ control_toggles }}" data-dm-controltoggleon="{{ control_toggleon }}" data-dm-controltoggleoff="{{ control_toggleoff }}" data-dm-controlselectors="{{ control_selectors }}" data-dm-controlselector="{{ control_selector }}">
 <head>
 	<meta charset="utf-8">
 	<meta name="darkreader-lock">
@@ -59,6 +61,11 @@
 	<link rel="stylesheet" href="/luci-static/bootstrap/mobile.css?v={{ pkgs_update_time }}" media="(max-width:854px)">
 	{% if (node?.css): %}<link rel="stylesheet" href="{{ resource }}/{{ node.css }}">{% endif %}
 	<link rel="stylesheet" href="{{ media }}/cascade.css?v={{ pkgs_update_time }}">
+	{% if (signedIn): %}
+	<link id="dm-components" rel="stylesheet" href="{{ media }}/components.css?v={{ pkgs_update_time }}">
+	<link rel="stylesheet" href="{{ media }}/widgets.css?v={{ pkgs_update_time }}">
+	<script defer src="{{ media }}/components.js?v={{ pkgs_update_time }}"></script>
+	{% endif %}
 	{% if (css): %}<style>{{ css }}</style>{% endif %}
 	<script src="{{ dispatcher.build_url('admin/translations', dispatcher.lang) }}"></script>
 	<script src="{{ resource }}/cbi.js?v={{ pkgs_update_time }}"></script>

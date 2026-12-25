@@ -2,7 +2,7 @@
 <title>Связи Dementre</title>
 <style>
  @keyframes travel { to { stroke-dashoffset:-400 } }
- :target .traffic { opacity:.85; animation:travel 6s linear infinite }
+ svg[data-animated] .traffic { opacity:.85; animation:travel 6s linear infinite }
 </style>
 <defs>
  <radialGradient id="glow"><stop stop-color="#19c9aa" stop-opacity=".29"/><stop offset="1" stop-color="#17b78f" stop-opacity="0"/></radialGradient>

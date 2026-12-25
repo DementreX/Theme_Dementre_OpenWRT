@@ -3,8 +3,8 @@
 <style>
  @keyframes sweep { to { stroke-dashoffset:-600 } }
  @keyframes glow { to { opacity:.64 } }
- :target .gas { animation:sweep 12s linear infinite }
- :target .halo { animation:glow 5s ease-in-out infinite alternate }
+ svg[data-animated] .gas { animation:sweep 14s linear infinite }
+ svg[data-animated] .halo { animation:glow 6s ease-in-out infinite alternate }
 </style>
 <defs>
  <radialGradient id="sky" cx="75%" cy="48%" r="71%">

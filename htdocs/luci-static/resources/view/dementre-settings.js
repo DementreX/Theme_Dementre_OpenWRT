@@ -30,6 +30,50 @@ async function replaceWallpaper(image, color) {
 const removeWallpaper = rpc.declare({ object: 'dementre.wallpaper', method: 'remove', expect: { '': {} } });
 
 const styles=window.dmStyles || {};
+const widgetStyles = { theme:'Как в панели', mist:'Пастель', slate:'Графит', paper:'Минимализм', oled:'AMOLED', console:'Терминал' };
+const chartStyles = { theme:'Как в панели', line:'Линии', area:'С заливкой', steps:'Ступени', contrast:'Высокий контраст' };
+
+// Обе группы показывают комбинацию с текущим выбором во второй группе.
+function widgetPreviews(element) {
+	const groups = [['widget_style',widgetStyles], ['chart_style',chartStyles]];
+	const selected = [], previews = [];
+	function render() {
+		const [widgets,charts] = selected;
+		document.documentElement.dataset.dmWidgets = widgets;
+		document.documentElement.dataset.dmCharts = charts;
+		for (const {sample,group,value} of previews) {
+			sample.dataset.dmWidgets = group === 0 ? value : widgets;
+			const kind = sample.dataset.dmCharts = group === 1 ? value : charts;
+			const step = kind === 'steps';
+			const rx = step ? 'M0 29H22V19H43V26H58V6H82V18H100V12H120' : 'M0 29L22 19 43 26 58 6 82 18 100 12 120 16';
+			const tx = step ? 'M0 34H22V30H43V36H69V24H90V29H120' : 'M0 34L22 30 43 36 69 24 90 29 120 23';
+			sample.querySelector('.dm-sample-fill').setAttribute('d',rx+'V40H0Z');
+			sample.querySelector('.dm-sample-rx').setAttribute('d',rx);
+			sample.querySelector('.dm-sample-tx').setAttribute('d',tx);
+		}
+	}
+	groups.forEach(([key,options],group) => {
+		selected[group] = 'theme';
+		for (const radio of element.querySelectorAll('[data-name="'+key+'"] input[type=radio]')) {
+			const tile = radio.closest('.cbi-radio'), value = radio.value;
+			if (!tile) continue;
+			tile.parentElement.classList.add('dm-styles','dm-widget-styles');
+			radio.setAttribute('aria-label',options[value]);
+			const sample = E('span',{class:'dm-sample','aria-hidden':'true'});
+			sample.innerHTML = '<span>Приём</span><strong>42,8 <small>Мбит/с</small></strong>' +
+				'<svg viewBox="0 0 120 40" preserveAspectRatio="none"><path class="dm-sample-fill"/>' +
+				'<path class="dm-sample-rx"/><path class="dm-sample-tx"/></svg>';
+			tile.append(sample,E('span',{class:'dm-style-name'},[options[value]]));
+			previews.push({sample,group,value});
+			if (radio.checked) selected[group] = value;
+			radio.addEventListener('change', () => {
+				if (radio.checked) { selected[group] = value; render(); }
+			});
+		}
+	});
+	render();
+}
+
 const modes = { light: 'Светлая', dark: 'Тёмная', auto: 'Время суток' };
 const wallpaperKey = id => id==='classic' ? 'wallpaper' : 'wallpaper_'+id;
 const wallpapers = {
@@ -92,6 +136,7 @@ const SettingsMap = form.Map.extend({
 			radio.addEventListener('change', previewMode);
 			previewMode();
 		}
+		widgetPreviews(element);
 		// В старых конфигурациях wallpaper остаётся фоном обычного Dementre.
 		const gallery = element.querySelector('[data-name="wallpaper"]');
 		const motionRow = element.querySelector('[data-name="wallpaper_motion"]');
@@ -100,7 +145,7 @@ const SettingsMap = form.Map.extend({
 		const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
 		function previewMotion() {
 			document.body.dataset.dmMotion = motion.checked ? '1' : '0';
-			const animated = getComputedStyle(document.documentElement).getPropertyValue('--dm-live-scene');
+			const animated = styles[activeStyle]?.motion;
 			motionNote.textContent = pictures[activeStyle] !== 'default'
 				? 'Для анимации выберите «Фон стиля». Другие изображения остаются неподвижными.'
 				: reduced.matches ? 'На этом устройстве включено уменьшение движения. Фон останется неподвижным.'
@@ -142,10 +187,11 @@ const SettingsMap = form.Map.extend({
 			tile.style.setProperty('--mini-radius',Math.round(style.radius/2)+'px');
 			const mini=E('span',{class:'dm-mini','aria-hidden':'true'});
 			// Миниатюра состоит из элементов интерфейса и двух графиков.
-			mini.innerHTML='<i><b>D</b><em></em><em></em><em></em><em></em></i>'+
+			mini.innerHTML='<i><b></b><em></em><em></em><em></em><em></em></i>'+
 				'<strong>OpenWrt</strong><small>CPU 32%</small><small>RAM 58%</small>'+
 				'<svg viewBox="0 0 120 34" preserveAspectRatio="none"><path d="M0 26L12 21 21 24 30 9 39 15 47 7 55 18 67 21 76 9 83 11 96 4 106 18 120 9"/>'+
 				'<path d="M0 30L15 25 24 27 36 20 46 28 59 23 73 25 82 18 93 23 110 17 120 23"/></svg><b></b>';
+			mini.querySelector('b').append(E('img',{src:window.dmLogo(radio.value),alt:''}));
 			tile.append(mini,E('span',{class:'dm-style-name'},[style.name]));
 			minis.set(radio.value,mini);
 			setBackground(radio.value,pictures[radio.value]);
@@ -320,7 +366,14 @@ return view.extend({
 		const section = map.section(form.NamedSection, 'main', 'theme');
 		section.tab('appearance', 'Оформление');
 		if (styles.classic) section.tab('styles','Стили');
+		section.tab('widgets', 'Виджеты');
 		section.tab('graphics', 'Графика');
+		choices(section,'widgets','widget_style','Карточки виджетов',
+			'Для обзора сети, мониторинга ресурсов и статистики. Стиль панели и расположение виджетов не изменятся.',
+			widgetStyles,'theme');
+		choices(section,'widgets','chart_style','Графики',
+			'Выберите вид линий независимо от карточек. На миниатюрах показаны примеры данных. Выбор сохраняется на роутере.',
+			chartStyles,'theme');
 		section.tab('sidebar', 'Боковое меню');
 		if (styles.classic) choices(section,'styles','skin','Стиль панели',
 			'Выберите стиль для предпросмотра. Изменить его фон можно в разделе «Графика → Фоны». Чтобы сохранить выбор, нажмите «Сохранить и применить».',

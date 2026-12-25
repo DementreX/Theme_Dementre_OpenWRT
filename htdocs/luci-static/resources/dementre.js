@@ -71,6 +71,7 @@ function memoryUsage({ total, free }) {
 }
 
 function draw(canvas, data, series, grid) {
+	const kind = document.documentElement.dataset.dmCharts || 'theme';
 	const width = canvas.clientWidth, height = canvas.clientHeight;
 	if (!width || !height) return;
 	const ratio = window.devicePixelRatio || 1;
@@ -90,9 +91,9 @@ function draw(canvas, data, series, grid) {
 	const y = value => bottom - value / max * (bottom - top);
 	if (grid) {
 		c.font = '12px system-ui';
-		const light = document.documentElement.dataset.darkmode === 'false';
-		c.fillStyle = light ? '#425673' : '#91a0b7';
-		c.strokeStyle = light ? '#90a5bb70' : '#29364a';
+		const css = getComputedStyle(canvas);
+		c.fillStyle = css.getPropertyValue('--muted').trim();
+		c.strokeStyle = css.getPropertyValue('--line').trim();
 		for (let i = 0; i <= 4; i++) {
 			const v = max * i / 4;
 			c.textAlign = 'right';
@@ -111,17 +112,24 @@ function draw(canvas, data, series, grid) {
 	c.clip();
 	for (const [idx, color] of series) {
 		c.beginPath();
-		for (const row of data) c.lineTo(x(row[0]), y(row[idx]));
-		c.lineWidth = grid ? 2.4 : 1.7;
+		let previous;
+		for (const row of data) {
+			if (kind === 'steps' && previous != null) c.lineTo(x(row[0]), previous);
+			previous = y(row[idx]);
+			c.lineTo(x(row[0]), previous);
+		}
+		if (kind === 'contrast') c.setLineDash(idx === 2 ? [7, 4] : []);
+		c.lineWidth = kind === 'contrast' ? 3.2 : grid ? 2.4 : 1.7;
 		c.lineJoin = 'round';
 		c.strokeStyle = color;
 		c.stroke();
+		if (kind !== 'theme' && kind !== 'area') continue;
 		c.lineTo(right, bottom);
 		c.lineTo(x(data[0][0]), bottom);
 		const fill = c.createLinearGradient(0, top, 0, bottom);
 		fill.addColorStop(0, color);
 		fill.addColorStop(1, 'transparent');
-		c.globalAlpha = .275;
+		c.globalAlpha = kind === 'area' ? .55 : .275;
 		c.fillStyle = fill;
 		c.fill();
 		c.globalAlpha = 1;
@@ -176,24 +184,26 @@ function drawTemperature(canvas, samples) {
 	const span = Math.max(4, high - low);
 	const duration = samples.at(-1).time - samples[0].time;
 	const color = getComputedStyle(canvas).getPropertyValue('--tone').trim();
+	const kind = document.documentElement.dataset.dmCharts || 'theme';
 	let x, y;
 	ctx.beginPath();
 	for (const point of samples) {
 		x = duration ? 4 + (w - 8) * (point.time - samples[0].time) / duration : w - 4;
+		if (kind === 'steps' && y != null) ctx.lineTo(x, y);
 		y = h / 2 - (point.value - center) * (h - 8) / span;
 		ctx.lineTo(x, y);
 	}
 	ctx.strokeStyle = color;
-	ctx.lineWidth = 2;
+	ctx.lineWidth = kind === 'contrast' ? 3.2 : 2;
 	ctx.lineJoin = 'round';
 	ctx.stroke();
-	if (duration) {
+	if (duration && (kind === 'theme' || kind === 'area')) {
 		ctx.lineTo(x, h);
 		ctx.lineTo(4, h);
 		const fill = ctx.createLinearGradient(0, 0, 0, h);
 		fill.addColorStop(0, color);
 		fill.addColorStop(1, 'transparent');
-		ctx.globalAlpha = 0.3;
+		ctx.globalAlpha = kind === 'area' ? .55 : .3;
 		ctx.fillStyle = fill;
 		ctx.fill();
 		ctx.globalAlpha = 1;

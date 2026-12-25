@@ -18,7 +18,10 @@ html = """<!DOCTYPE html><html lang="ru" data-darkmode="true">
 <link rel="stylesheet" href="/luci-static/bootstrap/cascade.css">
 <link rel="stylesheet" href="/luci-static/bootstrap/mobile.css" media="(max-width:854px)">
 <link rel="stylesheet" href="/luci-static/dementre/cascade.css">
+<link id="dm-components" rel="stylesheet" href="/luci-static/dementre/components.css">
+<link rel="stylesheet" href="/luci-static/dementre/widgets.css">
 <script src="/luci-static/dementre/daylight.js"></script>
+<script defer src="/luci-static/dementre/components.js"></script>
 <script>window.TR = {};</script>
 <script src="/luci-static/resources/cbi.js"></script>
 <body class="dm-admin" data-page="admin-dementre-resources">
@@ -474,11 +477,23 @@ with sync_playwright() as pw:
     expect(cpu.locator('.dm-res-axis')).to_contain_text('−20 с')
     expect(ram.locator('path.dm-res-in').first).to_have_attribute('d','M0.00,20.00L200.00,19.00L400.00,18.00')
     expect(cpu.locator('.dm-sample-gap')).to_have_count(0)
+    # Смена способа отрисовки не затрагивает сохранённые значения.
     assert 'history' not in methods
     graphs.select_option('all')
     expect(cpu.locator('.dm-sample-gap')).to_have_count(2)
     expect(ram.locator('path.dm-isolated')).to_have_count(1)
     expect(advanced.locator('.dm-stat-controls small')).to_contain_text('Почасовых — 2')
+    for card,kind in [('slate','line'),('mist','steps'),('paper','area'),('console','contrast'),('oled','theme'),('theme','theme')]:
+        stats.evaluate('([w,c])=>Object.assign(document.documentElement.dataset,{dmWidgets:w,dmCharts:c})',[card,kind])
+        graphs.select_option('recent')
+        expect(cpu.locator('.dm-sample-gap')).to_have_count(0)
+        shape=ram.locator('path.dm-res-in').first.get_attribute('d')
+        assert ('H' in shape) == (kind=='steps'), (kind,shape)
+        expect(ram.locator('linearGradient')).to_have_count(int(kind in ['area','theme']))
+        graphs.select_option('all')
+        expect(cpu.locator('.dm-sample-gap')).to_have_count(2)
+        expect(ram.locator('path.dm-isolated')).to_have_count(1)
+        assert stats.evaluate('document.documentElement.scrollWidth <= innerWidth'), (card,kind)
     probe=ram.locator('.dm-probe')
     probe.click()
     expect(probe.locator('output')).to_contain_text('Нет замеров')

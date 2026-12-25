@@ -2,7 +2,7 @@
 <title>Янтарный радар</title>
 <style>
  @keyframes sweep { to { transform:rotate(360deg) } }
- :target .beam { animation:sweep 9s linear infinite }
+ svg[data-animated] .beam { animation:sweep 9s linear infinite }
 </style>
 <defs><linearGradient id="base" x2="0" y2="1"><stop offset="0.00" stop-color="#130e05"/><stop offset="0.50" stop-color="#361f06"/><stop offset="1.00" stop-color="#140b02"/></linearGradient>
 <pattern id="scope" width="55" height="55" patternUnits="userSpaceOnUse"><path stroke="#ffa709" opacity=".18" fill="none" d="M55 0H0V55"/></pattern><linearGradient id="sweep" x1="1" x2=".44" y2="1"><stop offset="0.00" stop-color="#ffbc60"/><stop offset="1.00" stop-color="#643803"/></linearGradient></defs>

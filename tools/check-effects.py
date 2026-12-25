@@ -30,8 +30,14 @@ with sync_playwright() as pw:
         blank = layer.evaluate('el=>el.toDataURL()')
         page.evaluate('flow(4)')
         first = page.evaluate('step(100)')
+        # Дождь должен двигаться и между соседними кадрами дисплея 60 Гц.
+        if names == ['rain']:
+            second=page.evaluate('step(116.7)')
+            assert second != page.evaluate('step(133.3)') and second != page.evaluate('step(150)')
         page.mouse.move(160,280)
-        assert blank != first and first != page.evaluate('step(250)'), names
+        assert blank != first, names
+        page.evaluate('step(200)')
+        assert first != page.evaluate('step(250)'), names
         if names == ['flows']:
             page.evaluate('flow(0)')
             assert layer.evaluate('el=>el.toDataURL()') == blank

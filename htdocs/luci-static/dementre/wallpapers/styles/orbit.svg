@@ -3,9 +3,9 @@
 <style>
  @keyframes orbit { to { transform:rotate(360deg) } }
  @keyframes drift { to { transform:translateX(-84px) } }
- :target .moons, :target .correct { animation:orbit 52s linear infinite }
- :target .correct { animation-direction:reverse }
- :target .bands { animation:drift 20s ease-in-out infinite alternate }
+ svg[data-animated] .moons, svg[data-animated] .correct { animation:orbit 52s linear infinite }
+ svg[data-animated] .correct { animation-direction:reverse }
+ svg[data-animated] .bands { animation:drift 20s ease-in-out infinite alternate }
 </style>
 <defs>
  <radialGradient id="sky" cx="74%" cy="40%" r="72%">

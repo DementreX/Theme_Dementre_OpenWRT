@@ -1,0 +1,237 @@
+/* Общие цвета компонентов LuCI. Не меняем сетку, размеры, иконки и графики. */
+/* Состояния служб на непрозрачной подложке в цвет панели. */
+:root {
+	--dm-choice:var(--accent);
+	--dm-choice-ink:var(--dm-button-text);
+	--dm-ok:#92f2bd; --dm-warning:#ffe099; --dm-error:#ffb6b5; --dm-info:#b9daff;
+}
+:root[data-darkmode="false"] {
+	--dm-ok:#104827; --dm-warning:#573400; --dm-error:#820f21; --dm-info:#123e71;
+}
+:root[data-dm-skin=win98]      { --dm-ok:#003c00; --dm-warning:#4d2800; --dm-error:#700000; --dm-info:#000080; }
+:root[data-dm-skin=mac9]       { --dm-ok:#134328; --dm-warning:#5a3102; --dm-error:#7c1432; --dm-info:#343478; }
+:root[data-dm-skin=xp]         { --dm-ok:#205219; --dm-warning:#673900; --dm-error:#8a1513; --dm-info:#06419d; }
+:root[data-dm-skin=matrix]     { --dm-ok:#51ff89; --dm-warning:#dbff80; --dm-error:#ff9b94; --dm-info:#a4f9d6; }
+:root[data-dm-skin=amber]      { --dm-ok:#fbe2a1; --dm-warning:#ffb848; --dm-error:#ff9072; --dm-info:#ffdbbe; }
+:root[data-dm-skin=fluent]     { --dm-ok:#0e5c25; --dm-warning:#754200; --dm-error:#a01822; --dm-info:#0053a1; }
+:root[data-dm-skin=sonoma]     { --dm-ok:#12613a; --dm-warning:#824300; --dm-error:#aa193d; --dm-info:#184eb4; }
+:root[data-dm-skin=material]   { --dm-ok:#285742; --dm-warning:#714318; --dm-error:#951a30; --dm-info:#63429d; }
+:root[data-dm-skin=paper]      { --dm-ok:#111; --dm-warning:#3b3b3b; --dm-error:#000; --dm-info:#292929; }
+:root[data-dm-skin=solarized]  { --dm-ok:#c2e673; --dm-warning:#ffdb84; --dm-error:#ffaaa0; --dm-info:#93d6ff; }
+:root[data-dm-skin=synthwave]  { --dm-ok:#67ffd0; --dm-warning:#ffdc84; --dm-error:#ff8dba; --dm-info:#58ecff; }
+:root[data-dm-skin=nord]       { --dm-ok:#c5efa2; --dm-warning:#ffe5a8; --dm-error:#ffc3c8; --dm-info:#a9ecff; }
+:root[data-dm-skin=dracula]    { --dm-ok:#50fa7b; --dm-warning:#f1fa8c; --dm-error:#ff9393; --dm-info:#8be9fd; }
+:root[data-dm-skin=catppuccin] { --dm-ok:#a6e3a1; --dm-warning:#f9e2af; --dm-error:#f38ba8; --dm-info:#89dceb; }
+:root[data-dm-skin=gruvbox]    { --dm-ok:#b8d98a; --dm-warning:#fabd2f; --dm-error:#ff9284; --dm-info:#9cd8c2; }
+:root[data-dm-skin=andromeda]  { --dm-ok:#95f0d7; --dm-warning:#ffda99; --dm-error:#ff9dc9; --dm-info:#d4adff; }
+:root[data-dm-skin=orbit]      { --dm-ok:#6ff3bf; --dm-warning:#ffda90; --dm-error:#ff9aa1; --dm-info:#6deaff; }
+:root[data-dm-skin=horizon]    { --dm-ok:#d3ed98; --dm-warning:#ffae60; --dm-error:#ff8997; --dm-info:#ffdfbe; }
+:root[data-dm-skin=classic][data-dm-palette=manual] {
+	--dm-ok:var(--ink); --dm-warning:var(--ink); --dm-error:var(--ink); --dm-info:var(--ink);
+}
+:root[data-dm-control-selectors-active="1"] {
+	--dm-choice:var(--dm-control-selector);
+	--dm-choice-ink:var(--dm-control-selector-text);
+}
+:root[data-dm-skin], :root[data-dm-embed] {
+	--zm-l-sel:var(--dm-choice) !important;
+	--zm-l-ink:var(--dm-choice-ink) !important;
+	--zm-l-bg:var(--panel) !important;
+}
+:is([data-dm-embed] body,:host) {
+	color:var(--dm-text); font-family:var(--dm-font,system-ui,sans-serif);
+}
+html[data-dm-embed], html[data-dm-embed] body {
+	background:var(--dm-page) !important; color:var(--ink) !important;
+	font-family:var(--dm-font,system-ui,sans-serif) !important;
+}
+:is(#maincontent,body.dm-admin,body[data-dm-embed],:host) :is(
+	.card,.panel,.portlet,.widget,.box,.well,.tile,.panel-default,
+	[class$="-card"],[class*="-card "],[class$="-panel"],[class*="-panel "],
+	[class$="-widget"],[class*="-widget "],[class$="-tile"],[class*="-tile "],
+	.modal-content,.dropdown-menu,[role=dialog],[role=alertdialog],[role=listbox],
+	.zm-node,.zm-mon-hcard,.zm-vcard,.zm-dom-list,.zm-find,.zm-dlg,.zm-svc,.zm-dlg-opt
+):not([data-dm-glass=off],[data-dm-glass=off] *,.alert,.danger,.error,.success,.warning,[role=alert],.zm-tile-off) {
+	background:var(--dm-card-background,var(--panel)) !important;
+	color:var(--ink) !important;
+	border-color:var(--line) !important;
+	border-radius:var(--dm-radius,13px) !important;
+	box-shadow:var(--dm-style-edge,var(--dm-edge,none)) !important;
+	font-family:var(--dm-font,system-ui,sans-serif) !important;
+}
+:is(#maincontent,.modal,.zm-dlg,body[data-dm-embed],:host) :is(
+	.card-header,.panel-heading,.modal-header,.widget-header,.box-header,
+	[class$="-card"] > h3,[class$="-panel"] > h3,.zm-card > h3,.zm-dlg > h3
+) {
+	font-family:var(--dm-font,system-ui,sans-serif) !important;
+	background:var(--dm-title,var(--panel)) !important;
+	color:var(--dm-title-ink,var(--ink)) !important;
+	border-color:var(--line) !important;
+	border-radius:var(--dm-radius,10px) !important;
+}
+:is(#maincontent,.modal,.zm-dlg,body[data-dm-embed],:host) :is(
+	.card-body,.panel-body,.widget-body,.card-footer,.panel-footer,.modal-body,.modal-footer,
+	.dropdown-item,.list-group-item,[role=menuitem],[role=option]
+) {
+	background:var(--panel) !important; color:var(--dm-text) !important; border-color:var(--line) !important;
+}
+:is(#maincontent,.modal,.zm-dlg,body[data-dm-embed],:host) :is(
+	.card-title,.panel-title,.modal-title,.widget-title,.card-header > :is(h2,h3,h4),.panel-heading > :is(h2,h3,h4)
+) { color:inherit !important; font-family:inherit !important; }
+:is(#maincontent,.modal,.zm-dlg,body[data-dm-embed],:host) :is(
+	.help-block,.text-muted,.description,.zm-hint,.zm-header-by,.zm-sub-meta,.zm-dlg-intro,.zm-row .zm-label
+) { color:var(--muted) !important; opacity:1; }
+:is(#maincontent,.modal,.zm-dlg,body[data-dm-embed],:host) :is(
+	input:not([type]),input:is([type=text],[type=search],[type=email],[type=number],[type=password],[type=url],[type=tel],[type=date],[type=time]),
+	select,.form-control:not(textarea),[role=combobox],[role=searchbox],[role=spinbutton]
+):not(:disabled,[aria-invalid=true],.cbi-input-invalid) {
+	color:var(--ink) !important;
+	background-color:var(--dm-field,var(--dm-row)) !important;
+	border-color:var(--line) !important; border-radius:var(--dm-radius,7px) !important;
+	font-family:var(--dm-font,system-ui,sans-serif) !important;
+	box-shadow:var(--dm-inset,none) !important;
+}
+:is(#maincontent,.modal,.zm-dlg,body[data-dm-embed],:host) :is(
+	table.table,.table-striped,.table-bordered,.table-responsive > table,.zm-mon-table,[role=grid]
+) :is(th,td,[role=columnheader],[role=gridcell]) {
+	background-color:var(--panel) !important; color:var(--dm-text) !important;
+	border-color:var(--line) !important; font-family:var(--dm-font,system-ui,sans-serif) !important;
+}
+:is(#maincontent,.modal,.zm-dlg,body[data-dm-embed],:host) :is(
+	table.table,.table-striped,.table-bordered,.table-responsive > table,.zm-mon-table
+) :is(th,tr:nth-child(odd) > td) { background-color:var(--dm-row) !important; }
+
+/* У сторонних компонентов кнопка бывает ссылкой, плиткой или элементом с ролью. */
+:is(#maincontent,.modal,.zm-dlg,body[data-dm-embed],:host) :is(
+	[role=button],[role=tab],[role=radio],.btn:not(.cbi-button),.button,.tab-button,.nav-tabs > li > a,
+	[class$="-btn"],[class*="-btn "],.zm-seg-item,.zm-tile,.zm-tt-tile,.zm-find-chip
+):not(:disabled,[aria-disabled=true],.disabled,.danger,.btn-danger,.btn-success,.btn-warning,.btn-info,.warning,.error,.success,.negative,.zm-tile-off,.cbi-button,.zm-switch,.cbi-dropdown,.cbi-tooltip-container) {
+	background:var(--dm-button-face,var(--dm-row)) !important;
+	color:var(--dm-button-ink,var(--ink)) !important;
+	border-color:var(--line) !important;
+	border-radius:var(--dm-radius,8px) !important;
+	box-shadow:var(--dm-style-edge,none) !important;
+	font-family:var(--dm-font,system-ui,sans-serif) !important;
+}
+:is(body[data-dm-embed],:host) :is(button,input[type=button],input[type=submit]):not(:disabled,[role=switch]) {
+	background:var(--dm-button-face,var(--accent)) !important;
+	color:var(--dm-button-ink,var(--dm-button-text)) !important;
+	border-color:var(--line) !important; border-radius:var(--dm-radius,8px) !important;
+	box-shadow:var(--dm-style-edge,none) !important;
+	font-family:var(--dm-font,system-ui,sans-serif) !important;
+}
+:is(#maincontent,.modal,.zm-dlg,body[data-dm-embed],:host) :is(input[type=checkbox],input[type=radio],input[type=range],progress) {
+	accent-color:var(--accent);
+}
+:is(#maincontent,.modal,.zm-dlg,body[data-dm-embed],:host) :is([role=switch][aria-checked],.zm-switch) {
+	background:var(--dm-switch-off) !important;
+}
+:is(#maincontent,.modal,.zm-dlg,body[data-dm-embed],:host) :is([role=switch][aria-checked=true],.zm-switch.zm-switch-on) {
+	background:var(--accent) !important;
+}
+
+:root[data-dm-control-toggles-active="1"] :is(#maincontent,.modal) :is([role=switch][aria-checked=false],.zm-switch:not(.zm-switch-on)) {
+	background:var(--dm-control-toggleoff) !important;
+}
+:root[data-dm-control-toggles-active="1"] :is(#maincontent,.modal) :is([role=switch][aria-checked=true],.zm-switch.zm-switch-on) {
+	background:var(--dm-control-toggleon) !important;
+}
+
+/* Непрозрачная пара цветов остаётся читаемой даже на стекле и на фото.
+   Учитываем также собственные классы плагина и поздно загружаемые стили. */
+:is(#maincontent,.modal,.zm-dlg,body[data-dm-embed],:host) :is(
+	[aria-selected=true],[aria-pressed=true],[role=radio][aria-checked=true],[data-state=active],[data-state=checked],
+	:is(button,.btn,.button,[role=button],[role=tab],.tile,.tab,.dropdown-item,.list-group-item,[class$="-tile"],[class*="-tile "]):is(.active,.selected,.is-active,.is-selected),
+	.nav-tabs > .active > a,.btn-check:checked + .btn,.zm-active,.zm-svc-on,.zm-tt-active
+):not([role=switch],:disabled,[aria-disabled=true],.danger,.negative,.error,.zm-tile-off,.zm-switch) {
+	background:var(--dm-choice) !important;
+	color:var(--dm-choice-ink) !important;
+	border-color:var(--dm-choice) !important;
+	border-radius:var(--dm-radius,8px) !important;
+	box-shadow:var(--dm-inset,inset 0 0 0 1px var(--dm-choice-ink)) !important;
+	font-weight:700; text-shadow:none !important;
+}
+:is(#maincontent,.modal,.zm-dlg,body[data-dm-embed],:host) :is(
+	.zm-active,.zm-tt-active,.zm-svc-on,[aria-selected=true],[aria-pressed=true],[role=radio][aria-checked=true],
+	button.active,.btn.active,.btn.selected,[role=tab].active
+) :is(span,small,strong,b,.zm-node-name,.zm-label,.text-muted):not(.zm-dot,.zm-badge,.badge,.zm-ok,.zm-warn,.zm-bad,.zm-off,.zm-sx-info,.zm-dlg-card-check,.zm-dlg-radio,.zm-dlg-radio > span) {
+	color:inherit !important; opacity:1;
+}
+:is(#maincontent,.modal,.zm-dlg,body[data-dm-embed],:host) :is(button,[role=button],.btn,.zm-tile,[role=tab]):focus-visible {
+	outline:2px solid var(--accent) !important; outline-offset:3px;
+}
+
+/* Сохраняем семантику состояний и при загрузке CSS плагина после темы. */
+:is(#maincontent,.modal,.zm-dlg,body[data-dm-embed],:host) :is(
+	.zm-ok,.success,.alert-success,.text-success,.badge-success,.label-success,.btn-success,[data-status=success],[data-status=online]
+):not(.zm-active,.selected,.active,[aria-selected=true],[aria-pressed=true],[role=switch]) {
+	color:var(--dm-ok) !important;
+	background:var(--panel) !important;
+	background:color-mix(in srgb,var(--panel) 91%,var(--dm-ok)) !important;
+	border-color:var(--dm-ok) !important;
+	text-shadow:none !important;
+}
+:is(#maincontent,.modal,.zm-dlg,body[data-dm-embed],:host) :is(
+	.zm-warn,.zm-hide-cnt,.zm-find-card-warn,.warning,.alert-warning,.text-warning,.badge-warning,.label-warning,.btn-warning,[data-status=warning]
+):not(.zm-active,.selected,.active,[aria-selected=true],[aria-pressed=true],[role=switch]) {
+	color:var(--dm-warning) !important;
+	background:var(--panel) !important;
+	background:color-mix(in srgb,var(--panel) 91%,var(--dm-warning)) !important;
+	border-color:var(--dm-warning) !important;
+	text-shadow:none !important;
+}
+:is(#maincontent,.modal,.zm-dlg,body[data-dm-embed],:host) :is(
+	.zm-bad,.zm-tile-off,.danger,.negative,.alert-message.error,.badge.error,.btn.error,.alert-danger,.alert-error,.text-danger,.badge-danger,.label-danger,.btn-danger,
+		.cbi-button-negative,.cbi-button-remove,.cbi-button-reset,[data-status=error],[data-status=danger]
+):not(.zm-active,.selected,.active,[aria-selected=true],[aria-pressed=true],[role=switch]) {
+	color:var(--dm-error) !important;
+	background:var(--panel) !important;
+	background:color-mix(in srgb,var(--panel) 91%,var(--dm-error)) !important;
+	border-color:var(--dm-error) !important;
+	text-shadow:none !important;
+}
+:is(#maincontent,.modal,.zm-dlg,body[data-dm-embed],:host) :is(
+	.zm-sx-info,.alert-message.info,.alert-info,.text-info,.badge-info,.label-info,.btn-info,[data-status=info]
+):not(.zm-active,.selected,.active,[aria-selected=true],[aria-pressed=true],[role=switch]) {
+	color:var(--dm-info) !important;
+	background:var(--panel) !important;
+	background:color-mix(in srgb,var(--panel) 91%,var(--dm-info)) !important;
+	border-color:var(--dm-info) !important;
+	text-shadow:none !important;
+}
+:is(#maincontent,.modal,.zm-dlg,body[data-dm-embed],:host) :is(
+	.zm-off,.badge-secondary,.label-default,[data-status=offline],[data-status=disabled]
+):not(.zm-active,.selected,.active,[aria-selected=true],[aria-pressed=true],[role=switch]) {
+	color:var(--muted) !important;
+	background:var(--panel) !important;
+	background:color-mix(in srgb,var(--panel) 91%,var(--muted)) !important;
+	border-color:var(--muted) !important;
+	text-shadow:none !important;
+}
+:is(#maincontent,.modal,.zm-dlg,body[data-dm-embed],:host) :is(.zm-badge,.zm-chk-pill,.zm-hide-cnt,.zm-off,.zm-sx-info) {
+	opacity:1 !important; filter:none !important;
+	border-radius:var(--dm-radius,1em) !important;
+	white-space:normal; overflow-wrap:anywhere; box-sizing:border-box;
+}
+:is(#maincontent,.modal,.zm-dlg,body[data-dm-embed],:host) :is(.zm-ok,.zm-warn,.zm-bad,.zm-off,.zm-sx-info) .zm-dot {
+	color:inherit !important; background:currentColor !important;
+}
+#view .zm-header {
+	background:var(--panel); color:var(--ink); padding:14px;
+	border:1px solid var(--line); border-radius:var(--dm-radius,13px);
+	box-shadow:var(--dm-style-edge,none);
+}
+#view .zm-header :is(h2,.zm-header-links a) {
+	box-sizing:border-box; max-width:100%; overflow-wrap:anywhere;
+}
+#view .zm-header-links { min-width:0; margin-inline-start:0; }
+#view .zm-header-links a {
+	background:var(--dm-row); color:var(--ink);
+	box-shadow:var(--dm-style-edge,none); border-radius:var(--dm-radius,1em);
+}
+#view .zm-header-links a:hover { background:var(--dm-choice); color:var(--dm-choice-ink); }
+#view .zm-mon {
+	--zm-acc:var(--accent); --zm-acc2:var(--dm-info); --zm-acc3:var(--dm-ok);
+	--zm-c-cpu:var(--accent); --zm-c-mem:var(--dm-ok); --zm-c-temp:var(--dm-warning);
+}
+#view .zm-sub-link { color:var(--dm-info) !important; }

@@ -171,7 +171,7 @@ function mount(snow, drifts, sideLayer) {
 	function draw(now) {
 		frame = 0;
 		const elapsed = now - last;
-		if (last && elapsed < (sky && !reduced ? 32 : 64)) return schedule();
+		if (last && (!sky || reduced) && elapsed < 64) return schedule();
 		const dt = last ? Math.min(elapsed / 1000, 0.1) : 0;
 		last = now;
 		time += dt * (reduced ? 0.4 : 1);
