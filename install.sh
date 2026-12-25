@@ -4,9 +4,9 @@ set -e
 umask 022
 export LC_ALL=C
 package=luci-theme-dementre
-version=0.8.48-r1
-file=luci-theme-dementre-0.8.48-r1.apk
-digest=c49fbc2cfa4edc492e58c314fbc3882067217fe08b07758c50b8e919b8635205
+version=0.8.49-r1
+file=luci-theme-dementre-0.8.49-r1.apk
+digest=4eb4bf088278391942637f48b4e2179a0e388a9e0ceadddbb4f7ff81d82f23ce
 base=https://raw.githubusercontent.com/DementreX/Theme_Dementre_OpenWRT/openwrt-25/packages/apk
 
 fail() {
