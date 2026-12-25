@@ -1750,7 +1750,12 @@ body.dm-auth:not(.dm-blank) {
 	min-height: 100vh;
 	min-height: 100svh;
 }
-body.dm-auth > #dm-side { position: static; width: auto; border: 0; background: transparent; margin: auto auto 0; padding-top: 20px; overflow: visible; }
+/* На странице входа этот контейнер только выравнивает логотип. */
+body.dm-auth > #dm-side {
+	position: static; width: auto; border: 0; margin: auto auto 0; padding-top: 20px; overflow: visible;
+	background: transparent !important; box-shadow: none;
+	-webkit-backdrop-filter: none; backdrop-filter: none;
+}
 body.dm-auth > #dm-side .dm-brand { margin: 0; height: 56px; padding: 0 18px; font-size: 20px; }
 body.dm-auth > #maincontent { width: 100%; max-width: 488px; padding: 16px 16px 28px; margin: 0 auto auto; }
 body.dm-auth > footer { width: 100%; margin-top: 0; }
@@ -2186,8 +2191,8 @@ body.dm-auth > footer { width: 100%; margin-top: 0; }
 #cbi-dementre .dm-mini i { padding:5px 3px; }
 :root[data-dm-skin]:not([data-dm-skin=classic]) :is(body,h1,h2,h3,h4,label,button,input,select,.btn,.table,#dm-side a,.modal) { font-family:var(--dm-font)!important; }
 :root[data-dm-skin]:not([data-dm-skin=classic]) body :is(.cbi-section,.cbi-page-actions,.dm-appearance-block,.modal,.panel,.card,.zm-card,.zm-panel,#dm-panel article,#view article,#view section,.dm-card,.dm-widget,.dm-block,fieldset.cbi-section,.alert-message,.dm-style-name,.cbi-tabmenu a,#dm-side a,#dm-side button,.cbi-dropdown,.btn,.cbi-button,button,select,input:not([type=checkbox],[type=radio],[type=range],[type=color])) { border-radius:var(--dm-radius)!important; }
-:root[data-dm-skin]:not([data-dm-skin=classic]) body :is(.cbi-section,.dm-appearance-block,.modal,.panel,.card,.zm-card,.zm-panel,#dm-panel article,#view article,#view section,.dm-card,.dm-widget,.dm-block,.cbi-page-actions) { background:var(--panel)!important; color:var(--ink)!important; border-color:var(--line)!important; box-shadow:var(--dm-style-edge)!important; }
-:root[data-dm-skin]:not([data-dm-skin=classic]) body :is(#dm-side,body > header,body > footer) { background:var(--dm-sidebar)!important; color:var(--ink); }
+:root[data-dm-skin]:not([data-dm-skin=classic]) body:where(:not(.dm-auth)) :is(.cbi-section,.dm-appearance-block,.modal,.panel,.card,.zm-card,.zm-panel,#dm-panel article,#view article,#view section,.dm-card,.dm-widget,.dm-block,.cbi-page-actions) { background:var(--panel)!important; color:var(--ink)!important; border-color:var(--line)!important; box-shadow:var(--dm-style-edge)!important; }
+:root[data-dm-skin]:not([data-dm-skin=classic]) :is(body.dm-admin > #dm-side,body > header,body > footer) { background:var(--dm-sidebar)!important; color:var(--ink); }
 :root[data-dm-skin]:not([data-dm-skin=classic]) body :is(.btn,.cbi-button,button:not([role=switch],#dm-toggle)):not(.negative,.danger,.cbi-button-negative,.cbi-button-remove,.cbi-button-reset,[aria-pressed=true],[aria-selected=true],.active,.error,.success,.warning,.selected,:disabled) { background:var(--dm-button-face,var(--accent))!important; color:var(--dm-button-ink,var(--dm-button-text))!important; box-shadow:var(--dm-style-edge)!important; }
 :root[data-dm-skin]:not([data-dm-skin=classic]) body :is(.btn,button,.cbi-button):hover { filter:brightness(1.12); }
 :root[data-dm-skin]:not([data-dm-skin=classic]) body :is(input[type=text],input[type=password],input[type=number],select,.cbi-dropdown) { background-color:var(--dm-row)!important; color:var(--ink)!important; box-shadow:var(--dm-inset,none)!important; }
@@ -2198,7 +2203,7 @@ body.dm-auth > footer { width: 100%; margin-top: 0; }
  --dm-title-ink:white; --dm-title-pad:6px 10px; --dm-button-face:silver; --dm-button-ink:black;
 }
 :root[data-dm-skin=win98] body :is(.btn,.cbi-button,button):active { box-shadow:var(--dm-inset)!important; }
-:root[data-dm-skin=win98] body :is(#dm-side,.cbi-tabmenu a,header,.cbi-page-actions) { box-shadow:var(--dm-style-edge)!important; }
+:root[data-dm-skin=win98] body.dm-admin :is(#dm-side,.cbi-tabmenu a,header,.cbi-page-actions) { box-shadow:var(--dm-style-edge)!important; }
 :root[data-dm-skin=win98] body :is(#dm-side a,#dm-side button,.cbi-tabmenu a,.btn,.cbi-button,button,select,input[type=text]) { border-radius:0!important; border-color:#666!important; }
 :root[data-dm-skin=mac9], [data-skin=mac9] { --dm-font:Geneva,Arial,sans-serif; --dm-title:repeating-linear-gradient(#eee 0 2px,#bbb 2px 3px); --dm-title-pad:6px; --dm-style-edge:0 0 0 1px #333,2px 2px #333; --dm-button-face:#ededed; --dm-button-ink:#111; }
 :root[data-dm-skin=xp], [data-skin=xp] { --dm-font:Tahoma,Arial,sans-serif; --dm-title:linear-gradient(#499cff,#0054e3 48%,#0043bb); --dm-title-pad:7px; --dm-title-ink:white; --dm-button-face:linear-gradient(#458820,#306716); --dm-button-ink:white; --dm-style-edge:0 0 0 1px #245dba,0 2px 5px #00327655; }
