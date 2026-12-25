@@ -94,6 +94,8 @@ function plot(svg, rows, keys, range, now, fixed, axis, unit='', gaps=[]) {
 	const signed=unit==='дБм' || unit==='дБ' || unit==='°C';
 	const low=signed && points.length ? Math.floor(Math.min(...points)-2) : Math.min(0,...points);
 	const peak=fixed || (signed && points.length ? Math.ceil(Math.max(...points)+2) : Math.max(.01,...points)*1.1);
+	const kind = document.documentElement.dataset.dmCharts || 'theme';
+	const filled = kind === 'area' || (kind === 'theme' && axis);
 	const nodes=[];
 	function shape(tag,attrs) {
 		const el=document.createElementNS(svg.namespaceURI,tag);
@@ -122,7 +124,7 @@ function plot(svg, rows, keys, range, now, fixed, axis, unit='', gaps=[]) {
 			const y=(100-100*(row[key]-low)/(peak-low)).toFixed(2);
 			if (row.gap || row.t-last>(row.maxGap || 10000)) close();
 			if (last==null) first=x;
-			const segment=(last==null?'M':'L')+x+','+y;
+			const segment=last!=null && kind==='steps' ? 'H'+x+'V'+y : (last==null?'M':'L')+x+','+y;
 			single=last==null?segment:'';
 			d+=segment;
 			area+=segment;
@@ -130,11 +132,11 @@ function plot(svg, rows, keys, range, now, fixed, axis, unit='', gaps=[]) {
 			end=x;
 		}
 		close();
-		const cls=index?'dm-res-out':'dm-res-in';
-		if (axis && area) {
-			const id=svg.dataset.chart+'-'+key;
+		const cls=axis ? (index?'dm-res-out':'dm-res-in') : 'dm-res-series-'+key;
+		if (filled && area) {
+			const id=(svg.dataset.chart || 'dm-combined')+'-'+key;
 			const gradient=shape('linearGradient',{id,x1:0,x2:0,y1:0,y2:100,gradientUnits:'userSpaceOnUse',class:cls});
-			for (const [offset,opacity] of [[0,.33],[1,.015]])
+			for (const [offset,opacity] of (kind==='area' ? [[0,.55],[1,.1]] : [[0,.33],[1,.015]]))
 				gradient.append(shape('stop',{offset,'stop-opacity':opacity,'stop-color':'var(--series)'}));
 			const fill=shape('path',{d:area});
 			fill.style.fill='url(#'+id+')';

@@ -661,7 +661,6 @@ return view.extend({
 			const high=Math.max(100,Math.ceil(Math.max(100,...temps)/20)*20);
 			const normalized=visible.map(r=>({...r,temp:Number.isFinite(r.temp)?100*(r.temp-low)/(high-low):null}));
 			plot(combinedSvg,normalized,['cpu','ram','temp'],range,now,100);
-			[...combinedSvg.children].forEach((path,i)=>path.setAttribute('class','dm-res-series-'+['cpu','ram','temp'][i]));
 			combinedTitle.textContent=period.value==='1'?'Последняя минута':'Последние '+period.value+' минут';
 			leftAxis.replaceChildren(...[100,80,60,40,20,0].map(n=>E('span',{},[n+'%'])));
 			rightAxis.replaceChildren(...[100,80,60,40,20,0].map(n=>E('span',{},[format(low+(high-low)*n/100,0)+'°'])));

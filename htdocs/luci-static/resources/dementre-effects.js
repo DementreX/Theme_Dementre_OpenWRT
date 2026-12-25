@@ -173,8 +173,8 @@ function mount(options,sideLayer) {
 	}
 	function draw(now) {
 		frame=0;
-		if (last && now-last < (reduced.matches?80:32)) return schedule();
-		const dt=Math.min(0.1,(now-last)/1000)*(reduced.matches?0.25:1);
+		if (last && reduced.matches && now-last < 80) return schedule();
+		const dt=last ? Math.min(0.1,(now-last)/1000)*(reduced.matches?0.25:1) : 0;
 		last=now;
 		time+=dt;
 		if (pointer && pointer.until<time) pointer=null;

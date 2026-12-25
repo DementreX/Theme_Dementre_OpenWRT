@@ -2,7 +2,7 @@
 <title>Летние холмы</title>
 <style>
  @keyframes float { to { transform:translateX(-104px) } }
- :target .clouds { animation:float 30s ease-in-out infinite alternate }
+ svg[data-animated] .clouds { animation:float 30s ease-in-out infinite alternate }
 </style>
 <defs><linearGradient id="base" x2="0" y2="1"><stop offset="0.00" stop-color="#1567c7"/><stop offset="0.33" stop-color="#5eadf4"/><stop offset="0.67" stop-color="#c5edff"/><stop offset="1.00" stop-color="#e6f8ff"/></linearGradient>
 <linearGradient id="hill" x1=".8" y1=".1" x2=".28" y2="1"><stop offset="0.00" stop-color="#b7df40"/><stop offset="0.33" stop-color="#74b924"/><stop offset="0.67" stop-color="#468f19"/><stop offset="1.00" stop-color="#235819"/></linearGradient><linearGradient id="front" x2="0" y2="1"><stop offset="0.00" stop-color="#8dc72e"/><stop offset="0.50" stop-color="#528d15"/><stop offset="1.00" stop-color="#224e19"/></linearGradient><path id="cloud" fill="white" d="M0 60Q4 38 38 40Q58 8 94 27C113-4 178 0 186 31Q225 29 234 53Q270 53 273 66Q109 78 0 60"/></defs>

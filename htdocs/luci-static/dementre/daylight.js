@@ -90,26 +90,76 @@
 	}
 	// Эти же цвета используются в миниатюрах настроек.
 	const styles=window.dmStyles={
-		classic: {"name":"Dementre","group":"Стандартный","radius":14,"page":"#0c1320","panel":"#131e2f","sidebar":"#101927","accent":"#40e3bb","ink":"#edf3fd","muted":"#9cacc1","tx":"#9584eb","row":"#162235"},
+		classic: {"motion":true,"name":"Dementre","group":"Стандартный","radius":14,"page":"#0c1320","panel":"#131e2f","sidebar":"#101927","accent":"#40e3bb","ink":"#edf3fd","muted":"#9cacc1","tx":"#9584eb","row":"#162235"},
 		win98: {"name":"Windows 98","group":"Ретро","radius":0,"page":"#008080","panel":"#c0c0c0","sidebar":"#c0c0c0","accent":"#000080","ink":"#101010","muted":"#303030","tx":"#800040","row":"#e2e2e2"},
 		mac9: {"name":"Mac OS 9","group":"Ретро","radius":3,"page":"#71849b","panel":"#dddddd","sidebar":"#e8e8e8","accent":"#343478","ink":"#161620","muted":"#444451","tx":"#8e2356","row":"#c8c8ce"},
-		xp: {"name":"Windows XP Luna","group":"Ретро","radius":9,"page":"#759cd9","panel":"#ece9d8","sidebar":"#e3ebfc","accent":"#0649ae","ink":"#102750","muted":"#334e74","tx":"#307612","row":"#ffffff"},
-		matrix: {"name":"Матрица","group":"Ретро","radius":2,"page":"#020805","panel":"#07170f","sidebar":"#041009","accent":"#51ff89","ink":"#d3ffe1","muted":"#85cda1","tx":"#a4f9d6","row":"#0b2918"},
-		amber: {"name":"Янтарный терминал","group":"Ретро","radius":4,"page":"#100a04","panel":"#211506","sidebar":"#171006","accent":"#ffb848","ink":"#ffecc0","muted":"#d2af7d","tx":"#ff794f","row":"#35240e"},
+		xp: {"motion":true,"name":"Windows XP Luna","group":"Ретро","radius":9,"page":"#759cd9","panel":"#ece9d8","sidebar":"#e3ebfc","accent":"#0649ae","ink":"#102750","muted":"#334e74","tx":"#307612","row":"#ffffff"},
+		matrix: {"motion":true,"name":"Матрица","group":"Ретро","radius":2,"page":"#020805","panel":"#07170f","sidebar":"#041009","accent":"#51ff89","ink":"#d3ffe1","muted":"#85cda1","tx":"#a4f9d6","row":"#0b2918"},
+		amber: {"motion":true,"name":"Янтарный терминал","group":"Ретро","radius":4,"page":"#100a04","panel":"#211506","sidebar":"#171006","accent":"#ffb848","ink":"#ffecc0","muted":"#d2af7d","tx":"#ff794f","row":"#35240e"},
 		fluent: {"name":"Windows 11 Fluent","group":"Современные","radius":8,"page":"#e4edfa","panel":"#f9fbff","sidebar":"#eff4fc","accent":"#005fb8","ink":"#16273c","muted":"#445977","tx":"#7c47b3","row":"#e6eef7"},
 		sonoma: {"name":"macOS Sonoma","group":"Современные","radius":15,"page":"#e9e2f6","panel":"#fbfaff","sidebar":"#eee8f8","accent":"#075bc8","ink":"#242239","muted":"#544e70","tx":"#a72d88","row":"#e9e6f4"},
 		material: {"name":"Material You","group":"Современные","radius":26,"page":"#f6f1fc","panel":"#fffbff","sidebar":"#eaddff","accent":"#63429d","ink":"#271d35","muted":"#594869","tx":"#875625","row":"#eee5f8"},
 		paper: {"name":"Электронная бумага","group":"Современные","radius":0,"page":"#efefeb","panel":"#fffffe","sidebar":"#f6f6f2","accent":"#181818","ink":"#141414","muted":"#494949","tx":"#616161","row":"#eaeae6"},
 		solarized: {"name":"Solarized","group":"Цветовые схемы","radius":6,"page":"#002b36","panel":"#073642","sidebar":"#032f3a","accent":"#75c4ff","ink":"#fdf6e3","muted":"#a2b6b8","tx":"#eeb950","row":"#104651"},
-		synthwave: {"name":"Synthwave","group":"Цветовые схемы","radius":12,"page":"#110a29","panel":"#241339","sidebar":"#190f32","accent":"#ff79da","ink":"#f9edff","muted":"#c8afeb","tx":"#58ecff","row":"#351c50"},
-		nord: {"name":"Nord","group":"Цветовые схемы","radius":9,"page":"#2e3440","panel":"#3b4252","sidebar":"#333a48","accent":"#8fdfeb","ink":"#eceff4","muted":"#c4cddd","tx":"#ebcb8b","row":"#434c5e"},
-		dracula: {"name":"Dracula","group":"Цветовые схемы","radius":10,"page":"#20212b","panel":"#282a36","sidebar":"#22232e","accent":"#bd93f9","ink":"#f8f8f2","muted":"#c4c7e2","tx":"#ff79c6","row":"#383a4c"},
-		catppuccin: {"name":"Catppuccin","group":"Цветовые схемы","radius":18,"page":"#181825","panel":"#1e1e2e","sidebar":"#11111b","accent":"#cba6f7","ink":"#cdd6f4","muted":"#bac2de","tx":"#a6e3a1","row":"#313244"},
+		synthwave: {"motion":true,"name":"Synthwave","group":"Цветовые схемы","radius":12,"page":"#110a29","panel":"#241339","sidebar":"#190f32","accent":"#ff79da","ink":"#f9edff","muted":"#c8afeb","tx":"#58ecff","row":"#351c50"},
+		nord: {"motion":true,"name":"Nord","group":"Цветовые схемы","radius":9,"page":"#2e3440","panel":"#3b4252","sidebar":"#333a48","accent":"#8fdfeb","ink":"#eceff4","muted":"#c4cddd","tx":"#ebcb8b","row":"#434c5e"},
+		dracula: {"motion":true,"name":"Dracula","group":"Цветовые схемы","radius":10,"page":"#20212b","panel":"#282a36","sidebar":"#22232e","accent":"#bd93f9","ink":"#f8f8f2","muted":"#c4c7e2","tx":"#ff79c6","row":"#383a4c"},
+		catppuccin: {"motion":true,"name":"Catppuccin","group":"Цветовые схемы","radius":18,"page":"#181825","panel":"#1e1e2e","sidebar":"#11111b","accent":"#cba6f7","ink":"#cdd6f4","muted":"#bac2de","tx":"#a6e3a1","row":"#313244"},
 		gruvbox: {"name":"Gruvbox","group":"Цветовые схемы","radius":5,"page":"#1d2021","panel":"#282828","sidebar":"#232323","accent":"#fabd2f","ink":"#ebdbb2","muted":"#ccb990","tx":"#8ec07c","row":"#3c3836"},
-		andromeda: {"name":"Андромеда","group":"Галактические","radius":18,"page":"#090820","panel":"#1d1738","sidebar":"#120f2b","accent":"#d4adff","ink":"#faf4ff","muted":"#c3b9df","tx":"#ff8bc1","row":"#2b214a"},
-		orbit: {"name":"Орбита","group":"Галактические","radius":10,"page":"#040e1e","panel":"#0c2036","sidebar":"#08182b","accent":"#6deaff","ink":"#eefaff","muted":"#a3c6dc","tx":"#839dff","row":"#12314b"},
-		horizon: {"name":"Горизонт событий","group":"Галактические","radius":6,"page":"#09050b","panel":"#21151b","sidebar":"#160e16","accent":"#ffae60","ink":"#fff7e8","muted":"#dbbbaf","tx":"#ff7286","row":"#342026"}
+		andromeda: {"motion":true,"name":"Андромеда","group":"Галактические","radius":18,"page":"#090820","panel":"#1d1738","sidebar":"#120f2b","accent":"#d4adff","ink":"#faf4ff","muted":"#c3b9df","tx":"#ff8bc1","row":"#2b214a"},
+		orbit: {"motion":true,"name":"Орбита","group":"Галактические","radius":10,"page":"#040e1e","panel":"#0c2036","sidebar":"#08182b","accent":"#6deaff","ink":"#eefaff","muted":"#a3c6dc","tx":"#839dff","row":"#12314b"},
+		horizon: {"motion":true,"name":"Горизонт событий","group":"Галактические","radius":6,"page":"#09050b","panel":"#21151b","sidebar":"#160e16","accent":"#ffae60","ink":"#fff7e8","muted":"#dbbbaf","tx":"#ff7286","row":"#342026"}
 	};
+	// Один и тот же знак для бокового меню, страницы входа, вкладки и галереи.
+	function logo(id) {
+		const style = styles[id] || styles.classic;
+		let main = style.accent, arrow = style.tx;
+		if (id === 'classic' && (!root.dataset.dmSkin || root.dataset.dmSkin === 'classic')) {
+			const css = getComputedStyle(root);
+			const accent = css.getPropertyValue('--accent').trim();
+			if (hex(accent) || /^hsl\([0-9.% ]+\)$/.test(accent)) main = accent;
+			const sidebar = css.getPropertyValue('--dm-sidebar').trim();
+			if (hex(main) && hex(sidebar) && foreground(main) === foreground(sidebar))
+				main = foreground(sidebar);
+			arrow = main;
+		}
+		let shape = 'M3 4H19a16 16 0 1 1 0 32H3l6-7h10a9 9 0 1 0 0-18H9Z';
+		let head = 'M4 13l13 7-13 7 3-7Z';
+		let ornament = '', shadow = '';
+		if (id === 'win98' || id === 'gruvbox') {
+			shape = 'M2 4H25V7H30V11H34V16H36V24H34V29H30V33H25V36H2V33H5V30H8V28H23V26H26V23H28V17H26V14H23V12H8V10H5V7H2Z';
+			head = 'M4 14H9V16H13V18H17V22H13V24H9V26H4V23H7V17H4Z';
+			if (id === 'win98') {
+				arrow = main;
+				shadow = '<path transform="translate(1 1)" fill="white" d="'+shape+head+'"/>';
+			}
+		} else if (id === 'matrix' || id === 'amber') {
+			head = 'M3 13H9L16 20L9 27H3L10 20Z';
+			ornament = '<path d="M17 25h8v2h-8Z" fill="'+arrow+'"/>';
+		} else if (id === 'orbit' || id === 'andromeda' || id === 'horizon') {
+			const ring = id === 'horizon' ? -14 : -32;
+			ornament = '<g transform="rotate('+ring+' 20 20)" fill="'+arrow+'">' +
+				'<path d="M0 20Q20 29 40 20Q20 35 0 20"/><circle cx="37" cy="21" r="2"/></g>';
+		} else if (id === 'paper') {
+			arrow = main;
+			ornament = '<path d="M4 39H23" stroke="'+main+'"/>';
+		}
+		const svg = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 40 40">' + shadow +
+			'<path fill="'+main+'" d="'+shape+'"/><path fill="'+arrow+'" d="'+head+'"/>'+ornament+'</svg>';
+		return 'data:image/svg+xml,' + encodeURIComponent(svg);
+	}
+	window.dmLogo = logo;
+	function updateLogo() {
+		const image = document.querySelector('.dm-brand img');
+		const icon = document.querySelector('link[rel="icon"]');
+		if (!image && !icon) return;
+		const url = logo(root.dataset.dmSkin || 'classic');
+		if (image && image.src !== url) image.src = url;
+		if (icon && icon.href !== url) icon.href = url;
+	}
+	document.addEventListener('DOMContentLoaded', updateLogo);
+	document.addEventListener('dm-palette', updateLogo);
+
 	function currentStyle() {
 		const id=root.dataset.dmSkin;
 		return id!=='classic' && Object.prototype.hasOwnProperty.call(styles,id) ? styles[id] : null;
@@ -250,10 +300,7 @@
 		// В сумерках сближаем оттенки фона, сохраняя контраст текста.
 		root.style.setProperty('--dm-twilight', (Math.min(light, 1 - light) * 200).toFixed(2) + '%');
 		palette();
-		if (changed) {
-			if (document.querySelector('.zm-wrap')) root.classList.toggle('zm-theme-dark', dark);
-			document.dispatchEvent(new Event('dm-palette'));
-		}
+		if (changed) document.dispatchEvent(new Event('dm-palette'));
 	}
 
 	document.addEventListener('dm-skin',event=>{
@@ -265,11 +312,70 @@
 		root.dataset.dmMode = event.detail;
 		update();
 	});
-	// На скрытой вкладке оставляем только статичный рисунок.
-	document.addEventListener('visibilitychange', () => {
-		root.dataset.dmHidden = document.hidden ? '1' : '0';
-		update();
-	});
+	// Изолируем стили и идентификаторы SVG от LuCI. Браузер может перемещать
+	// отдельные слои, не перерисовывая на каждом кадре весь рабочий стол.
+	const script = document.currentScript?.src;
+	function initScene() {
+		if (!script || !window.fetch || !Element.prototype.attachShadow) return;
+		const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+		const body = document.body;
+		const layer = document.createElement('div');
+		layer.id = 'dm-scene';
+		layer.setAttribute('aria-hidden', 'true');
+		layer.inert = true;
+		const shadow = layer.attachShadow({ mode:'open' });
+		const css = document.createElement('style');
+		css.textContent = 'svg{position:absolute;height:100%;width:auto;min-width:100%;left:78%;transform:translateX(-78%)}' +
+			':host([data-paused]) *{animation-play-state:paused!important}';
+		let current, request;
+
+		async function sync() {
+			const skin = root.dataset.dmSkin;
+			const enabled = !reduced.matches && body.dataset.dmMotion === '1' &&
+				body.dataset.dmWallpaper === 'default' && styles[skin]?.motion;
+			const next = enabled ? skin : null;
+			if (next === current) return;
+			current = next;
+			request?.abort();
+			layer.remove();
+			shadow.replaceChildren();
+			delete body.dataset.dmPlaying;
+			if (!next) return;
+
+			// Только штатный файл из каталога темы. Загруженные фото остаются
+			// обычным CSS-фоном, как и статичная картинка при ошибке загрузки.
+			const url = new URL('wallpapers/styles/' + skin + '.svg', script);
+			url.search = new URL(script).search;
+			const controller = request = new AbortController();
+			try {
+				const response = await fetch(url, { signal:controller.signal, mode:'same-origin', redirect:'error' });
+				if (!response.ok) return;
+				const doc = new DOMParser().parseFromString(await response.text(), 'image/svg+xml');
+				const svg = doc.documentElement;
+				if (controller.signal.aborted || svg.localName !== 'svg' || svg.id !== 'live') return;
+				svg.setAttribute('preserveAspectRatio', 'xMidYMid slice');
+				svg.setAttribute('data-animated', '');
+				layer.dataset.skin = skin;
+				shadow.replaceChildren(css, document.importNode(svg, true));
+				body.appendChild(layer);
+				body.dataset.dmPlaying = '1';
+			} catch (error) {
+				if (!controller.signal.aborted) console.warn('Dementre: не удалось загрузить анимацию фона', error);
+			}
+		}
+
+		// В скрытой вкладке сохраняем фазу, чтобы при возврате не было скачка.
+		const pause = () => layer.toggleAttribute('data-paused', document.hidden);
+		document.addEventListener('visibilitychange', pause);
+		pause();
+		const observer = new MutationObserver(sync);
+		observer.observe(root, { attributes:true, attributeFilter:['data-dm-skin'] });
+		observer.observe(body, { attributes:true, attributeFilter:['data-dm-motion','data-dm-wallpaper'] });
+		reduced.addEventListener('change', sync);
+		sync();
+	}
+	document.addEventListener('DOMContentLoaded', initScene);
+	document.addEventListener('visibilitychange', update);
 	window.addEventListener('pageshow', update);
 	update();
 })();

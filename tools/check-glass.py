@@ -16,7 +16,10 @@ html = """<!DOCTYPE html><html lang="ru" data-darkmode="true">
 <link rel="stylesheet" href="/luci-static/bootstrap/cascade.css">
 <link rel="stylesheet" href="/luci-static/bootstrap/mobile.css" media="(max-width:854px)">
 <link rel="stylesheet" href="/luci-static/dementre/cascade.css">
+<link id="dm-components" rel="stylesheet" href="/luci-static/dementre/components.css">
+<link rel="stylesheet" href="/luci-static/dementre/widgets.css">
 <script src="/luci-static/dementre/daylight.js"></script>
+<script defer src="/luci-static/dementre/components.js"></script>
 <script>window.TR = {};</script>
 <script src="/luci-static/resources/cbi.js"></script>
 <body class="dm-admin" data-page="admin-dementre-settings">
@@ -127,10 +130,23 @@ with sync_playwright() as pw:
     show_bar.uncheck()
     expect(bar).to_be_hidden()
     expect(page.get_by_role("button", name="Save", exact=True)).to_be_visible()
+    tab("widgets")
+    expect(page.locator('.dm-sample')).to_have_count(11)
+    for name in ['mist','slate','paper','oled','theme','console']:
+        page.locator(f'[data-name="widget_style"] input[value="{name}"]').check()
+        expect(root).to_have_attribute('data-dm-widgets',name)
+        sample=page.locator('[data-name="chart_style"] .dm-sample').first
+        expect(sample).to_have_attribute('data-dm-widgets',name)
+        expect(sample).to_be_visible()
+    for name in ['area','line','contrast','theme','steps']:
+        page.locator(f'[data-name="chart_style"] input[value="{name}"]').check()
+        expect(root).to_have_attribute('data-dm-charts',name)
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    assert 'H' in page.locator('[data-name=widget_style] .dm-sample-rx').first.get_attribute('d')
     tab("styles")
     expect(page.locator(".dm-mini")).to_have_count(19)
     for skin in "win98 mac9 xp matrix amber fluent sonoma material paper solarized synthwave nord dracula catppuccin gruvbox andromeda orbit horizon classic".split():
-        page.locator(f'.dm-styles input[value="{skin}"]').check(timeout=2500)
+        page.locator(f'[data-name=skin] input[value="{skin}"]').check(timeout=2500)
         expect(root).to_have_attribute("data-dm-skin",skin)
         expect(bar).to_be_hidden()
         assert page.evaluate("""async id=>{
@@ -178,6 +194,12 @@ with sync_playwright() as pw:
     expect(bar).to_be_visible()
     expect(custom).to_be_disabled()
     assert not photo_calls
+    expect(root).to_have_attribute('data-dm-widgets','theme')
+    expect(root).to_have_attribute('data-dm-charts','theme')
+    tab('widgets')
+    page.locator('[data-name=widget_style] input[value=console]').check()
+    page.locator('[data-name=chart_style] input[value=steps]').check()
+    tab('graphics')
     upload()
     previous = custom.element_handle()
     page.get_by_role("button", name="Save", exact=True).click()
@@ -190,41 +212,62 @@ with sync_playwright() as pw:
     # Фон Dementre сохраняется при переходе к другому стилю.
     def choose_skin(name):
         tab('styles')
-        page.locator(f'.dm-styles input[value="{name}"]').check()
+        page.locator(f'[data-name=skin] input[value="{name}"]').check()
         tab('graphics')
     motion=page.locator('[data-name="wallpaper_motion"] input[type=checkbox]')
     def background():
         return page.evaluate("getComputedStyle(document.body,'::before').backgroundImage")
+    scene=page.locator('#dm-scene')
+    def playing(skin):
+        expect(scene).to_have_attribute('data-skin', skin)
+        expect(scene.locator('svg[data-animated]')).to_have_count(1)
+        assert scene.evaluate("""el=>{
+            const svg = el.shadowRoot.querySelector('svg');
+            const rect=svg.getBoundingClientRect();
+            const tile=document.querySelector('[data-skin="'+el.dataset.skin+'"] .dm-mini');
+            const animations=svg.getAnimations({subtree:true});
+            return animations.length>0 && animations.every(a=>a.playState==='running') &&
+                rect.left<=1 && rect.right>=innerWidth-1 && rect.height>=innerHeight-1 &&
+                getComputedStyle(el).pointerEvents==='none' &&
+                getComputedStyle(tile).backgroundImage.includes(el.dataset.skin+'.svg') &&
+                !tile.getAnimations({subtree:true}).length;
+        }"""),skin
     expect(motion).not_to_be_checked()
     choose_skin('andromeda')
-    assert 'andromeda.svg' in background() and '#live' not in background()
+    assert 'andromeda.svg' in background()
+    expect(scene).to_have_count(0)
     assert 'Андромеда' in page.locator('[data-name="wallpaper_motion"] .cbi-value-description').inner_text()
     motion.check()
     for skin in ('andromeda','orbit','horizon','matrix','xp','synthwave','amber','nord','catppuccin','dracula'):
         choose_skin(skin)
-        assert f'/{skin}.svg?motion#live' in background(),skin
-        assert '#live' not in page.locator(f'[data-skin="{skin}"] .dm-mini').evaluate('e=>getComputedStyle(e).backgroundImage')
+        playing(skin)
     page.emulate_media(reduced_motion='reduce')
-    assert '#live' not in background()
+    expect(scene).to_have_count(0)
+    assert 'dracula.svg' in background()
     page.emulate_media(reduced_motion='no-preference')
-    assert '#live' in background()
+    playing('dracula')
     motion.uncheck()
-    assert '#live' not in background()
+    expect(scene).to_have_count(0)
     motion.check()
     choose_skin('win98')
     expect(custom).not_to_be_checked()
-    assert 'styles/win98.svg' in background() and '#live' not in background()
+    assert 'styles/win98.svg' in background()
+    expect(scene).to_have_count(0)
     custom.check()
     assert 'custom-wallpaper.jpg' in page.evaluate("getComputedStyle(document.body,'::before').backgroundImage")
     choose_skin('matrix')
-    assert 'styles/matrix.svg' in page.evaluate("getComputedStyle(document.body,'::before').backgroundImage")
+    playing('matrix')
     page.locator('.dm-wallpapers input[value="forest"]').check()
     choose_skin('classic')
     expect(custom).to_be_checked()
     old=custom.element_handle()
     page.get_by_role('button',name='Save',exact=True).click()
     page.wait_for_function('e => !e.isConnected',arg=old)
-    assert values['wallpaper_motion']=='1' and '#live' not in background()
+    assert values['widget_style']=='console' and values['chart_style']=='steps'
+    expect(root).to_have_attribute('data-dm-widgets','console')
+    expect(root).to_have_attribute('data-dm-charts','steps')
+    assert values['wallpaper_motion']=='1' and 'custom-wallpaper.jpg' in background()
+    expect(scene).to_have_count(0)
     expect(motion).to_be_checked()
     assert values['wallpaper_win98']=='custom' and values['wallpaper_matrix']=='forest' and values['wallpaper']=='custom',values
     choose_skin('matrix')
@@ -232,7 +275,7 @@ with sync_playwright() as pw:
     choose_skin('win98')
     expect(custom).to_be_checked()
     page.locator('.dm-wallpapers input[value="default"]').check()
-    assert 'styles/win98.svg' in background() and '#live' not in background()
+    assert 'styles/win98.svg' in background()
     choose_skin('classic')
     expect(custom).to_be_checked()
     tab('graphics')
@@ -253,9 +296,9 @@ with sync_playwright() as pw:
     assert values['wallpaper_win98']=='default' and values['wallpaper_matrix']=='forest'
     tab('graphics')
     expect(custom).to_be_disabled()
-    assert '/classic.svg?motion#live' in background()
+    playing('classic')
     motion.uncheck()
-    assert '#live' not in background()
+    expect(scene).to_have_count(0)
     tab('appearance')
     page.get_by_role("radio", name="Светлая").check()
     tab('graphics')
