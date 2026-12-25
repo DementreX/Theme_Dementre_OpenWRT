@@ -1,4 +1,4 @@
-name: Стили панели — Dementre 0.7.50 и 0.8.48
+name: Настройка нижнего бара — Dementre 0.7.51 и 0.8.49
 on:
   workflow_dispatch:
   push:

@@ -37,6 +37,13 @@ with sync_playwright() as pw:
                 document.querySelector('.alert-message').style.display=g?'block':'none';
                 document.querySelector('[name=luci_password]').focus();
             }""",glass)
+            bar = page.locator("body > footer")
+            assert bar.is_visible()
+            page.evaluate("document.body.dataset.dmFooter = '0'")
+            assert bar.is_hidden()
+            assert page.locator('[name=luci_password]').is_visible()
+            page.evaluate("document.body.dataset.dmFooter = '1'")
+            assert bar.is_visible()
             if len(sys.argv)>2 and width in (390,1366) and not glass:
                 page.screenshot(path=f'{sys.argv[2]}-{width}.png')
             assert page.evaluate("""() => {
