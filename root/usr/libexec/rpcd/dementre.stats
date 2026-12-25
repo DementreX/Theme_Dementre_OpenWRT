@@ -1,0 +1,18 @@
+#!/bin/sh
+umask 077
+case "$1" in
+	list) echo '{"read":{},"sample":{},"reset":{},"configure":{"seconds":"String","keep":false}}'; exit 0;;
+	worker)
+		case "$2" in 60|300) ;; *) exit 1;; esac
+		while :; do "$0" call sample >/dev/null; sleep "$2"; done;;
+	call) case "$2" in read|sample|reset|configure) ;; *) exit 1;; esac;;
+	*) exit 1;;
+esac
+exec 9>/var/lock/dementre-stats.lock || exit 1
+[ "$2" = read ] || flock -n 9 || exit 1
+ucode -lfs /usr/libexec/dementre-stats.uc "$2" || exit 1
+if [ "$2" = configure ]; then
+	exec 9>&-
+	/etc/init.d/dementre-stats enable >/dev/null 2>&1
+	/etc/init.d/dementre-stats restart </dev/null >/dev/null 2>&1 9>&-
+fi

@@ -1,8 +1,14 @@
 {
 	"admin/dementre-resources": {
 		"title": "Мониторинг ресурсов",
-		"order": 15,
+		"order": 996,
 		"action": { "type": "view", "path": "dementre-resources" },
+		"depends": { "acl": [ "luci-theme-dementre-monitor" ] }
+	},
+	"admin/dementre-stats": {
+		"title": "Статистика",
+		"order": 997,
+		"action": { "type": "view", "path": "dementre-stats" },
 		"depends": { "acl": [ "luci-theme-dementre-monitor" ] }
 	},
 	"admin/dementre": {

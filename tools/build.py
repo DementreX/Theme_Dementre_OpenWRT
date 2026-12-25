@@ -36,7 +36,7 @@ def build():
         for path in base.rglob("*"):
             if path.is_file() and not path.is_symlink() and not path.name.startswith("."):
                 target = prefix + path.relative_to(base).as_posix()
-                executable = target.startswith(("usr/libexec/", "etc/uci-defaults/"))
+                executable = target.startswith(("usr/libexec/", "etc/uci-defaults/", "etc/init.d/"))
                 files[target] = path.read_bytes(), 0o755 if executable else 0o644
 
     control = f"""Package: {PACKAGE}

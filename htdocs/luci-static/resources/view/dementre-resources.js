@@ -3,15 +3,15 @@
 'require rpc';
 'require ui';
 'require dementre as dm';
+'require dementre-charts as charts';
+
+const { format, rate, trafficVolume, inspector, summary, plot, chartFrame } = charts;
 
 const getLayout = rpc.declare({ object:'dementre.layout', method:'get', expect:{ '':{} }, reject:true });
 const saveLayout = rpc.declare({ object:'dementre.layout', method:'save', params:['widgets'], expect:{ '':{} }, reject:true });
 const info = rpc.declare({ object: 'system', method: 'info', expect: { '': {} } });
 const board = rpc.declare({ object: 'system', method: 'board', expect: { '': {} } });
 const interfaces = rpc.declare({ object: 'network.interface', method: 'dump', expect: { interface: [] } });
-const format = (n, digits = 1) => Number.isFinite(n)
-	? n.toLocaleString('ru-RU', { maximumFractionDigits: digits }) : '—';
-
 const leases = rpc.declare({ object:'luci-rpc', method:'getDHCPLeases', expect:{ '':{} } });
 const groups = [
 	[/^dnsmasq/, 'DNS (dnsmasq)', '#17b6cd'],
@@ -24,14 +24,6 @@ const groups = [
 	[/^(ubus|procd|netifd|odhcp|dropbear|logd|cron|ntpd|urngd|watchdog)/, 'OpenWrt', '#94a4bc']
 ];
 const mib = n => format(n/1048576) + ' MiB';
-function rate(n) {
-	return !Number.isFinite(n) ? '—' : n < 1 ? format(n*1000)+' Kbps' : format(n,2)+' Mbps';
-}
-// Traffic volume is decimal; memory and storage capacities are binary.
-function trafficVolume(bytes) {
-	if (!Number.isFinite(bytes) || bytes < 0) return '—';
-	return bytes >= 1e9 ? format(bytes/1e9,2)+' GB' : format(bytes/1e6,2)+' MB';
-}
 function storageCapacity(used,total,factor,binaryGiB=true) {
 	const gib = binaryGiB && total/factor >= 1024;
 	const divisor = factor*(gib?1024:1);
@@ -243,86 +235,6 @@ function speed(a, b, dev, index) {
 	return dt > 0 && dt < 10 && delta >= 0 ? delta * 8 / dt / 1e6 : null;
 }
 
-// Просмотр сохранённого замера без дополнительных запросов к роутеру.
-function inspector(svg, title, keys, unit) {
-	const box = E('div', { class:'dm-probe', tabindex:0, role:'group',
-		'aria-label':title+' — выберите замер касанием или стрелками' });
-	const marker = E('i'), tip = E('output');
-	svg.before(box);
-	box.append(svg, marker, tip);
-	let samples = [], now, range, selected = null;
-	function show(row) {
-		selected = row?.t ?? null;
-		box.classList.toggle('dm-probing', !!row);
-		if (!row) { tip.textContent = ''; return; }
-		const x = 1 - (now-row.t)/range;
-		box.style.setProperty('--pos', (100*x)+'%');
-		const values = keys.map(key => {
-			if (key === 'rx' || key === 'tx') return (key==='rx'?'↓ ':'↑ ')+rate(row[key]);
-			const prefix = keys.length===1 ? '' : {cpu:'CPU ',ram:'RAM ',temp:'Темп. '}[key];
-			return prefix + (Number.isFinite(row[key]) ? format(row[key],2)+' '+(unit ?? (key==='temp'?'°C':'%')) : '—');
-		});
-		const date = new Date(row.t);
-		tip.textContent = date.toLocaleTimeString('ru-RU') +
-			(keys[0]==='rx' ? ','+String(date.getMilliseconds()).padStart(3,'0') : '') + ' · '+values.join(' · ');
-	}
-	function point(event) {
-		if (!samples.length) return;
-		const bounds = box.getBoundingClientRect();
-		const target = now - range*(1-(event.clientX-bounds.left)/bounds.width);
-		const nearest = samples.reduce((a,b)=>Math.abs(a.t-target)<=Math.abs(b.t-target)?a:b);
-		show(nearest);
-	}
-	box.onpointerdown = point;
-	box.onpointermove = event => { if (event.pointerType==='mouse' || event.buttons) point(event); };
-	box.onpointerleave = event => { if (event.pointerType==='mouse') show(null); };
-	box.onblur = () => show(null);
-	box.onkeydown = event => {
-		if (event.key==='Escape') { show(null); return; }
-		if (!samples.length || !['ArrowLeft','ArrowRight','Home','End'].includes(event.key)) return;
-		event.preventDefault();
-		const index = samples.findIndex(r=>r.t===selected);
-		const next = event.key==='Home' ? 0 : event.key==='End' || index<0 ? samples.length-1 :
-			index+(event.key==='ArrowRight'?1:-1);
-		show(samples[Math.max(0,Math.min(samples.length-1,next))]);
-	};
-	return (visible, time, duration) => {
-		samples = visible.filter(row => keys.some(key => Number.isFinite(row[key])));
-		now = time;
-		range = duration;
-		if (selected!==null) show(samples.find(r=>r.t===selected));
-	};
-}
-
-function summary(rows, key, unit) {
-	const values = rows.map(r=>r[key]).filter(Number.isFinite);
-	if (!values.length) return '';
-	const mean = values.reduce((a,b)=>a+b,0)/values.length;
-	return 'Мин. '+format(Math.min(...values),2)+' · Сред. '+format(mean,2)+' · Макс. '+format(Math.max(...values),2)+' '+unit;
-}
-
-function plot(svg, rows, keys, range, now, fixed) {
-	const points = rows.flatMap(row => keys.map(k => row[k])).filter(Number.isFinite);
-	const low = Math.min(0,...points);
-	const peak = fixed || Math.max(.01,...points) * 1.1;
-	const lines = keys.map((key, index) => {
-		const path = document.createElementNS(svg.namespaceURI, 'path');
-		let d = '', last = 0;
-		for (const row of rows) {
-			if (!Number.isFinite(row[key])) { last = 0; continue; }
-			const x = 400 * (1 - (now-row.t)/range);
-			const y = 93 - (row[key]-low) / (peak-low) * 87;
-			d += (last && !row.gap && row.t-last < 10000 ? 'L' : 'M') + x.toFixed(2) + ',' + y.toFixed(2);
-			last = row.t;
-		}
-		path.setAttribute('d', d);
-		path.setAttribute('class', index ? 'dm-res-out' : 'dm-res-in');
-		return path;
-	});
-	svg.replaceChildren(...lines);
-	return points.length ? format(low,2) + ' – ' + format(peak,2) : '';
-}
-
 return view.extend({
 	load() {
 		return Promise.all([L.resolveDefault(board(), {}), L.resolveDefault(getLayout(), {})]);
@@ -368,8 +280,9 @@ return view.extend({
 			]);
 			grid.append(register(key,node));
 			const stats = E('div',{class:'dm-res-summary'});
-			node.append(stats);
-			cards[key] = { inspect:inspector(svg,title,keys,unit), stats, node, value, detail, unit, fixed, keys, svg, scale, start };
+			node.append(value,stats);
+			value.classList.add('dm-key');
+			cards[key] = { ...chartFrame(svg,title,keys,unit,key), stats, node, value, detail, unit, fixed, keys, svg, scale, start };
 		}
 		card('cpu','CPU','%',100);
 		card('ram','RAM','%',100);
@@ -570,6 +483,7 @@ return view.extend({
 			cards.rx.value.textContent = '—';
 			volume.textContent='Трафик · ↓ — / ↑ —';
 			cards.rx.svg.replaceChildren();
+			cards.rx.axis.replaceChildren();
 			cards.rx.stats.textContent = '';
 			cards.rx.inspect([],0,1);
 			cards.rx.scale.textContent = 'Нет замеров';
@@ -583,9 +497,9 @@ return view.extend({
 			const visible=networkRows.filter(r=>now-r.t<=range);
 			const latest=visible.at(-1);
 			c.inspect(visible,now,range);
-			const peak=plot(c.svg,visible,c.keys,range,now,c.fixed);
+			const peak=plot(c.svg,visible,c.keys,range,now,c.fixed,c.axis,c.unit);
 			c.start.textContent='−'+period.value+' мин';
-			c.scale.textContent=peak?peak+' '+c.unit:'Нет замеров';
+			c.scale.textContent=peak?'':'Нет замеров';
 			c.value.replaceChildren();
 			const averages = [];
 			for (const name of ['rx','tx']) {
@@ -671,9 +585,9 @@ return view.extend({
 				const latest = visible.at(-1);
 				c.inspect(visible,now,range);
 				c.stats.textContent = summary(visible,key,c.unit);
-				const peak = plot(c.svg,visible,c.keys,range,now,c.fixed);
+				const peak = plot(c.svg,visible,c.keys,range,now,c.fixed,c.axis,c.unit);
 				c.start.textContent = '−' + period.value + ' мин';
-				c.scale.textContent = peak ? peak + ' ' + c.unit : 'Нет замеров';
+				c.scale.textContent = peak ? '' : 'Нет замеров';
 				c.value.textContent = Number.isFinite(latest[key]) ? format(latest[key],2) + ' ' + c.unit : '—';
 			}
 		}

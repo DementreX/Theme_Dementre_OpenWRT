@@ -144,6 +144,10 @@ def rpc(request):
     result = {}
     if len(params)>=4:
         obj, method = params[1:3]
+        if obj == 'dementre.stats':
+            rows = [dict(t=1798100000+i*60,dev='wan',other='wwan',secondary=30+i%7,latency=50+i%12,signal=65+i%8,
+                         rsrp=-84-i%3,sinr=7+i%4,temp=51+i%6) for i in range(120)]
+            result = dict(seconds=60,keep=False,stats=dict(month='2026-12',rx=90000000000,tx=31000000000,rows=rows))
         if obj == 'dementre.layout':
             if method == 'save' and not fail_save:
                 router_layout = params[3]['widgets']
@@ -187,6 +191,8 @@ def route(r):
     if r.request.method == "POST":
         data = r.request.post_data_json
         return r.fulfill(json=[rpc(q) for q in data] if isinstance(data, list) else rpc(data))
+    if path == "/cgi-bin/luci/admin/dementre-stats":
+        return r.fulfill(body=html.replace('dementre-resources','dementre-stats'), content_type="text/html")
     if path == "/cgi-bin/luci/admin/dementre-resources":
         return r.fulfill(body=html, content_type="text/html")
     if path.startswith("/luci-static/"):
@@ -236,7 +242,7 @@ with sync_playwright() as pw:
     page.get_by_role('button',name='Пауза',exact=True).click()
     expect(page.get_by_role('button',name='Продолжить',exact=True)).to_be_visible()
     page.get_by_role('combobox',name='Период графиков').select_option('15')
-    expect(page.locator('.dm-res-axis').first).to_contain_text('15 мин')
+    expect(page.locator('.dm-res-cpu .dm-res-axis')).to_contain_text('15 мин')
     probe = page.locator('.dm-res-cpu .dm-probe')
     probe.click()
     expect(probe.locator('output')).to_contain_text('30 %')
@@ -381,6 +387,20 @@ with sync_playwright() as pw:
     sensor_case=[(id1,61900,'cpu-thermal'),(id2,61400,'soc-thermal'),(id3,61900,'cpu-thermal'),(wifi,48000,'Wi-Fi 5 GHz')]
     expect(radio.locator('span').first).to_have_text('Wi-Fi 5 GHz')
     expect(page.locator('.dm-res-sensors .dm-res-meter')).to_have_count(4)
+    stats = browser.new_page(viewport={"width":1366,"height":900})
+    stats.route("**/*",route)
+    stats.goto("http://luci.test/cgi-bin/luci/admin/dementre-stats")
+    advanced = stats.locator('.dm-advanced')
+    expect(advanced.locator('.dm-stat-head strong')).to_have_text('121 GB')
+    expect(advanced.locator('svg linearGradient')).to_have_count(6)
+    expect(advanced.locator('.dm-ticks span')).to_have_count(25)
+    expect(advanced.locator('.dm-key').last).to_contain_text('56 °C')
+    for width in [1366,390,320]:
+        stats.set_viewport_size(dict(width=width,height=900))
+        assert stats.evaluate('document.documentElement.scrollWidth <= innerWidth'), width
+        if os.getenv('DM_PREVIEW'):
+            advanced.screenshot(path=f'/tmp/chart{width}.png')
+    stats.close()
     assert not errors, errors
     browser.close()
 print('Проверены показания, смена интерфейса, пауза, период и мобильная вёрстка')
