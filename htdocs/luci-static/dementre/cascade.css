@@ -2026,3 +2026,20 @@ body.dm-auth > footer { width: 100%; margin-top: 0; }
 	.dm-sources > .dm-res-tools { position:sticky; bottom:0; z-index:2; background:var(--panel); padding:10px 0 max(10px,env(safe-area-inset-bottom)); }
 	.dm-options label { scroll-margin-block:100px; }
 }
+
+/* Сетка защищает системный список iOS от сжатия внутри карточки. */
+#dm-resources .dm-net-options {
+	display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px;
+	flex:none; margin:4px 0 12px; min-width:0;
+}
+#dm-resources .dm-net-options label {
+	display:grid; grid-template-columns:minmax(0,1fr); gap:5px;
+	min-width:0; margin:0; font-size:13px; color:var(--muted);
+}
+#dm-resources .dm-net-options label:first-child { grid-column:1/-1; }
+#dm-resources .dm-net-options select {
+	display:block; box-sizing:border-box; width:100%; min-width:0;
+	height:46px; min-height:46px; max-height:none; padding:0 6px;
+	font:500 16px/normal system-ui; text-overflow:ellipsis; color:var(--ink);
+}
+#dm-resources .dm-res-rx > strong.dm-key { display:grid; grid-template-columns:minmax(0,1fr); }
