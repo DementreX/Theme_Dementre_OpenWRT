@@ -1,4 +1,4 @@
-name: Фоновый сбор статистики — Dementre 0.7.52 и 0.8.50
+name: Галактические стили и анимация фонов — Dementre 0.7.53 и 0.8.51
 on:
   workflow_dispatch:
   push:
