@@ -1,0 +1,57 @@
+<svg id="live" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 760">
+<title>Орбита</title>
+<style>
+ @keyframes orbit { to { transform:rotate(360deg) } }
+ @keyframes drift { to { transform:translateX(-84px) } }
+ :target .moons, :target .correct { animation:orbit 52s linear infinite }
+ :target .correct { animation-direction:reverse }
+ :target .bands { animation:drift 20s ease-in-out infinite alternate }
+</style>
+<defs>
+ <radialGradient id="sky" cx="74%" cy="40%" r="72%">
+  <stop stop-color="#1b7b9f"/><stop offset=".4" stop-color="#07365b"/><stop offset="1" stop-color="#020815"/>
+ </radialGradient>
+ <radialGradient id="planet" cx=".28" cy=".14" r=".88">
+  <stop stop-color="#f2ffff"/><stop offset=".23" stop-color="#7ee8ff"/><stop offset=".48" stop-color="#259bcf"/>
+  <stop offset=".66" stop-color="#22549d"/><stop offset=".84" stop-color="#120f3b"/><stop offset=".98" stop-color="#0d173c"/><stop offset="1" stop-color="#3672a3"/>
+ </radialGradient>
+ <linearGradient id="ice" x1="0" x2="1" y2="0">
+  <stop stop-color="#68bdff"/><stop offset=".3" stop-color="#ecffff"/><stop offset=".8" stop-color="#80dfff"/><stop offset="1" stop-color="#477fca"/>
+ </linearGradient>
+ <pattern id="stars" width="273" height="173" patternUnits="userSpaceOnUse">
+  <path stroke="#b1edff" stroke-width="2" d="M13 44h2m83 34h1m50 57h2m96-84h2M41 94h1M84 153h1M177 66h1M119 14h1M260 146h1"/>
+  <path fill="#fff" d="M199 13l1 7 6 1-6 1-1 7-1-7-6-1 6-1Z"/>
+ </pattern>
+ <clipPath id="disc"><circle r="192"/></clipPath>
+</defs>
+<path fill="url(#sky)" d="M0 0H1200V760H0Z"/>
+<path fill="url(#stars)" opacity=".71" d="M0 0H1200V760H0Z"/>
+<path fill="url(#stars)" opacity=".46" transform="rotate(-13) scale(.56)" d="M-400 0H2290V1900H-400Z"/>
+<g transform="translate(900 368) rotate(-23)">
+ <g fill="none" stroke="url(#ice)">
+  <ellipse rx="361" ry="81" stroke-width="31" opacity=".7"/>
+  <ellipse rx="417" ry="99" stroke-width="4"/>
+  <ellipse rx="311" ry="67" stroke-width="8" opacity=".4"/>
+  <ellipse rx="485" ry="306" stroke-width="1.5" opacity=".6"/>
+  <ellipse rx="496" ry="313" stroke-dasharray="2 13" opacity=".5"/>
+ </g>
+ <circle r="201" fill="none" stroke="#00baff" stroke-width="15" opacity=".23"/>
+ <circle r="193" fill="url(#planet)" stroke="#97eaff" stroke-width="2"/>
+ <g clip-path="url(#disc)" fill="none" stroke="#cef5ff" opacity=".21">
+  <g class="bands">
+   <path d="M-224-132Q-7-69 309-128M-233-53Q50-6 310-55M-231 106Q37 149 291 96" stroke-width="14"/>
+   <path d="M-209-106Q28-58 301-109M-202-17Q-14 14 332-31M-223 14Q80 48 333-17M-226 123Q67 157 320 103" stroke-width="4"/>
+  </g>
+ </g>
+ <g fill="none" stroke="url(#ice)">
+  <path d="M-361 0A361 81 0 0 0 361 0" stroke-width="31" opacity=".93"/>
+  <path d="M-417 0A417 99 0 0 0 417 0" stroke-width="4"/>
+  <path d="M-311 0A311 67 0 0 0 311 0" stroke-width="8" opacity=".6"/>
+  <path d="M-387 0A387 90 0 0 0 387 0" stroke-width="3"/>
+ </g>
+ <g transform="scale(1 .631)"><g class="moons">
+  <g transform="rotate(-79) translate(485 0)"><g class="correct"><circle r="19" fill="url(#planet)" transform="rotate(79) scale(1 1.585)"/></g></g>
+  <g transform="rotate(96) translate(485 0)"><g class="correct"><circle r="27" fill="url(#planet)" transform="rotate(-96) scale(1 1.585)"/></g></g>
+ </g></g>
+</g>
+</svg>

@@ -1,0 +1,12 @@
+<svg id="live" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1200 760">
+<title>Летние холмы</title>
+<style>
+ @keyframes float { to { transform:translateX(-104px) } }
+ :target .clouds { animation:float 30s ease-in-out infinite alternate }
+</style>
+<defs><linearGradient id="base" x2="0" y2="1"><stop offset="0.00" stop-color="#1567c7"/><stop offset="0.33" stop-color="#5eadf4"/><stop offset="0.67" stop-color="#c5edff"/><stop offset="1.00" stop-color="#e6f8ff"/></linearGradient>
+<linearGradient id="hill" x1=".8" y1=".1" x2=".28" y2="1"><stop offset="0.00" stop-color="#b7df40"/><stop offset="0.33" stop-color="#74b924"/><stop offset="0.67" stop-color="#468f19"/><stop offset="1.00" stop-color="#235819"/></linearGradient><linearGradient id="front" x2="0" y2="1"><stop offset="0.00" stop-color="#8dc72e"/><stop offset="0.50" stop-color="#528d15"/><stop offset="1.00" stop-color="#224e19"/></linearGradient><path id="cloud" fill="white" d="M0 60Q4 38 38 40Q58 8 94 27C113-4 178 0 186 31Q225 29 234 53Q270 53 273 66Q109 78 0 60"/></defs>
+<path fill="url(#base)" d="M0 0h1200v760H0z"/>
+
+<g class="clouds" opacity=".84"><use xlink:href="#cloud" transform="translate(810 125) scale(1.24)"/><use xlink:href="#cloud" x="170" y="188"/><use xlink:href="#cloud" transform="translate(525 278) scale(.63)"/><use xlink:href="#cloud" transform="translate(1043 289) scale(.88)"/></g><path fill="#6689a3" d="M0 457Q345 300 650 444T1200 373V760H0Z"/><path fill="url(#hill)" d="M0 464C430 630 759 282 1200 414V760H0Z"/><path fill="url(#front)" d="M0 409C398 382 608 671 1200 581V760H0Z"/><path fill="none" stroke="#d7f260" opacity=".35" stroke-width="3" d="M0 413C398 386 608 675 1200 585"/>
+</svg>

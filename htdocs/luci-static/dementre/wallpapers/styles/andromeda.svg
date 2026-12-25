@@ -1,0 +1,49 @@
+<svg id="live" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1200 760">
+<title>Андромеда</title>
+<style>
+ @keyframes turn { to { transform:rotate(360deg) } }
+ @keyframes shimmer { to { opacity:.32 } }
+ :target .arms { animation:turn 160s linear infinite }
+ :target .sparks { animation:shimmer 4s ease-in-out infinite alternate }
+</style>
+<defs>
+ <radialGradient id="sky" cx="70%" cy="47%" r="73%">
+  <stop stop-color="#773fa9"/><stop offset=".32" stop-color="#362071"/><stop offset=".68" stop-color="#140f38"/><stop offset="1" stop-color="#07081d"/>
+ </radialGradient>
+ <radialGradient id="aura">
+  <stop stop-color="#fff"/><stop offset=".13" stop-color="#ffe4d5"/><stop offset=".26" stop-color="#ff94c7" stop-opacity=".85"/>
+  <stop offset=".6" stop-color="#a875fb" stop-opacity=".38"/><stop offset="1" stop-color="#7f6eff" stop-opacity="0"/>
+ </radialGradient>
+ <pattern id="stars" width="211" height="173" patternUnits="userSpaceOnUse">
+  <path d="M5 72h1m42 71h1m37-82h1m52 66h1m61-100h1M65 11h1M182 77h1M15 122h1" stroke="#cbcafa" stroke-width="1.6"/>
+  <circle cx="131" cy="32" r="1.9" fill="#fff"/><circle cx="98" cy="161" r="1.3" fill="#ffdded"/>
+ </pattern>
+ <path id="spiral" d="M0 0C-48 18-75-58 8-88C145-137 230 39 150 178C38 374-248 326-369 140C-432 44-450-47-444-137"/>
+ <g id="arm" fill="none" stroke-linecap="round">
+  <use xlink:href="#spiral" stroke="#928cff" stroke-width="84" opacity=".14"/>
+  <use xlink:href="#spiral" stroke="#b877ff" stroke-width="49" opacity=".23"/>
+  <use xlink:href="#spiral" stroke="#ffc3e9" stroke-width="24" opacity=".43"/>
+  <use xlink:href="#spiral" stroke="#ffcded" stroke-width="6" stroke-dasharray="1 9 2 17 1 32 5 7 11 28"/>
+  <use xlink:href="#spiral" stroke="#b4e6ff" stroke-width="4" stroke-dasharray="1 21 3 12 1 5 4 22" transform="rotate(-6)"/>
+  <use xlink:href="#spiral" stroke="#ebadff" stroke-width="3" stroke-dasharray="6 14 2 7 1 24" transform="rotate(10)"/>
+ </g>
+ <path id="flare" fill="#fff1fd" d="M0-22 2-3 15 0 2 2 0 22-2 2-15 0-2-2Z"/>
+</defs>
+<path fill="url(#sky)" d="M0 0H1200V760H0Z"/>
+<path fill="url(#stars)" opacity=".6" d="M0 0H1200V760H0Z"/>
+<g transform="translate(878 360) rotate(-32) scale(1.2 .53)">
+ <circle r="540" fill="url(#aura)"/>
+ <g class="arms">
+  <use xlink:href="#arm"/><use xlink:href="#arm" transform="rotate(180)"/>
+  <use xlink:href="#arm" opacity=".55" transform="rotate(72) scale(.8)"/>
+  <use xlink:href="#arm" opacity=".55" transform="rotate(252) scale(.8)"/>
+ </g>
+ <circle r="277" fill="url(#aura)"/><circle r="153" fill="url(#aura)"/>
+</g>
+<path fill="url(#stars)" transform="rotate(23) scale(.63)" d="M0-800H2260V1200H0Z"/>
+<g class="sparks">
+ <use xlink:href="#flare" x="976" y="126"/><use xlink:href="#flare" x="633" y="394"/>
+ <use xlink:href="#flare" x="1102" y="504"/><use xlink:href="#flare" x="274" y="208"/>
+ <use xlink:href="#flare" x="749" y="619"/>
+</g>
+</svg>

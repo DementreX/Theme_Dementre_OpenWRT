@@ -2125,8 +2125,67 @@ body.dm-auth > footer { width: 100%; margin-top: 0; }
 
 /* Общие элементы LuCI и установленных приложений, включая динамические окна. */
 :where(:root[data-dm-skin]:not([data-dm-skin=classic])) { --dm-font:system-ui,sans-serif; --dm-style-edge:0 2px 6px #0001; }
-:root[data-dm-skin]:not([data-dm-skin=classic]) body { background:var(--dm-desktop,var(--dm-page)) fixed !important; color:var(--ink); }
-:root[data-dm-skin]:not([data-dm-skin=classic]) body::before { background:none!important; }
+:root[data-dm-skin]:not([data-dm-skin=classic]) body { background:var(--dm-page) !important; isolation:isolate; color:var(--ink); }
+/* Встроенный фон и миниатюра используют один локальный файл.
+   При выборе другого фона действует обычная галерея Dementre. */
+:root[data-dm-skin=amber], .dm-styles [data-skin=amber] { --dm-scene:url(wallpapers/styles/amber.svg); }
+:root[data-dm-skin=andromeda], .dm-styles [data-skin=andromeda] { --dm-scene:url(wallpapers/styles/andromeda.svg); }
+:root[data-dm-skin=catppuccin], .dm-styles [data-skin=catppuccin] { --dm-scene:url(wallpapers/styles/catppuccin.svg); }
+:root[data-dm-skin=classic], .dm-styles [data-skin=classic] { --dm-scene:url(wallpapers/styles/classic.svg); }
+:root[data-dm-skin=dracula], .dm-styles [data-skin=dracula] { --dm-scene:url(wallpapers/styles/dracula.svg); }
+:root[data-dm-skin=fluent], .dm-styles [data-skin=fluent] { --dm-scene:url(wallpapers/styles/fluent.svg); }
+:root[data-dm-skin=gruvbox], .dm-styles [data-skin=gruvbox] { --dm-scene:url(wallpapers/styles/gruvbox.svg); }
+:root[data-dm-skin=horizon], .dm-styles [data-skin=horizon] { --dm-scene:url(wallpapers/styles/horizon.svg); }
+:root[data-dm-skin=mac9], .dm-styles [data-skin=mac9] { --dm-scene:url(wallpapers/styles/mac9.svg); }
+:root[data-dm-skin=material], .dm-styles [data-skin=material] { --dm-scene:url(wallpapers/styles/material.svg); }
+:root[data-dm-skin=matrix], .dm-styles [data-skin=matrix] { --dm-scene:url(wallpapers/styles/matrix.svg); }
+:root[data-dm-skin=nord], .dm-styles [data-skin=nord] { --dm-scene:url(wallpapers/styles/nord.svg); }
+:root[data-dm-skin=orbit], .dm-styles [data-skin=orbit] { --dm-scene:url(wallpapers/styles/orbit.svg); }
+:root[data-dm-skin=paper], .dm-styles [data-skin=paper] { --dm-scene:url(wallpapers/styles/paper.svg); }
+:root[data-dm-skin=solarized], .dm-styles [data-skin=solarized] { --dm-scene:url(wallpapers/styles/solarized.svg); }
+:root[data-dm-skin=sonoma], .dm-styles [data-skin=sonoma] { --dm-scene:url(wallpapers/styles/sonoma.svg); }
+:root[data-dm-skin=synthwave], .dm-styles [data-skin=synthwave] { --dm-scene:url(wallpapers/styles/synthwave.svg); }
+:root[data-dm-skin=win98], .dm-styles [data-skin=win98] { --dm-scene:url(wallpapers/styles/win98.svg); }
+:root[data-dm-skin=xp], .dm-styles [data-skin=xp] { --dm-scene:url(wallpapers/styles/xp.svg); }
+:root[data-dm-skin] body[data-dm-wallpaper=default] { isolation:isolate; }
+:root[data-dm-skin] body[data-dm-wallpaper=default]::before {
+	content:""; position:fixed; inset:0; z-index:-2; pointer-events:none;
+	background:var(--dm-scene) 78% center / cover no-repeat;
+	opacity:.84;
+}
+/* Храним один SVG на стиль. Параметр запроса отделяет анимированный
+   экземпляр от неподвижных миниатюр в кэше браузера. */
+@media (prefers-reduced-motion:no-preference) {
+	:root[data-dm-skin=amber] { --dm-live-scene:url(wallpapers/styles/amber.svg?motion#live); }
+	:root[data-dm-skin=andromeda] { --dm-live-scene:url(wallpapers/styles/andromeda.svg?motion#live); }
+	:root[data-dm-skin=catppuccin] { --dm-live-scene:url(wallpapers/styles/catppuccin.svg?motion#live); }
+	:root[data-dm-skin=classic] { --dm-live-scene:url(wallpapers/styles/classic.svg?motion#live); }
+	:root[data-dm-skin=dracula] { --dm-live-scene:url(wallpapers/styles/dracula.svg?motion#live); }
+	:root[data-dm-skin=horizon] { --dm-live-scene:url(wallpapers/styles/horizon.svg?motion#live); }
+	:root[data-dm-skin=matrix] { --dm-live-scene:url(wallpapers/styles/matrix.svg?motion#live); }
+	:root[data-dm-skin=nord] { --dm-live-scene:url(wallpapers/styles/nord.svg?motion#live); }
+	:root[data-dm-skin=orbit] { --dm-live-scene:url(wallpapers/styles/orbit.svg?motion#live); }
+	:root[data-dm-skin=synthwave] { --dm-live-scene:url(wallpapers/styles/synthwave.svg?motion#live); }
+	:root[data-dm-skin=xp] { --dm-live-scene:url(wallpapers/styles/xp.svg?motion#live); }
+
+	:root:not([data-dm-hidden="1"]) body[data-dm-wallpaper=default][data-dm-motion="1"]::before {
+		background-image:var(--dm-live-scene,var(--dm-scene));
+	}
+}
+:root[data-dm-skin] .dm-wallpapers [data-dm-wallpaper=default] {
+	--dm-picture:var(--dm-scene);
+}
+#cbi-dementre .dm-styles .dm-mini {
+	background-image:var(--dm-picture,none);
+	background-size:cover;
+	background-position:78% center;
+	padding:7px 29% 7px 7px;
+	grid-template-columns:18% minmax(0,1fr) minmax(0,1fr);
+	gap:4px;
+}
+#cbi-dementre .dm-mini[data-dm-wallpaper=default] { --dm-picture:var(--dm-scene); }
+#cbi-dementre .dm-mini small { font-size:9px; padding:4px 1px; }
+#cbi-dementre .dm-mini i { padding:5px 3px; }
 :root[data-dm-skin]:not([data-dm-skin=classic]) :is(body,h1,h2,h3,h4,label,button,input,select,.btn,.table,#dm-side a,.modal) { font-family:var(--dm-font)!important; }
 :root[data-dm-skin]:not([data-dm-skin=classic]) body :is(.cbi-section,.cbi-page-actions,.dm-appearance-block,.modal,.panel,.card,.zm-card,.zm-panel,#dm-panel article,#view article,#view section,.dm-card,.dm-widget,.dm-block,fieldset.cbi-section,.alert-message,.dm-style-name,.cbi-tabmenu a,#dm-side a,#dm-side button,.cbi-dropdown,.btn,.cbi-button,button,select,input:not([type=checkbox],[type=radio],[type=range],[type=color])) { border-radius:var(--dm-radius)!important; }
 :root[data-dm-skin]:not([data-dm-skin=classic]) body :is(.cbi-section,.dm-appearance-block,.modal,.panel,.card,.zm-card,.zm-panel,#dm-panel article,#view article,#view section,.dm-card,.dm-widget,.dm-block,.cbi-page-actions) { background:var(--panel)!important; color:var(--ink)!important; border-color:var(--line)!important; box-shadow:var(--dm-style-edge)!important; }
@@ -2149,11 +2208,27 @@ body.dm-auth > footer { width: 100%; margin-top: 0; }
 :root:is([data-dm-skin=matrix],[data-dm-skin=amber]) :is(h2,h3,#dm-side a), :is([data-skin=matrix],[data-skin=amber]) strong { text-shadow:0 0 8px currentColor; }
 :root:is([data-dm-skin=matrix],[data-dm-skin=amber]) #view h2::before { content:"> "; color:var(--accent); }
 :root[data-dm-skin=paper], [data-skin=paper] { --dm-font:Georgia,serif; --dm-style-edge:0 0 0 1px #111,3px 3px #111; }
-:root[data-dm-skin=fluent] { --dm-desktop:linear-gradient(130deg,#d9eaff,#eeeaff); --dm-style-edge:0 4px 15px #1a38501c; }
-:root[data-dm-skin=sonoma] { --dm-desktop:linear-gradient(140deg,#c3d8ff,#efbfda,#c8aff4); --dm-style-edge:0 5px 20px #48175626; }
+:root[data-dm-skin=fluent] { --dm-style-edge:0 4px 15px #1a38501c; }
+:root[data-dm-skin=sonoma] { --dm-style-edge:0 5px 20px #48175626; }
 :root[data-dm-skin=material] { --dm-style-edge:none; }
-:root[data-dm-skin=synthwave] { --dm-desktop:linear-gradient(145deg,#110a29,#481251); --dm-style-edge:0 0 12px #ff79da44; }
+:root[data-dm-skin=synthwave] { --dm-style-edge:0 0 12px #ff79da44; }
 :root[data-dm-skin=gruvbox], :root[data-dm-skin=solarized] { --dm-font:Consolas,monospace; }
+/* Галерея использует те же градиенты и обводку, что и панель. */
+:root[data-dm-skin=andromeda], [data-skin=andromeda] {
+ --dm-title:linear-gradient(112deg,#44287a,#54294e); --dm-title-ink:#fff5ff; --dm-title-pad:7px 12px;
+ --dm-style-edge:inset 0 1px #e3c3ff40,0 6px 21px #310e643d;
+ --dm-button-face:linear-gradient(110deg,#c8afff,#ffaccf); --dm-button-ink:#1d123a;
+}
+:root[data-dm-skin=orbit], [data-skin=orbit] {
+ --dm-font:"Segoe UI",system-ui,sans-serif; --dm-title:linear-gradient(100deg,#134465,#10253f); --dm-title-ink:#acf6ff; --dm-title-pad:6px 10px;
+ --dm-style-edge:inset 0 1px #aeeeff50,0 0 0 1px #68dbff38; --dm-inset:inset 0 2px 6px #04182a88;
+ --dm-button-face:linear-gradient(#98f7ff,#54cfff); --dm-button-ink:#04182a;
+}
+:root[data-dm-skin=horizon], [data-skin=horizon] {
+ --dm-title:linear-gradient(90deg,#ff994a 3px,#50251f 3px,#2a1823); --dm-title-ink:#ffdfbe; --dm-title-pad:6px 12px;
+ --dm-style-edge:inset 0 1px #ffbf814d,0 4px 14px #12040855;
+ --dm-button-face:linear-gradient(115deg,#ffcb7a,#ff895e); --dm-button-ink:#260d15;
+}
 #cbi-dementre [data-skin] .dm-mini { font-family:var(--dm-font,system-ui); }
 :where(.dm-styles [data-skin]) { --dm-style-edge:none; --dm-title:var(--mini-panel); --dm-title-ink:var(--mini-ink); --dm-button-face:var(--mini-accent); --dm-font:system-ui; }
 #cbi-dementre .dm-mini strong { background:var(--dm-title); color:var(--dm-title-ink); }

@@ -1,0 +1,49 @@
+<svg id="live" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 760">
+<title>Горизонт событий</title>
+<style>
+ @keyframes sweep { to { stroke-dashoffset:-600 } }
+ @keyframes glow { to { opacity:.64 } }
+ :target .gas { animation:sweep 12s linear infinite }
+ :target .halo { animation:glow 5s ease-in-out infinite alternate }
+</style>
+<defs>
+ <radialGradient id="sky" cx="75%" cy="48%" r="71%">
+  <stop stop-color="#f56227"/><stop offset=".2" stop-color="#6c221e"/><stop offset=".53" stop-color="#290d22"/><stop offset="1" stop-color="#080611"/>
+ </radialGradient>
+ <radialGradient id="solar">
+  <stop offset=".37" stop-color="#fffae5"/><stop offset=".4" stop-color="#ffd079"/>
+  <stop offset=".45" stop-color="#ff661e" stop-opacity=".8"/><stop offset=".61" stop-color="#ff4414" stop-opacity=".34"/>
+  <stop offset="1" stop-color="#f7234a" stop-opacity="0"/>
+ </radialGradient>
+ <linearGradient id="stream" x1="0" x2="1" y2="0">
+  <stop stop-color="#d02b37" stop-opacity="0"/><stop offset=".3" stop-color="#fb4511"/><stop offset=".62" stop-color="#fffdd5"/>
+  <stop offset=".8" stop-color="#ff9a37"/><stop offset="1" stop-color="#ea1326" stop-opacity="0"/>
+ </linearGradient>
+ <pattern id="embers" width="211" height="179" patternUnits="userSpaceOnUse">
+  <path stroke="#ffdfae" stroke-width="2" d="M11 49h2m78 107h1m22-71h2m20 45h1M92 26h1M193 64h2M36 116h1M157 1h1"/>
+  <circle cx="158" cy="51" r="2" fill="#ff967e"/>
+ </pattern>
+</defs>
+<path fill="url(#sky)" d="M0 0H1200V760H0Z"/>
+<path fill="url(#embers)" opacity=".6" d="M0 0H1200V760H0Z"/>
+<path fill="url(#embers)" opacity=".52" transform="rotate(13) scale(.56)" d="M0-500H2500V1400H0Z"/>
+<g transform="translate(899 369) rotate(-13)">
+ <circle class="halo" r="416" fill="url(#solar)"/>
+ <g fill="none">
+  <circle r="163" stroke="#ff8638" stroke-width="19"/><circle r="159" stroke="#fff9cd" stroke-width="9"/>
+  <circle class="gas" r="184" stroke="#ff9d59" stroke-width="3" stroke-dasharray="90 51 9 7 2 41"/>
+  <path d="M-841 0Q-226-30-163-117C-95-224 90-224 168-106Q221-34 705 0" stroke="url(#stream)" stroke-width="6"/>
+  <path d="M-510 9Q-202 15-145 76C-74 151 81 143 149 65Q214 5 466 10" stroke="url(#stream)" stroke-width="10"/>
+ </g>
+ <circle r="152" fill="#09040a"/><circle r="143" fill="#020207" stroke="#ffc06d" stroke-width="2"/>
+ <ellipse rx="793" ry="64" fill="url(#stream)" opacity=".2"/>
+ <ellipse rx="856" ry="25" fill="url(#stream)" opacity=".74"/>
+ <path d="M-855 0Q-245-36-125-18Q0 3 161-19Q385-27 764 0Q-87 35-855 0Z" fill="url(#stream)"/>
+ <g stroke="url(#stream)" fill="none">
+  <ellipse rx="688" ry="35" stroke-width="3"/>
+  <ellipse class="gas" rx="612" ry="48" stroke-dasharray="132 20 9 34 3 2" stroke-width="6"/>
+  <ellipse rx="556" ry="56" opacity=".53" stroke-width="2"/>
+  <path d="M-843-5Q-77 9 593-9" stroke-width="7"/>
+ </g>
+</g>
+</svg>

@@ -1,0 +1,12 @@
+<svg id="live" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1200 760">
+<title>Северный фьорд</title>
+<style>
+ @keyframes drift { to { opacity:.78; transform:translateY(21px) skewY(-2deg) } }
+ :target .mist { animation:drift 8s ease-in-out infinite alternate }
+</style>
+<defs><linearGradient id="base" x2="0" y2="1"><stop offset="0.00" stop-color="#222e48"/><stop offset="0.33" stop-color="#477a8b"/><stop offset="0.67" stop-color="#91bdbd"/><stop offset="1.00" stop-color="#34556e"/></linearGradient>
+<pattern id="stars" width="247" height="191" patternUnits="userSpaceOnUse"><path stroke="#f1eedb" stroke-width="2" d="M37 20h2m95 156h1m36-90h2M20 97h1M184 41h1M75 132h1"/><circle cx="221" cy="128" r="1.7" fill="#fff"/></pattern><linearGradient id="water" x2="0" y2="1"><stop offset="0.00" stop-color="#77b4c3"/><stop offset="1.00" stop-color="#21364e"/></linearGradient><linearGradient id="mist" x2="0" y2="1"><stop offset="0.00" stop-color="#3b7c88"/><stop offset="0.50" stop-color="#75e0bd"/><stop offset="1.00" stop-color="#598aa1"/></linearGradient></defs>
+<path fill="url(#base)" d="M0 0h1200v760H0z"/>
+<path fill="url(#stars)" opacity=".6" d="M0 0h1200v550H0z"/>
+<g class="mist" fill="none" stroke="url(#mist)" opacity=".34"><path stroke-width="12" d="M0 150 Q410 -105 683 202T1200 90"/><path stroke-width="12" d="M0 157 Q410 -91 683 202T1200 103"/><path stroke-width="12" d="M0 164 Q410 -77 683 202T1200 116"/><path stroke-width="12" d="M0 171 Q410 -63 683 202T1200 129"/><path stroke-width="12" d="M0 178 Q410 -49 683 202T1200 142"/><path stroke-width="12" d="M0 185 Q410 -35 683 202T1200 155"/><path stroke-width="12" d="M0 192 Q410 -21 683 202T1200 168"/><path stroke-width="12" d="M0 199 Q410 -7 683 202T1200 181"/><path stroke-width="12" d="M0 206 Q410 7 683 202T1200 194"/><path stroke-width="12" d="M0 213 Q410 21 683 202T1200 207"/><path stroke-width="12" d="M0 220 Q410 35 683 202T1200 220"/><path stroke-width="12" d="M0 227 Q410 49 683 202T1200 233"/></g><path fill="#2b4157" d="M0 380 256 260 454 383 640 314 740 390 937 200 1200 423V760H0Z"/><path fill="#c3e3ed" d="M740 390 937 200 1166 393 937 260 979 325 904 284 858 333 880 288Z"/><path fill="url(#water)" d="M0 434h1200v326H0z"/><path fill="#131f37" d="M0 233 240 464 492 551 0 699ZM1200 284 981 480 760 533 1200 589Z"/><path stroke="#aecfdf" stroke-width="3" opacity=".6" d="M622 477h231m-367 34h167m16 62h151m-243 56h384m-147 47h141"/>
+</svg>
