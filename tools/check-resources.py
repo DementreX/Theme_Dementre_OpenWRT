@@ -152,7 +152,7 @@ def rpc(request):
                 selected_stats=params[3]['metrics'].split(',')
             if method == 'clean':
                 trash=0
-            rows = [dict(t=1798100000+i*60,dev='wan',other='wwan',secondary=30+i%7,latency=50+i%12,signal=65+i%8,
+            rows = [dict(t=1798100000+i*60,dev='wan',other='wwan',secondary=30+i%7,latency=50+i%12,cpu=30,ram=75,cputemp=59,signal=65+i%8,
                          rsrp=-84-i%3,sinr=7+i%4,temp=51+i%6) for i in range(120)]
             if no_modem:
                 rows = [dict(t=1798100000,dev='wan',latency=29.8),dict(t=1798100010,dev='wan',latency=28.3)]
@@ -410,7 +410,7 @@ with sync_playwright() as pw:
         if os.getenv('DM_PREVIEW'):
             advanced.screenshot(path=f'/tmp/chart{width}.png')
     advanced.locator('summary').click()
-    expect(advanced.locator('.dm-options input')).to_have_count(35)
+    expect(advanced.locator('.dm-options input')).to_have_count(36)
     advanced.locator('input[value=cpu]').check()
     advanced.locator('input[value=rsrp]').uncheck()
     advanced.get_by_role('button',name='Применить выбор').click()
@@ -426,14 +426,19 @@ with sync_playwright() as pw:
     selected_stats=['volume','latency','signal','rsrp','sinr','temp','cpu']
     no_modem=True
     stats.reload()
-    expect(advanced.locator('.dm-tiles strong').first).to_have_text('28,3 мс')
+    expect(advanced.locator('.dm-tiles section').filter(has_text='Задержка аплинков').locator('strong')).to_have_text('28,3 мс')
     expect(advanced.locator('.dm-stat-head [role=status]')).to_have_text('Фоновый сбор')
     expect(advanced.locator('.dm-tiles progress:visible')).to_have_count(1)
-    expect(advanced.locator('.dm-key:visible').last).to_contain_text('Нет данных')
+    expect(advanced.locator('.dm-res-card:visible').filter(has_text='Загрузка CPU').locator('.dm-key')).to_contain_text('Нет данных')
     no_modem=False
     stats.reload()
     expect(advanced.locator('.dm-tiles progress:visible')).to_have_count(4)
     expect(advanced.locator('.dm-stat-head [role=status]')).to_have_text('Фоновый сбор')
+    advanced.locator('summary').click()
+    advanced.get_by_role('button',name='По умолчанию',exact=True).click()
+    advanced.get_by_role('button',name='Применить выбор').click()
+    expect(advanced.locator('.dm-res-card:visible h3')).to_have_text(['Загрузка CPU','Температура CPU','Использовано RAM','Задержка аплинков'])
+    assert set(selected_stats)=={'cpu','cputemp','ram','latency'}
     stats.close()
     assert not errors, errors
     browser.close()

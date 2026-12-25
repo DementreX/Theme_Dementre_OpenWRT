@@ -19,8 +19,8 @@ function number(v,min,max) {
 	return n>=min && n<=max ? n : null;
 }
 const selection='/etc/dementre-metrics';
-const allowed=split('volume latency signal rsrp sinr temp cpu heat load load5 load15 uptime processes threads services ram available cached swap flash tmp connections fill dhcp wifi radios clientspeed down up packets errors drops lanrx lantx loss', ' ');
-let enabled=split(fs.readfile(selection) || 'volume latency signal rsrp sinr temp',' ');
+const allowed=split('volume latency signal rsrp sinr temp cpu cputemp heat load load5 load15 uptime processes threads services ram available cached swap flash tmp connections fill dhcp wifi radios clientspeed down up packets errors drops lanrx lantx loss', ' ');
+let enabled=split(fs.readfile(selection) || 'cpu cputemp ram latency',' ');
 function has(key) { return index(enabled,key)>=0; }
 function any(keys) {
 	for (let k in split(keys,' ')) if (has(k)) return true;
@@ -44,6 +44,22 @@ function systemMetrics(row,state,boot) {
 				set(row,'cpu',100.0*(1-(idle-prev.idle)*1.0/(total-prev.total)));
 			state.processor={total,idle,boot};
 		}
+	}
+	if (has('cputemp')) {
+		// Датчик CPU имеет приоритет над общей термозоной SoC.
+		let soc;
+		for (let line in split(command('/usr/libexec/dementre-monitor temperature'),'\n')) {
+			let m=match(line,/^(-?[0-9]+) (.+)$/);
+			if (!m || int(m[1]) < -40000 || int(m[1]) > 150000) continue;
+			let name=lc(m[2]);
+			if (match(name,/wifi|wi-fi|wlan|gpu|modem|radio|phy[0-9]/)) continue;
+			if (match(name,/cpu|package|coretemp|k10temp|zenpower|tctl|tdie|x86_pkg_temp/)) {
+				row.cputemp=int(m[1])/1000.0;
+				break;
+			}
+			if (match(name,/(^|[^a-z])soc([^a-z]|$)/)) soc=int(m[1])/1000.0;
+		}
+		if (row.cputemp==null && soc!=null) row.cputemp=soc;
 	}
 	if (has('heat')) {
 		let hottest;
@@ -164,7 +180,7 @@ function modem(row) {
 	}
 }
 let now=time(), mode=ARGV[0], keep=!!fs.stat(disk);
-let seconds=int(fs.readfile(period) || '-1');
+let seconds=int(fs.readfile(period) || '0');
 let state=parse(fs.readfile(live) || fs.readfile(disk));
 if (!state.rows || mode=='reset') state={rows:[]};
 if (mode=='prune') {
