@@ -29,7 +29,7 @@ L = new LuCI({scriptname:'/cgi-bin/luci',media:'/luci-static/dementre',
     ubuspath:'/ubus/',sessionid:'test',nodespec:{satisfied:true,readonly:false}});
 </script>
 <div id="view"><script>L.require('ui').then(ui => ui.instantiateView('dementre-settings'));</script></div>
-</div></body></html>"""
+</div><footer><span>OpenWrt · LuCI</span></footer></body></html>"""
 
 
 photo_calls = []
@@ -119,11 +119,20 @@ with sync_playwright() as pw:
     page.set_viewport_size({"width": 320, "height": 844})
     tab("appearance")
     root = page.locator("html")
+    # Старые конфигурации не содержат параметра footer.
+    bar = page.locator("body > footer")
+    show_bar = page.locator('[data-name="footer"] input[type=checkbox]')
+    expect(show_bar).to_be_checked()
+    expect(bar).to_be_visible()
+    show_bar.uncheck()
+    expect(bar).to_be_hidden()
+    expect(page.get_by_role("button", name="Save", exact=True)).to_be_visible()
     tab("styles")
     expect(page.locator(".dm-mini")).to_have_count(16)
     for skin in "win98 mac9 xp matrix amber fluent sonoma material paper solarized synthwave nord dracula catppuccin gruvbox classic".split():
         page.locator(f'.dm-styles input[value="{skin}"]').check(timeout=2500)
         expect(root).to_have_attribute("data-dm-skin",skin)
+        expect(bar).to_be_hidden()
         if skin != 'classic':
             assert page.evaluate("""id=>{
                 const card=document.createElement('div');
@@ -156,6 +165,7 @@ with sync_playwright() as pw:
         tab('graphics')
     upload()
     reset()
+    expect(bar).to_be_visible()
     expect(custom).to_be_disabled()
     assert not photo_calls
     upload()
@@ -238,6 +248,8 @@ with sync_playwright() as pw:
         flag = effects.locator(f'[data-name="{key}"] input[type=checkbox]')
         assert not flag.is_checked()
         flag.check()
+    show_bar.uncheck()
+    expect(bar).to_be_hidden()
     slider.fill("70")
     side.fill("35")
     previous = custom.element_handle()
@@ -250,6 +262,11 @@ with sync_playwright() as pw:
     assert values["wallpaper"] == "peaks" and values["mode"] == "auto"
     page.reload()
     tab('appearance')
+    assert values["footer"] == "0"
+    expect(show_bar).not_to_be_checked()
+    expect(bar).to_be_hidden()
+    show_bar.check()
+    expect(bar).to_be_visible()
     expect(mode).to_have_value("auto")
     expect(root).to_have_attribute("data-dm-mode", "auto")
     expect(slider).to_have_value("70")
@@ -322,6 +339,7 @@ with sync_playwright() as pw:
     previous = toggle.element_handle()
     page.get_by_role("button", name="Save", exact=True).click()
     page.wait_for_function("input => !input.isConnected", arg=previous)
+    assert values["footer"] == "1"
     assert all(values.get(k)==v for k,v in cases.items()), values
     page.reload()
     tab('graphics')

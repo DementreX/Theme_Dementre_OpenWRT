@@ -61,7 +61,7 @@
 	<script src="{{ dispatcher.build_url('admin/translations', dispatcher.lang) }}"></script>
 	<script src="{{ resource }}/cbi.js"></script>
 </head>
-<body data-dm-wallpaper="{{ wallpaper }}" class="lang_{{ dispatcher.lang }} {{ signedIn ? 'dm-admin' : 'dm-auth' }} {{ blank_page ? 'dm-blank' : '' }}{{ glass ? ' dm-glass' : '' }}"{% if (glass): %} style="--dm-transparency: {{ transparency }}%; --dm-sidebar-transparency: {{ sidebar_transparency }}%"{% endif %} data-page="{{ entityencode(join('-', ctx.request_path), true) }}">
+<body data-dm-footer="{{ theme?.footer == '0' ? '0' : '1' }}" data-dm-wallpaper="{{ wallpaper }}" class="lang_{{ dispatcher.lang }} {{ signedIn ? 'dm-admin' : 'dm-auth' }} {{ blank_page ? 'dm-blank' : '' }}{{ glass ? ' dm-glass' : '' }}"{% if (glass): %} style="--dm-transparency: {{ transparency }}%; --dm-sidebar-transparency: {{ sidebar_transparency }}%"{% endif %} data-page="{{ entityencode(join('-', ctx.request_path), true) }}">
 	{% if (!blank_page): %}
 	<aside id="dm-side">
 		<a class="dm-brand" href="{{ dispatcher.build_url('admin') }}"><img src="{{ media }}/logo.svg" alt="">Dementre</a>
