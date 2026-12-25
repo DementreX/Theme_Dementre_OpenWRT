@@ -290,7 +290,26 @@ return view.extend({
 		card('load','Средняя нагрузка за 1 минуту','');
 		card('count','Отслеживаемые соединения','');
 		card('rx','Сеть','Mbps',null,['rx','tx']);
-		cards.rx.node.querySelector('h3').after(picker);
+		const netIntervals={250:'250 мс',500:'500 мс',1000:'1 с',2000:'2 с',3000:'3 с',5000:'5 с'};
+		const effects={off:'Выкл.',fast:'Быстро',smooth:'Плавно'};
+		function networkOption(title,options,initial,key) {
+			const control=E('select',{'aria-label':title},Object.entries(options).map(([value,label])=>E('option',{value},[label])));
+			const storageKey='dementre.resources.'+key+'.'+L.env.scriptname;
+			control.value=initial;
+			try {
+				const saved=localStorage.getItem(storageKey);
+				if (Object.hasOwn(options,saved)) control.value=saved;
+			} catch { /* Используем исходный вариант. */ }
+			control.addEventListener('change',()=>{
+				try { localStorage.setItem(storageKey,control.value); } catch { /* Настройка действует до закрытия страницы. */ }
+			});
+			return control;
+		}
+		const delay=networkOption('Интервал замера трафика',netIntervals,'250','trafficDelay');
+		const motion=networkOption('Анимация скорости',effects,'smooth','trafficMotion');
+		cards.rx.node.querySelector('h3').after(E('div',{class:'dm-net-options'},[
+			E('label',{},['Интерфейс',picker]),E('label',{},['Замер',delay]),E('label',{},['Анимация',motion])
+		]));
 		const volume = E('small',{'aria-label':'Объём трафика по счётчикам интерфейса'},['Трафик · ↓ — / ↑ —']);
 		cards.rx.detail.after(volume);
 		const cores = E('div', { class:'dm-res-cores' });
@@ -454,10 +473,48 @@ return view.extend({
 		let rows = [], previous, paused = false, busy = false, selected, epoch = 0;
 		let timer = null, stopped = false, immediate = false, lastStarted = 0;
 		// Network counters have their own lightweight 250 ms sampling loop.
-		const networkInterval = 250;
+		let networkInterval=Number(delay.value);
+		let animation=0, shown={}, target={}, rateNodes={};
+		const reduced=matchMedia('(prefers-reduced-motion: reduce)');
+		function stopAnimation() {
+			cancelAnimationFrame(animation);
+			animation=0;
+			for (const name of ['rx','tx']) {
+				shown[name]=target[name];
+				if (rateNodes[name]) rateNodes[name].nodeValue=(name==='rx'?'↓ ':'↑ ')+rate(target[name]);
+			}
+		}
+		function animateRates(latest) {
+			cancelAnimationFrame(animation);
+			target=latest;
+			const duration=Math.min(networkInterval*0.85,motion.value==='fast'?100:550);
+			const start=performance.now(), from={...shown};
+			if (motion.value==='off' || reduced.matches || paused || document.hidden ||
+				!['rx','tx'].some(k=>Number.isFinite(from[k]) && Number.isFinite(latest[k]) && from[k]!==latest[k]))
+				return stopAnimation();
+			function step(now) {
+				const t=Math.max(0,(now-start)/duration);
+				if (t>=1) return stopAnimation();
+				for (const k of ['rx','tx']) {
+					shown[k]=Number.isFinite(from[k]) && Number.isFinite(latest[k])
+						? latest[k]+(from[k]-latest[k])*(1-t)**3 : latest[k];
+					rateNodes[k].nodeValue=(k==='rx'?'↓ ':'↑ ')+rate(shown[k]);
+				}
+				animation=requestAnimationFrame(step);
+			}
+			step(start);
+		}
+		motion.onchange=stopAnimation;
+		delay.onchange=()=>{
+			networkInterval=Number(delay.value);
+			stopAnimation();
+			if (networkDevice) cards.rx.detail.textContent='Приём / передача · '+networkDevice;
+			scheduleNetwork();
+		};
 		let networkRows = [], networkPrevious = null, networkDevice, networkDevices = [];
 		let networkTimer = null, networkBusy = false, networkEpoch = 0, networkStarted = 0;
 		function cancelNetwork() {
+			stopAnimation();
 			if (networkTimer !== null) clearTimeout(networkTimer);
 			networkTimer = null; networkEpoch++; networkPrevious = null;
 		}
@@ -479,6 +536,7 @@ return view.extend({
 			if (dev === networkDevice) return;
 			cancelNetwork();
 			networkDevice = dev;
+			shown={}; target={}; rateNodes={};
 			networkRows = [];
 			cards.rx.value.textContent = '—';
 			volume.textContent='Трафик · ↓ — / ↑ —';
@@ -487,7 +545,7 @@ return view.extend({
 			cards.rx.stats.textContent = '';
 			cards.rx.inspect([],0,1);
 			cards.rx.scale.textContent = 'Нет замеров';
-			cards.rx.detail.textContent = dev ? 'Приём / передача · '+dev+' · обновление 250 мс' : 'Нет активных интерфейсов';
+			cards.rx.detail.textContent = dev ? 'Приём / передача · '+dev : 'Нет активных интерфейсов';
 			scheduleNetwork(true);
 		}
 		function drawNetwork() {
@@ -507,9 +565,11 @@ return view.extend({
 				const max=samples.length?Math.max(...samples):null;
 				const average = samples.length ? samples.reduce((a,b)=>a+b,0)/samples.length : null;
 				averages.push((name==='rx'?'↓ ':'↑ ')+rate(average));
+				rateNodes[name]=document.createTextNode('');
 				c.value.append(E('span',{class:name==='tx'?'dm-res-out':'dm-res-in'},[
-					(name==='tx'?'↑ ':'↓ ')+rate(latest[name]), E('small',{},['пик '+rate(max)])]));
+					rateNodes[name], E('small',{},['пик '+rate(max)])]));
 			}
+			animateRates(latest);
 			c.stats.textContent = 'Сред. '+averages.join(' · ');
 		}
 		async function refreshNetwork() {
@@ -534,7 +594,7 @@ return view.extend({
 					}
 					networkPrevious=data;
 					volume.textContent='Всего по интерфейсу · ↓ '+trafficVolume(data.net[dev][0])+' / ↑ '+trafficVolume(data.net[dev][1]);
-					cards.rx.detail.textContent='Приём / передача · '+dev+' · обновление 250 мс';
+					cards.rx.detail.textContent='Приём / передача · '+dev;
 				}
 				networkRows=networkRows.filter(r=>t-r.t<=900000).slice(-3605);
 				drawNetwork();

@@ -243,7 +243,9 @@ with sync_playwright() as pw:
     expect(first).to_contain_text('10 %')
     page.get_by_text('По памяти',exact=True).click()
     expect(first).to_contain_text('dnsmasq')
-    page.locator('.dm-res-rx select').select_option('lan')
+    picker=page.get_by_role('combobox',name='Сетевой интерфейс')
+    assert picker.bounding_box()['height'] >= 44
+    picker.select_option('lan')
     expect(page.locator('.dm-res-rx > strong')).to_contain_text('↓ 3',timeout=8500)
     expect(page.locator('.dm-res-rx')).to_contain_text('0 Kbps')
     expect(page.get_by_label('Объём трафика по счётчикам интерфейса')).to_contain_text('MB')
@@ -272,6 +274,12 @@ with sync_playwright() as pw:
     for width in [320,390,768,1366]:
         page.set_viewport_size(dict(width=width,height=900))
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), width
+    delay=page.get_by_label('Интервал замера трафика')
+    motion=page.get_by_label('Анимация скорости')
+    expect(delay).to_have_value('250')
+    expect(motion).to_have_value('smooth')
+    delay.select_option('2000')
+    motion.select_option('off')
     frequency = page.get_by_role('combobox',name='Частота обновления')
     expect(frequency).to_have_value('3000')
     assert frequency.locator('option').evaluate_all("els=>els.map(e=>e.value)")==['500','1000','2000','3000']
@@ -294,6 +302,8 @@ with sync_playwright() as pw:
     page.reload()
     expect(page.get_by_role('combobox',name='Период графиков')).to_have_value('15')
     expect(frequency).to_have_value('2000')
+    expect(delay).to_have_value('2000')
+    expect(motion).to_have_value('off')
     expect(page.locator('.dm-res-head > span')).to_contain_text('2 сек')
     # Оба набора и произвольная комбинация.
     widgets = page.locator('#dm-resource-widgets')
