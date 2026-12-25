@@ -54,6 +54,7 @@ Description: Тёмная тема Dementre для LuCI с мониторинг�
 [ -z "$IPKG_INSTROOT" ] || exit 0
 . /lib/functions.sh
 default_postinst "$0" "$@" || exit $?
+/etc/init.d/dementre-stats enabled || /etc/init.d/dementre-stats enable || exit 1
 /etc/init.d/rpcd reload
 '''
     meta = {

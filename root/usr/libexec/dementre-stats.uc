@@ -1,4 +1,4 @@
-// Храним только последние 240 точек. Счётчики месяца независимы от окна графиков.
+// Храним 240 подробных замеров и почасовую историю. Счётчики месяца независимы от окна графиков.
 const live='/var/run/dementre-stats.json', disk='/etc/dementre-stats.json', period='/etc/dementre-period';
 function parse(s) {
 	try { return json(s); } catch (e) { return {}; }
@@ -179,37 +179,98 @@ function modem(row) {
 		else row.sinr ??= number(m[2],-50,80);
 	}
 }
-let now=time(), mode=ARGV[0], keep=!!fs.stat(disk);
-let seconds=int(fs.readfile(period) || '0');
-let state=parse(fs.readfile(live) || fs.readfile(disk));
-if (!state.rows || mode=='reset') state={rows:[]};
-if (mode=='prune') {
-	let rows=[];
-	for (let row in state.rows) {
-		let used=false;
-		for (let key in allowed) {
-			if (!has(key)) delete row[key];
-			else if (row[key]!=null) used=true;
-		}
-		if (!has('latency')) { delete row.secondary; delete row.other; }
-		if (!any('latency loss down up packets errors drops volume')) delete row.dev;
-		if (used) push(rows,row);
+const retention='/etc/dementre-retention';
+const periods=['1','3','7','14','30'];
+let days=fs.readfile(retention) || '1';
+if (index(periods,days)<0) days='1';
+const logs=[live,disk,period,selection,retention];
+
+function cleanTemp() {
+	for (let file in logs)
+		if (fs.stat(file+'.new') && !fs.unlink(file+'.new')) exit(1);
+}
+function lowMemory() {
+	let mem=fs.readfile('/proc/meminfo') || '';
+	let total=match(mem,/MemTotal:\s+(\d+)/), available=match(mem,/MemAvailable:\s+(\d+)/);
+	if (!total) return false;
+	if (available) return +available[1]*10 < +total[1];
+	let free=match(mem,/MemFree:\s+(\d+)/);
+	if (!free) return false;
+	let buffers=match(mem,/Buffers:\s+(\d+)/), cached=match(mem,/Cached:\s+(\d+)/);
+	return (+free[1] + int(buffers?.[1] || 0) + int(cached?.[1] || 0))*10 < +total[1];
+}
+function lowSpace(dir) {
+	let space=match(command('df -Pk '+dir),/\s([0-9]+)\s+[0-9]+\s+([0-9]+)\s+[0-9]+%\s/);
+	return space && +space[2]*20 < +space[1];
+}
+
+// Старые замеры усредняем по часам. У каждого показателя свой счётчик
+// наблюдений, поэтому пропущенные значения не превращаются в нули.
+function archive(state,row) {
+	let point=state.hours[-1];
+	if (!point || int(point.t/3600)!=int(row.t/3600)) {
+		point={t:row.t, first:row.t, step:3600};
+		push(state.hours,point);
+		state.bucket={};
 	}
-	state.rows=rows;
+	point.t=row.t;
+	for (let k,v in row) {
+		if (k=='t' || k=='step') continue;
+		if (k=='dev' || k=='other') {
+			if (!point[k]) point[k]=v;
+			else if (point[k]!=v) point[k]='Разные аплинки';
+			continue;
+		}
+		if (v==null) continue;
+		let b=state.bucket[k] ??= {sum:0,count:0};
+		b.sum+=v;
+		b.count++;
+		let avg=b.sum*1.0/b.count;
+		point[k]=int(avg*100+(avg<0?-0.5:0.5))/100.0;
+	}
+}
+
+let now=time(), mode=ARGV[0], keep=!!fs.stat(disk);
+let savedPeriod=fs.readfile(period) || '10';
+// Переход с режима «На странице» без изменения интервала и без записи во флеш.
+let seconds=savedPeriod=='0' ? 10 : (index(['10','60','300'],savedPeriod)>=0 ? int(savedPeriod) : -1);
+// Оцениваем доступную память до разбора архива.
+let ramLow=mode!='read' && mode!='history' && lowMemory();
+let state=parse(fs.readfile(live) || fs.readfile(disk));
+if (type(state?.rows)!='array' || mode=='reset') state={rows:[]};
+state.hours ??= [];
+if (mode=='prune') {
+	for (let name in ['rows','hours']) {
+		let rows=[];
+		for (let row in state[name]) {
+			let used=false;
+			for (let key in allowed) {
+				if (!has(key)) {
+					delete row[key];
+					if (state.bucket) delete state.bucket[key];
+				} else if (row[key]!=null) used=true;
+			}
+			if (!has('latency')) {
+				delete row.secondary; delete row.other;
+				if (state.bucket) delete state.bucket.secondary;
+			} else if (row.secondary!=null) used=true;
+			if (!any('latency loss down up packets errors drops volume')) delete row.dev;
+			if (used) push(rows,row);
+		}
+		state[name]=rows;
+	}
 	if (!has('volume')) { delete state.rx; delete state.tx; delete state.base; delete state.month; }
 	if (!has('loss')) { delete state.probes; delete state.probeDev; }
 	if (!has('cpu')) delete state.processor;
 	if (!any('down up packets errors drops')) delete state.wan;
 	if (!any('lanrx lantx')) delete state.lan;
 }
-if (mode=='clean') {
-	for (let file in [live,disk,period,selection])
-		if (fs.stat(file+'.new') && !fs.unlink(file+'.new')) exit(1);
-	mode='read';
-}
+if (mode=='clean') { cleanTemp(); mode='read'; }
 if (mode=='configure') {
 	let cfg=json(fs.stdin.read('all'));
-	if (index(['-1','0','60','300'],cfg.seconds)<0 || type(cfg.keep)!='bool') exit(1);
+	let nextDays=cfg.days ?? days;
+	if (index(periods,nextDays)<0) exit(1);
+	if (index(['-1','0','10','60','300'],cfg.seconds)<0 || type(cfg.keep)!='bool') exit(1);
 	if (cfg.metrics!=null) {
 		if (type(cfg.metrics)!='string' || length(cfg.metrics)>512) exit(1);
 		let next=split(cfg.metrics,',');
@@ -227,17 +288,56 @@ if (mode=='configure') {
 	if (seconds<0 || int(cfg.seconds)<0) {
 		delete state.base; delete state.lan; delete state.wan; delete state.processor;
 	}
-	seconds=int(cfg.seconds);
+	if (seconds>0) for (let row in state.rows) row.step ??= seconds;
+	seconds=cfg.seconds=='0' ? 10 : int(cfg.seconds);
+	if (days!=nextDays) { days=nextDays; write(retention,days); }
 	if (fs.readfile(period)!=''+seconds) write(period,''+seconds);
 	if (keep && !cfg.keep && !fs.unlink(disk)) exit(1);
 	keep=cfg.keep;
 }
+// Проверяем срок при каждом просмотре, после смены настроек и в фоне.
+let cutoff=now-int(days)*86400;
+let expired=false;
+for (let name in ['rows','hours']) {
+	let data=state[name], n=0;
+	while (n<length(data) && (data[n].first ?? data[n].t)<cutoff) n++;
+	if (n) { state[name]=slice(data,n); expired=true; }
+}
+// Не передаём весь месяц каждый раз при обновлении страницы.
+// Листаем от последней точки назад, независимо от сдвига начала истории.
+if (mode=='history') {
+	let before=json(fs.stdin.read('all')).before;
+	if (type(before)!='string' || !match(before,/^[0-9]{1,12}$/)) exit(1);
+	let end=length(state.hours);
+	while (end && state.hours[end-1].t>=int(before)) end--;
+	let start=end>180 ? end-180 : 0;
+	print(sprintf('%J',{hours:slice(state.hours,start,end)}));
+	exit(0);
+}
+if (!length(state.hours)) delete state.bucket;
+let paused=false, diskLow=false, tmpLow=false;
+if (mode!='read') {
+	tmpLow=lowSpace('/tmp');
+	diskLow=keep && lowSpace('/etc');
+	paused=ramLow || tmpLow;
+	if (paused || diskLow) cleanTemp();
+	if (paused) {
+		// Освобождаем ОЗУ, оставляя настройки и месячные итоги трафика.
+		state={rows:[],hours:[],month:state.month,rx:state.rx,tx:state.tx,saved:state.saved};
+	}
+	state.pressure=ramLow ? 'ram' : tmpLow ? 'tmp' : diskLow ? 'disk' : '';
+	if (keep && (paused || diskLow) && fs.stat(disk)?.size!=2) {
+		// Маркер сохраняет выбор «Хранить после перезагрузки» без старых точек.
+		// При нехватке места не создаём вторую копию на том же разделе.
+		if (fs.writefile(disk,'{}')!=2 && fs.stat(disk)?.size!=0) exit(1);
+	}
+}
 let last=state.rows[-1];
-if (mode=='sample' && seconds>=0 && (!last || now<last.t || now-last.t>=9)) {
-	let row={t:now}, month=trim(command('date +%Y-%m'));
-	if (last && now<last.t) state.rows=[];
-	if (last && seconds==0 && now-last.t>30) {
-		delete state.base; delete state.lan; delete state.wan; delete state.processor;
+// После перезагрузки ждём синхронизации часов, не стирая историю.
+if (!paused && mode=='sample' && seconds>0 && (!last || now-last.t>=9)) {
+	let row={t:now,step:seconds}, month=trim(command('date +%Y-%m'));
+	if (last && now-last.t>seconds*2) {
+		delete state.lan; delete state.wan; delete state.processor;
 	}
 	let boot=fs.readfile('/proc/sys/kernel/random/boot_id');
 	systemMetrics(row,state,boot);
@@ -297,16 +397,21 @@ if (mode=='sample' && seconds>=0 && (!last || now<last.t || now-last.t>=9)) {
 		for (let k,v in radio) if (has(k) && v!=null) row[k]=v;
 	}
 	push(state.rows,row);
-	if (length(state.rows)>240) shift(state.rows);
-} else if (mode=='sample') mode='read';
-if (mode!='read') {
-	if (keep && (mode!='sample' || !state.saved || now-state.saved>=900 || now<state.saved)) {
+	if (length(state.rows)>240) archive(state,shift(state.rows));
+} else if (mode=='sample' && !paused) mode='read';
+if (mode!='read' && (mode!='maintenance' || expired || paused || diskLow)) {
+	if (keep && !paused && !diskLow && (mode!='sample' || !state.saved || now-state.saved>=900 || now<state.saved)) {
 		state.saved=now;
 		write(disk,sprintf('%J',state));
 	}
+	// Если /tmp заполнен, для атомарной замены может не хватить даже одного блока.
+	if (tmpLow && fs.stat(live)?.size>0) fs.unlink(live);
 	write(live,sprintf('%J',state));
 }
+if (mode=='maintenance') exit(length(state.rows) || length(state.hours) ? 0 : 1);
+if (ARGV[1]=='quiet') exit(0);
 let trash=0;
-for (let file in [live,disk,period,selection]) trash+=fs.stat(file+'.new')?.size || 0;
-const stats={rows:state.rows,month:state.month,rx:state.rx,tx:state.tx};
-print(sprintf('%J',{seconds,keep,stats,enabled,trash,ramBytes:fs.stat(live)?.size || 0,diskBytes:fs.stat(disk)?.size || 0}));
+for (let file in logs) trash+=fs.stat(file+'.new')?.size || 0;
+const stats={rows:state.rows,hours:length(state.hours)?[state.hours[-1]]:[],
+	hourCount:length(state.hours),oldest:state.hours[0]?.t,month:state.month,rx:state.rx,tx:state.tx};
+print(sprintf('%J',{seconds,days:int(days),keep,stats,now,pressure:state.pressure,enabled,trash,ramBytes:fs.stat(live)?.size || 0,diskBytes:fs.stat(disk)?.size || 0}));

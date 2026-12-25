@@ -19,7 +19,7 @@ function inspector(svg, title, keys, unit) {
 	const marker = E('i'), tip = E('output');
 	svg.before(box);
 	box.append(svg, marker, tip);
-	let samples = [], now, range, selected = null;
+	let samples = [], intervals = [], now, range, selected = null;
 	function show(row) {
 		selected = row?.t ?? null;
 		box.classList.toggle('dm-probing', !!row);
@@ -28,17 +28,26 @@ function inspector(svg, title, keys, unit) {
 		box.style.setProperty('--pos', (100*x)+'%');
 		const values = keys.map(key => {
 			if (key === 'rx' || key === 'tx') return (key==='rx'?'↓ ':'↑ ')+rate(row[key]);
-			const prefix = keys[0]==='latency' ? (key==='latency' ? row.dev : row.other || '')+' ' : keys.length===1 ? '' : {cpu:'CPU ',ram:'RAM ',temp:'Темп. '}[key];
+			const prefix = keys[0]==='latency' ? (key==='latency' ? row.dev || 'Аплинк' : row.other || '')+' ' : keys.length===1 ? '' : {cpu:'CPU ',ram:'RAM ',temp:'Темп. '}[key];
 			return prefix + (Number.isFinite(row[key]) ? format(row[key],2)+' '+(unit ?? (key==='temp'?'°C':'%')) : '—');
 		});
 		const date = new Date(row.t);
-		tip.textContent = date.toLocaleTimeString('ru-RU') +
+		tip.textContent = (range>=86400000 ? date.toLocaleDateString('ru-RU')+' ' : '')+
+			(row.step===3600 ? 'Среднее за час · ' : '')+date.toLocaleTimeString('ru-RU') +
 			(keys[0]==='rx' ? ','+String(date.getMilliseconds()).padStart(3,'0') : '') + ' · '+values.join(' · ');
 	}
 	function point(event) {
 		if (!samples.length) return;
 		const bounds = box.getBoundingClientRect();
 		const target = now - range*(1-(event.clientX-bounds.left)/bounds.width);
+		const gap=intervals.find(([a,b])=>target>a && target<b);
+		if (gap && Math.min(target-gap[0],gap[1]-target)*bounds.width/range>5) {
+			selected=null;
+			box.classList.add('dm-probing');
+			box.style.setProperty('--pos',(100*(1-(now-target)/range))+'%');
+			tip.textContent='Нет замеров';
+			return;
+		}
 		const nearest = samples.reduce((a,b)=>Math.abs(a.t-target)<=Math.abs(b.t-target)?a:b);
 		show(nearest);
 	}
@@ -55,11 +64,13 @@ function inspector(svg, title, keys, unit) {
 			index+(event.key==='ArrowRight'?1:-1);
 		show(samples[Math.max(0,Math.min(samples.length-1,next))]);
 	};
-	return (visible, time, duration) => {
+	return (visible, time, duration, gaps=[]) => {
+		intervals=gaps;
 		samples = visible.filter(row => keys.some(key => Number.isFinite(row[key])));
 		now = time;
 		range = duration;
 		if (selected!==null) show(samples.find(r=>r.t===selected));
+		else if (box.classList.contains('dm-probing')) show(null);
 	};
 }
 
@@ -70,7 +81,15 @@ function summary(rows, key, unit) {
 	return 'Мин. '+format(Math.min(...values),2)+' · Сред. '+format(mean,2)+' · Макс. '+format(Math.max(...values),2)+' '+unit;
 }
 
-function plot(svg, rows, keys, range, now, fixed, axis, unit='') {
+// У всех графиков статистики одна шкала. Подсветка и подсказка используют одни границы.
+function timeGaps(rows) {
+	const intervals=[];
+	for (let i=1;i<rows.length;i++)
+		if (rows[i].t-rows[i-1].t>rows[i].maxGap) intervals.push([rows[i-1].t,rows[i].t]);
+	return intervals;
+}
+
+function plot(svg, rows, keys, range, now, fixed, axis, unit='', gaps=[]) {
 	const points = rows.flatMap(row => keys.map(k => row[k])).filter(Number.isFinite);
 	const signed=unit==='дБм' || unit==='дБ' || unit==='°C';
 	const low=signed && points.length ? Math.floor(Math.min(...points)-2) : Math.min(0,...points);
@@ -86,9 +105,14 @@ function plot(svg, rows, keys, range, now, fixed, axis, unit='') {
 		axis.replaceChildren(...(points.length ? [4,3,2,1,0].map(i=>E('span',{},[
 			format(low+(peak-low)*i/4,digits)+(unit?' '+unit:'')])) : []));
 	}
+	for (const [a,b] of gaps) {
+		nodes.push(shape('rect',{class:'dm-sample-gap',x:400*(1-(now-a)/range),y:0,
+			width:400*(b-a)/range,height:100,fill:'var(--muted)',opacity:0.14}));
+	}
 	keys.forEach((key,index)=>{
-		let d='', area='', first, end, last;
+		let d='', area='', first, end, last, single='', dots='';
 		function close() {
+			if (last!=null && single) dots+=single+'h0';
 			if (last!=null) area+='L'+end+',100L'+first+',100Z';
 			last=null;
 		}
@@ -99,6 +123,7 @@ function plot(svg, rows, keys, range, now, fixed, axis, unit='') {
 			if (row.gap || row.t-last>(row.maxGap || 10000)) close();
 			if (last==null) first=x;
 			const segment=(last==null?'M':'L')+x+','+y;
+			single=last==null?segment:'';
 			d+=segment;
 			area+=segment;
 			last=row.t;
@@ -117,6 +142,12 @@ function plot(svg, rows, keys, range, now, fixed, axis, unit='') {
 			nodes.push(gradient,fill);
 		}
 		nodes.push(shape('path',{d,class:cls}));
+		// Отдельный замер без соседей иначе невидим в SVG.
+		if (dots) {
+			const marks=shape('path',{d:dots,class:cls+' dm-isolated','stroke-linecap':'round'});
+			marks.style.strokeWidth='6px';
+			nodes.push(marks);
+		}
 	});
 	svg.replaceChildren(...nodes);
 	return points.length;
@@ -133,4 +164,4 @@ function chartFrame(svg,title,keys,unit,id) {
 	return {axis,inspect};
 }
 
-return baseclass.extend({ format, rate, trafficVolume, inspector, summary, plot, chartFrame });
+return baseclass.extend({ format, rate, trafficVolume, inspector, summary, plot, chartFrame, timeGaps });

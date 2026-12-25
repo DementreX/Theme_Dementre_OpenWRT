@@ -4,7 +4,7 @@
 		"read": {
 			"ubus": {
 				"dementre.layout": [ "get" ],
-				"dementre.stats": [ "read" ],
+				"dementre.stats": [ "read", "history" ],
 				"system": [ "info", "board" ],
 				"luci-rpc": [ "getDHCPLeases" ],
 				"network.interface": [ "dump" ]
@@ -82,7 +82,7 @@
 			],
 			"ubus": {
 				"dementre.layout": [ "save" ],
-				"dementre.stats": [ "sample", "configure", "reset", "clean", "prune" ],
+				"dementre.stats": [ "configure", "reset", "clean", "prune" ],
 				"dementre.wallpaper": [
 					"begin",
 					"append",

@@ -4,9 +4,21 @@ USE_PROCD=1
 start_service() {
 	local period
 	period=$(cat /etc/dementre-period 2>/dev/null)
-	case "$period" in 60|300) ;; *) return 0;; esac
+	# Ноль раньше означал сбор раз в 10 секунд только при открытой странице.
+	case "$period" in
+		''|0) period=10;;
+		10|60|300) ;;
+		-1) [ -s /var/run/dementre-stats.json ] || [ -s /etc/dementre-stats.json ] || return 0;;
+		*) return 0;;
+	esac
 	procd_open_instance
-	procd_set_param command /usr/libexec/rpcd/dementre.stats worker "$period"
-	procd_set_param respawn
+	if [ "$period" = -1 ]; then
+		# После отключения только удаляем просроченную историю, пока она есть.
+		procd_set_param command /usr/libexec/rpcd/dementre.stats expire
+	else
+		procd_set_param command /usr/libexec/rpcd/dementre.stats worker "$period"
+		procd_set_param file /usr/libexec/rpcd/dementre.stats /usr/libexec/dementre-stats.uc
+		procd_set_param respawn
+	fi
 	procd_close_instance
 }
