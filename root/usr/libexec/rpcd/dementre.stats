@@ -1,18 +1,37 @@
 #!/bin/sh
 umask 077
 case "$1" in
-	list) echo '{"clean":{},"prune":{},"read":{},"sample":{},"reset":{},"configure":{"seconds":"String","keep":false,"metrics":"String"}}'; exit 0;;
+	list) echo '{"clean":{},"prune":{},"read":{},"history":{"before":"String"},"reset":{},"configure":{"seconds":"String","keep":false,"metrics":"String","days":"String"}}'; exit 0;;
 	worker)
-		case "$2" in 60|300) ;; *) exit 1;; esac
-		while :; do "$0" call sample >/dev/null; sleep "$2"; done;;
-	call) case "$2" in read|sample|reset|configure|clean|prune) ;; *) exit 1;; esac;;
+		case "$2" in 10|60|300) ;; *) exit 1;; esac
+		while :; do
+			# Время опроса модема и аплинков входит в интервал.
+			read -r start rest </proc/uptime
+			"$0" collect >/dev/null
+			read -r end rest </proc/uptime
+			delay=$(( $2 - ${end%%.*} + ${start%%.*} ))
+			[ "$delay" -gt 0 ] || delay=1
+			sleep "$delay"
+		done;;
+	expire)
+		while "$0" maintenance >/dev/null; do sleep 3600; done
+		exit 0;;
+	collect|maintenance)
+		exec 9>/var/lock/dementre-stats.lock || exit 1
+		flock -n 9 || exit 0
+		[ "$1" = collect ] && set -- sample
+		exec ucode -lfs /usr/libexec/dementre-stats.uc "$1" quiet;;
+	call) case "$2" in read|history|reset|configure|clean|prune) ;; *) exit 1;; esac;;
 	*) exit 1;;
 esac
-exec 9>/var/lock/dementre-stats.lock || exit 1
-[ "$2" = read ] || flock -n 9 || exit 1
+# Чтение атомарных снимков не блокирует фоновый опрос.
+if [ "$2" != read ] && [ "$2" != history ]; then
+	exec 9>/var/lock/dementre-stats.lock || exit 1
+	flock 9 || exit 1
+fi
 ucode -lfs /usr/libexec/dementre-stats.uc "$2" || exit 1
 if [ "$2" = configure ]; then
 	exec 9>&-
-	/etc/init.d/dementre-stats enable >/dev/null 2>&1
-	/etc/init.d/dementre-stats restart </dev/null >/dev/null 2>&1 9>&-
+	/etc/init.d/dementre-stats enable >/dev/null 2>&1 || exit 1
+	/etc/init.d/dementre-stats restart </dev/null >/dev/null 2>&1
 fi

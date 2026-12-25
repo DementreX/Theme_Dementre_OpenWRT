@@ -139,24 +139,40 @@ router_layout = ''
 selected_stats = ['volume','latency','signal','rsrp','sinr','temp']
 trash=512
 no_modem=False
+interrupted=False
+interval=60
+retention_days=1
+methods=[]
 fail_save = False
 
 def rpc(request):
-    global router_layout,selected_stats,trash
+    global router_layout,selected_stats,trash,interval,retention_days
     params = request.get('params',[])
     result = {}
     if len(params)>=4:
         obj, method = params[1:3]
         if obj == 'dementre.stats':
+            methods.append(method)
             if method == 'configure':
                 selected_stats=params[3]['metrics'].split(',')
+                interval=int(params[3]['seconds'])
+                retention_days=int(params[3]['days'])
             if method == 'clean':
                 trash=0
             rows = [dict(t=1798100000+i*60,dev='wan',other='wwan',secondary=30+i%7,latency=50+i%12,cpu=30,ram=75,cputemp=59,signal=65+i%8,
                          rsrp=-84-i%3,sinr=7+i%4,temp=51+i%6) for i in range(120)]
             if no_modem:
                 rows = [dict(t=1798100000,dev='wan',latency=29.8),dict(t=1798100010,dev='wan',latency=28.3)]
-            result = dict(enabled=selected_stats,trash=trash,seconds=60,keep=False,stats=dict(month='2026-12',rx=90000000000,tx=31000000000,rows=rows))
+            hours=[]
+            if interrupted:
+                hours=[dict(t=1798100000-7200,first=1798100000-7800,step=3600,ram=76,cpu=3)]
+                rows=[dict(t=1798100000,step=10,ram=77,cpu=5)]+[
+                    dict(t=1798105476+i*10,step=10,dev='wan' if i==0 else 'wwan',ram=80+i,cpu=None if not i else 5+i)
+                    for i in range(3)]
+            result = dict(enabled=selected_stats,trash=trash,seconds=interval,days=retention_days,keep=False,stats=dict(hours=hours,hourCount=2 if interrupted else 0,month='2026-12',rx=90000000000,tx=31000000000,rows=rows))
+            if method=='history':
+                assert params[3]['before']==str(1798100000-7200)
+                result={'hours':[dict(t=1798100000-10800,step=3600,ram=67,cpu=5)]}
         if obj == 'dementre.layout':
             if method == 'save' and not fail_save:
                 router_layout = params[3]['widgets']
@@ -449,6 +465,46 @@ with sync_playwright() as pw:
     advanced.get_by_role('button',name='Применить выбор').click()
     expect(advanced.locator('.dm-res-card:visible h3')).to_have_text(['Загрузка CPU','Температура CPU','Использовано RAM','Задержка аплинков'])
     assert set(selected_stats)=={'cpu','cputemp','ram','latency'}
+    # Повторяем длинную паузу на мобильном экране и неполные данные о CPU.
+    interrupted=True
+    stats.reload()
+    graphs=advanced.get_by_role('combobox',name='Период графиков')
+    cpu=advanced.locator('.dm-res-card').filter(has_text='Загрузка CPU')
+    ram=advanced.locator('.dm-res-card').filter(has_text='Использовано RAM')
+    expect(cpu.locator('.dm-res-axis')).to_contain_text('−20 с')
+    expect(ram.locator('path.dm-res-in').first).to_have_attribute('d','M0.00,20.00L200.00,19.00L400.00,18.00')
+    expect(cpu.locator('.dm-sample-gap')).to_have_count(0)
+    assert 'history' not in methods
+    graphs.select_option('all')
+    expect(cpu.locator('.dm-sample-gap')).to_have_count(2)
+    expect(ram.locator('path.dm-isolated')).to_have_count(1)
+    expect(advanced.locator('.dm-stat-controls small')).to_contain_text('Почасовых — 2')
+    probe=ram.locator('.dm-probe')
+    probe.click()
+    expect(probe.locator('output')).to_contain_text('Нет замеров')
+    probe.press('Home')
+    expect(probe.locator('output')).to_contain_text('Среднее за час')
+    probe.press('End')
+    expect(probe.locator('output')).to_contain_text('82 %')
+    graphs.select_option('recent')
+    expect(cpu.locator('.dm-sample-gap')).to_have_count(0)
+    for width in [320,390,1366]:
+        stats.set_viewport_size(dict(width=width,height=890))
+        assert stats.evaluate('document.documentElement.scrollWidth <= innerWidth'), width
+        if os.getenv('DM_PREVIEW'):
+            ram.screenshot(path=f'/tmp/resumed{width}.png')
+    retention=advanced.get_by_role('combobox',name='Срок хранения статистики')
+    retention.select_option('30')
+    expect(retention).to_be_enabled()
+    assert retention_days==30
+    stats.reload()
+    expect(retention).to_have_value('30')
+    mode=advanced.get_by_role('combobox',name='Сбор статистики')
+    mode.select_option('-1')
+    expect(advanced.locator('.dm-stat-head [role=status]')).to_have_text('Сбор выключен')
+    mode.select_option('10')
+    expect(advanced.locator('.dm-stat-head [role=status]')).to_have_text('Фоновый сбор')
+    assert interval==10 and 'sample' not in methods
     stats.close()
     assert not errors, errors
     browser.close()

@@ -10,4 +10,5 @@ if [ "$(uci -q get luci.themes.Dementre)" != /luci-static/dementre ]; then
 	uci -q get luci.themes >/dev/null || uci set luci.themes=internal || exit 1
 	uci set luci.themes.Dementre=/luci-static/dementre && uci commit luci || exit 1
 fi
+/etc/init.d/dementre-stats enabled || /etc/init.d/dementre-stats enable || exit 1
 /etc/init.d/rpcd reload

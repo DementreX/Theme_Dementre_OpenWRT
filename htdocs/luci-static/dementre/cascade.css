@@ -2175,3 +2175,15 @@ body.dm-auth > footer { width: 100%; margin-top: 0; }
  --dm-terminal-ink:var(--dm-palette-ink);
 }
 :root[data-dm-skin=win98] { --dm-terminal-face:linear-gradient(90deg,navy,#1084d0) top / 100% 38px no-repeat,black; --dm-terminal-ink:white; }
+
+/* Сбор статистики и выбор видимого отрезка истории. */
+#dm-resources .dm-stat-controls label { display:flex; flex-wrap:wrap; align-items:center; gap:7px; margin:0; min-width:0; }
+#dm-resources .dm-stat-controls select { max-width:100%; min-width:0; height:auto; min-height:40px; }
+#dm-resources .dm-stat-controls small { flex:1 1 190px; }
+#dm-resources .dm-stat-warning { flex-basis:100%; border-left:3px solid var(--accent); padding:8px 12px; color:var(--ink); }
+#dm-resources.dm-advanced .dm-plot svg { overflow:visible; }
+#dm-resources.dm-advanced .dm-res-axis { margin-top:10px; }
+@media (max-width:520px) {
+	#dm-resources .dm-stat-controls label { width:100%; }
+	#dm-resources .dm-stat-controls select { flex:1 1 145px; font-size:16px; }
+}

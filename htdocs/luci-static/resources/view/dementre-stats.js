@@ -3,20 +3,28 @@
 'require rpc';
 'require dementre-charts as graph';
 
-const { format, trafficVolume, plot, chartFrame } = graph;
+const { format, trafficVolume, plot, chartFrame, timeGaps } = graph;
 
 function statistics() {
 	const rpcCall=(method,params=[])=>rpc.declare({object:'dementre.stats',method,params,reject:true,expect:{'':{}}});
-	const read=rpcCall('read'), sample=rpcCall('sample'), reset=rpcCall('reset'), prune=rpcCall('prune'), purge=rpcCall('clean'), configure=rpcCall('configure',['seconds','keep','metrics']);
+	const read=rpcCall('read'), history=rpcCall('history',['before']), reset=rpcCall('reset'), prune=rpcCall('prune'), purge=rpcCall('clean'), configure=rpcCall('configure',['seconds','keep','metrics','days']);
 	const panel=E('div',{id:'dm-resources',class:'dm-advanced'});
 	const status=E('span',{role:'status'}), volume=E('strong'), totals=E('span'), month=E('span');
-	const mode=E('select',{'aria-label':'Сбор статистики'},['Выключен','На странице · 10 с','В фоне · 1 мин','В фоне · 5 мин'].map((s,i)=>E('option',{value:String([-1,0,60,300][i])},[s])));
+	const mode=E('select',{'aria-label':'Сбор статистики'},['Выключен','В фоне · 10 с','В фоне · 1 мин','В фоне · 5 мин'].map((s,i)=>E('option',{value:String([-1,10,60,300][i])},[s])));
+	const days=E('select',{'aria-label':'Срок хранения статистики'},[1,3,7,14,30].map(n=>E('option',{value:String(n)},[n+(n===1?' день':n===3?' дня':' дней')])));
+	const scope=E('select',{'aria-label':'Период графиков'},[
+		E('option',{value:'recent'},['Последние замеры']),E('option',{value:'all'},['Вся история'])
+	]);
+	const coverage=E('small'), warning=E('small',{class:'dm-stat-warning',role:'alert',hidden:true});
 	const keep=E('input',{type:'checkbox'}), clear=E('button',{class:'btn',type:'button'},['Сбросить историю и трафик']);
 	const tiles=E('div',{class:'dm-tiles'}), charts=E('div',{class:'dm-res-grid'});
-	const note=E('small',{},['Проверка связи с 1.1.1.1 через два приоритетных IPv4-аплинка. История до 240 точек. При сохранении в /etc запись выполняется раз в 15 минут.']);
+	const note=E('small',{},['Роутер собирает данные даже при закрытой странице. Последние 240 замеров хранятся подробно, более ранние — как средние за час. При сокращении срока старые точки удаляются сразу. Снимок на диск сохраняется раз в 15 минут, если включено хранение после перезагрузки.']);
+	const timeControls=E('div',{class:'dm-res-tools dm-stat-controls'},[E('label',{},['Графики ',scope]),coverage]);
 	panel.append(E('section',{class:'dm-stat-head'},[E('h2',{},['Статистика']),
 		E('div',{},[month,volume,totals]),status,
-		E('div',{class:'dm-res-tools'},[E('label',{},['Сбор ',mode]),E('label',{},[keep,' Хранить после перезагрузки'])]),note
+		E('div',{class:'dm-res-tools dm-stat-controls'},[
+			E('label',{},['Сбор ',mode]),E('label',{},['Хранить ',days]),E('label',{},[keep,' Хранить после перезагрузки'])
+		]),note,warning,timeControls
 	]),tiles,charts);
 	const defaults=['cpu','cputemp','ram','latency'];
 	const groups=[
@@ -50,7 +58,8 @@ function statistics() {
 	const clean=E('button',{class:'btn',type:'button'},['Очистить временные файлы']);
 	const discard=E('button',{class:'btn',type:'button'},['Удалить данные отключённых показателей']);
 	const storage=E('span'), feedback=E('span',{role:'status'});
-	const footer=E('section',{class:'dm-stat-head'},[E('h3',{},['Хранение данных']),storage,E('div',{class:'dm-res-tools'},[clean,discard,clear])]);
+	const footer=E('section',{class:'dm-stat-head'},[E('h3',{},['Хранение данных']),storage,E('div',{class:'dm-res-tools'},[clean,discard,clear]),
+		E('small',{},['Если доступно менее 10% ОЗУ или свободно менее 5% в /tmp, история очищается до восстановления ресурсов. При остатке менее 5% места на диске удаляется только дисковая копия. Системные журналы не затрагиваются.'])]);
 	controls.append(count);
 	let selected=[],dirty=false;
 	function selection() {
@@ -104,30 +113,75 @@ function statistics() {
 		charts.append(chart);
 		const keys=key==='latency'?[key,'secondary']:[key];
 		const {axis,inspect}=chartFrame(svg,title,keys,unit,'mobile-'+key);
-		return (rows,now,range,highlights)=>{
+		return (rows,now,range,highlights,gaps)=>{
 			chart.hidden=!selected.includes(key);
 			tile.hidden=!highlights.includes(key);
 			if (chart.hidden) return;
+			// Смена маршрута разрывает только сетевые серии.
+			if (['latency','loss','down','up','packets','errors','drops'].includes(key))
+				rows=rows.map((r,i)=>({...r,gap:i>0 && (r.dev!==rows[i-1].dev || key==='latency' && r.other!==rows[i-1].other)}));
 			const latest=rows.at(-1), n=latest?.[key], values=rows.map(r=>r[key]).filter(Number.isFinite);
 			value.textContent=Number.isFinite(n)?format(n)+' '+unit:'—';
 			bar.hidden=!Number.isFinite(n) || !max;
 			if (!bar.hidden) bar.value=Math.min(100,Math.max(0,100*(n-min)/(max-min)));
 			else bar.removeAttribute('value');
 			sub.textContent=values.length?'Сред. '+format(values.reduce((a,b)=>a+b)/values.length)+' · Макс. '+format(Math.max(...values)):'Нет данных';
-			start.textContent='−'+format(range/60000)+' мин';
+			start.textContent=rows.length>1?'−'+duration(range):'';
+			if (key==='cpu' && !values.length && rows.length===1) sub.textContent='Для расчёта нужны два замера.';
 			end.textContent=now?new Date(now).toLocaleTimeString('ru-RU'):'—';
 			legend.textContent=(key==='latency'?(latest?.dev || 'Аплинк'):group)+' · '+(Number.isFinite(n)?value.textContent:'Нет данных');
 			if (key==='latency' && latest?.other)
 				legend.append(E('span',{class:'dm-res-out'},[latest.other+' · '+format(latest.secondary)+' мс']));
-			inspect(rows,now,range);
-			plot(svg,rows,keys,range,now,unit==='%'?100:null,axis,unit);
+			inspect(rows,now,range,gaps);
+			plot(svg,rows,keys,range,now,unit==='%'?100:null,axis,unit,gaps);
 		};
 	});
-	let busy=false, timer, seconds=-1, trash=0;
+	let samples=[], archive=[], seconds=10;
+	function duration(ms) {
+		return ms<60000 ? format(ms/1000)+' с' : ms<3600000 ? format(ms/60000)+' мин' :
+			ms<86400000 ? format(ms/3600000)+' ч' : format(ms/86400000)+' дн.';
+	}
+	function drawHistory() {
+		const full=scope.value==='all';
+		let rows=(full?archive.concat(samples):samples).map(r=>({
+			...r,t:r.t*1000,maxGap:Math.max(20,(r.step || seconds)*1.6)*1000
+		}));
+		const gaps=timeGaps(rows);
+		if (!full && gaps.length) rows=rows.slice(rows.findIndex(row=>row.t===gaps.at(-1)[1]));
+		const now=rows.at(-1)?.t || 0;
+		const range=rows.length>1 ? now-rows[0].t : (rows[0]?.step || (seconds>0?seconds:10))*1000;
+		const highlights=[...defaults,'signal','rsrp','temp',...selected].filter((k,i,list)=>k!=='volume' && selected.includes(k) && list.indexOf(k)===i).slice(0,4);
+		tiles.hidden=charts.hidden=timeControls.hidden=!highlights.length;
+		coverage.textContent=full ? 'Подробных замеров — '+samples.length+' · Почасовых — '+archive.length+
+			(gaps.length?' · Затенённые участки — паузы в сборе.':'') :
+			'Замеров — '+rows.length+(gaps.length?' · После паузы. Предыдущие замеры доступны в полной истории.':'');
+		for (const draw of metrics) draw(rows,now,range,highlights,full?gaps:[]);
+	}
+	// В кэше только завершённые часы. Последний час меняется при каждом замере.
+	let cached=[], cacheKey='';
+	async function loadArchive(s) {
+		const latest=s.hours || [];
+		if (!(s.hourCount>1)) { cached=[]; cacheKey=''; return latest; }
+		const key=[s.oldest,s.hourCount,latest[0].first].join('/');
+		if (key!==cacheKey) {
+			let earlier=[], before=latest[0].t;
+			while (earlier.length+1<s.hourCount) {
+				const page=await history(String(before));
+				if (!page.hours?.length || page.hours[0].t>=before) break;
+				before=page.hours[0].t;
+				earlier=page.hours.concat(earlier);
+			}
+			cached=earlier;
+			cacheKey=key;
+		}
+		return cached.concat(latest);
+	}
+	scope.onchange=()=>refresh(read);
+	let busy=false, timer, trash=0;
 	async function refresh(action) {
 		if (busy) return;
 		clearTimeout(timer);
-		busy=mode.disabled=keep.disabled=clear.disabled=discard.disabled=apply.disabled=clean.disabled=true;
+		busy=scope.disabled=mode.disabled=days.disabled=keep.disabled=clear.disabled=discard.disabled=apply.disabled=clean.disabled=true;
 		let received=false;
 		try {
 			const data=await action();
@@ -138,38 +192,45 @@ function statistics() {
 			count.textContent='Параметры сбора · '+selected.length+' из '+fields.size;
 			trash=data.trash || 0;
 			const size=n=>format((n || 0)/1024,2)+' КиБ';
-			storage.textContent='ОЗУ '+size(data.ramBytes)+' · На диске '+size(data.diskBytes)+' · Временные файлы '+size(trash)+' · Замеры '+s.rows.length+' / 240';
+			storage.textContent='ОЗУ '+size(data.ramBytes)+' · На диске '+size(data.diskBytes)+' · Временные файлы '+size(trash);
 			volume.parentElement.hidden=!selected.includes('volume');
-			seconds=data.seconds;
+			seconds=data.seconds===0?10:data.seconds;
 			mode.value=String(seconds);
 			keep.checked=data.keep;
 			const label=s.month ? new Date(s.month+'-01T12:00:00').toLocaleDateString('ru-RU',{month:'long',year:'numeric'}) : 'текущий месяц';
 			month.textContent='Трафик за '+label+' · с начала сбора';
 			volume.textContent=s.rx==null?'—':trafficVolume(s.rx+s.tx);
 			totals.textContent='↓ '+trafficVolume(s.rx)+'   ↑ '+trafficVolume(s.tx);
-			status.textContent=seconds<0?'Сбор выключен':seconds?'Фоновый сбор':'Сбор на странице';
-			const rows=s.rows.map((r,i)=>({...r,t:r.t*1000,maxGap:Math.max(20,seconds*1.6)*1000,gap:i>0 && (r.dev!==s.rows[i-1].dev || r.other!==s.rows[i-1].other)}));
-			const now=rows.at(-1)?.t || 0;
-			const highlights=[...defaults,'signal','rsrp','temp',...selected].filter((k,i,list)=>k!=='volume' && selected.includes(k) && list.indexOf(k)===i).slice(0,4);
-			tiles.hidden=!highlights.length;
-			charts.hidden=!highlights.length;
-			for (const draw of metrics) draw(rows,now,Math.max(60000,now-(rows[0]?.t || 0)),highlights);
+			const pressure={ram:'Доступно менее 10% ОЗУ. История очищена, сбор временно приостановлен.',
+				tmp:'В /tmp свободно менее 5%. История очищена, сбор временно приостановлен.',
+				disk:'На диске свободно менее 5%. Дисковая копия очищена. История остаётся в ОЗУ.'};
+			warning.textContent=pressure[data.pressure] || '';
+			warning.hidden=!warning.textContent;
+			samples=s.rows;
+			if (action!==read) cacheKey='';
+			archive=scope.value==='all' ? await loadArchive(s) : [];
+			days.value=String(data.days || 1);
+			const age=data.now-samples.at(-1)?.t;
+			status.textContent=seconds<0?'Сбор выключен':data.pressure==='ram'||data.pressure==='tmp'?'Пауза':
+				!samples.length?'Ожидание первого замера':age<0?'Ожидание синхронизации часов':
+				age>Math.max(20,seconds*1.6)?'Нет новых замеров · '+duration(age*1000):'Фоновый сбор';
+			drawHistory();
 			if (action===save) controls.open=false;
 			if (action===purge) status.textContent='Временные файлы удалены';
 			if (action===prune) status.textContent='История отключённых показателей удалена';
 		} catch (error) {
 			console.warn('Статистика Dementre',error);
 			status.textContent=received ? 'Не удалось отобразить данные статистики.' :
-				action===read || action===sample ? 'Не удалось получить данные роутера. Повтор через 10 секунд.' :
+				action===read ? 'Не удалось получить данные роутера. Повтор через 10 секунд.' :
 				'Не удалось выполнить действие. Повторите попытку.';
 		} finally {
-			busy=mode.disabled=keep.disabled=clear.disabled=discard.disabled=apply.disabled=false;
+			busy=scope.disabled=mode.disabled=days.disabled=keep.disabled=clear.disabled=discard.disabled=apply.disabled=false;
 			clean.disabled=!trash;
 			if (!document.hidden && panel.isConnected)
-				timer=setTimeout(()=>refresh(seconds===0?sample:read),action!==sample && seconds===0?200:10000);
+				timer=setTimeout(()=>refresh(read),10000);
 		}
 	}
-	function save() { return configure(mode.value,keep.checked,selection().join(',')); }
+	function save() { return configure(mode.value,keep.checked,selection().join(','),days.value); }
 	apply.onclick=()=>{
 		if (!selection().length) {
 			feedback.textContent='Выберите хотя бы один показатель. Чтобы остановить опрос, выключите сбор.';
@@ -183,14 +244,14 @@ function statistics() {
 		if (dirty) { controls.open=true; feedback.textContent='Сначала примените или отмените выбор.'; return; }
 		if (confirm('Удалить историю всех отключённых показателей, включая месячный итог, если он отключён?')) refresh(prune);
 	};
-	mode.onchange=keep.onchange=()=>refresh(()=>configure(mode.value,keep.checked,selected.join(',')));
+	mode.onchange=keep.onchange=days.onchange=()=>refresh(()=>configure(mode.value,keep.checked,selected.join(','),days.value));
 	clear.onclick=()=>{ if (confirm('Удалить историю расширенного мониторинга и обнулить трафик за месяц?')) refresh(reset); };
 	function resume() {
 		clearTimeout(timer);
 		if (!document.hidden && panel.isConnected) refresh(read);
 	}
 	setTimeout(()=>refresh(read),0);
-	mode.disabled=keep.disabled=clear.disabled=discard.disabled=apply.disabled=clean.disabled=true;
+	scope.disabled=mode.disabled=days.disabled=keep.disabled=clear.disabled=discard.disabled=apply.disabled=clean.disabled=true;
 	document.addEventListener('visibilitychange',resume);
 	return panel;
 }
