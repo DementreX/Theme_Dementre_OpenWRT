@@ -32,6 +32,7 @@ function render(route, options = {}) {
 	const tree = { children: { admin: { title: 'Администрирование', children: {
 		services: { title: 'Службы', children: services }
 	} } } };
+	if (options.resources) tree.children.admin.children['dementre-stats'] = manifest['admin/dementre-stats'];
 	if (options.resources) tree.children.admin.children['dementre-resources'] = manifest['admin/dementre-resources'];
 	if (options.theme) {
 		const groups = tree.children.admin.children;
@@ -199,3 +200,8 @@ assert.ok(read(nav).pins.has('zapret-manager'));
 const resources = render('admin/dementre-resources', { resources:true, absent:true }).nav.find(n => n.href === 'admin/dementre-resources');
 assert.equal(resources.textContent, 'Мониторинг ресурсов');
 assert.equal(resources['aria-current'], 'page');
+
+const statsNav=render('admin/dementre-stats',{resources:true,theme:true,absent:true}).nav;
+assert.equal(statsNav.at(-4).textContent,'Мониторинг ресурсов');
+assert.equal(statsNav.at(-3).textContent,'Статистика');
+assert.equal(statsNav.at(-3)['aria-current'],'page');

@@ -24,7 +24,7 @@ def stage(directory):
             target = directory / relative
             target.parent.mkdir(parents=True, exist_ok=True)
             target.write_bytes(path.read_bytes())
-            executable = relative.as_posix().startswith(("usr/libexec/", "etc/uci-defaults/"))
+            executable = relative.as_posix().startswith(("usr/libexec/", "etc/uci-defaults/", "etc/init.d/"))
             target.chmod(0o755 if executable else 0o644)
             paths.append("/" + relative.as_posix())
 

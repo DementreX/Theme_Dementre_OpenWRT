@@ -31,7 +31,7 @@ with tempfile.TemporaryDirectory() as work:
         for item in entry.get("files", []):
             path = entry["name"] + "/" + item["name"]
             expected.remove(path)
-            mode = 0o755 if path.startswith(("etc/uci-defaults/", "usr/libexec/")) else 0o644
+            mode = 0o755 if path.startswith(("etc/uci-defaults/", "etc/init.d/", "usr/libexec/")) else 0o644
             assert item["acl"] == {"mode": mode, "user": "root", "group": "root"}, path
             assert item["hash"] == hashlib.sha256((directory / path).read_bytes()).hexdigest(), path
     assert not expected, expected
