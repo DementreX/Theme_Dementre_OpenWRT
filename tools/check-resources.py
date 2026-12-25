@@ -138,6 +138,7 @@ sensor_case = None
 router_layout = ''
 selected_stats = ['volume','latency','signal','rsrp','sinr','temp']
 trash=512
+no_modem=False
 fail_save = False
 
 def rpc(request):
@@ -153,6 +154,8 @@ def rpc(request):
                 trash=0
             rows = [dict(t=1798100000+i*60,dev='wan',other='wwan',secondary=30+i%7,latency=50+i%12,signal=65+i%8,
                          rsrp=-84-i%3,sinr=7+i%4,temp=51+i%6) for i in range(120)]
+            if no_modem:
+                rows = [dict(t=1798100000,dev='wan',latency=29.8),dict(t=1798100010,dev='wan',latency=28.3)]
             result = dict(enabled=selected_stats,trash=trash,seconds=60,keep=False,stats=dict(month='2026-12',rx=90000000000,tx=31000000000,rows=rows))
         if obj == 'dementre.layout':
             if method == 'save' and not fail_save:
@@ -419,6 +422,18 @@ with sync_playwright() as pw:
     clean.click()
     expect(clean).to_be_disabled()
     expect(advanced.locator('.dm-stat-head strong')).to_have_text('121 GB')
+    # Маршрутизатор без модема и первый замер CPU без предыдущей точки.
+    selected_stats=['volume','latency','signal','rsrp','sinr','temp','cpu']
+    no_modem=True
+    stats.reload()
+    expect(advanced.locator('.dm-tiles strong').first).to_have_text('28,3 мс')
+    expect(advanced.locator('.dm-stat-head [role=status]')).to_have_text('Фоновый сбор')
+    expect(advanced.locator('.dm-tiles progress:visible')).to_have_count(1)
+    expect(advanced.locator('.dm-key:visible').last).to_contain_text('Нет данных')
+    no_modem=False
+    stats.reload()
+    expect(advanced.locator('.dm-tiles progress:visible')).to_have_count(4)
+    expect(advanced.locator('.dm-stat-head [role=status]')).to_have_text('Фоновый сбор')
     stats.close()
     assert not errors, errors
     browser.close()

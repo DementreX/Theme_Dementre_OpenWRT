@@ -102,7 +102,8 @@ function statistics() {
 			const latest=rows.at(-1), n=latest?.[key], values=rows.map(r=>r[key]).filter(Number.isFinite);
 			value.textContent=Number.isFinite(n)?format(n)+' '+unit:'—';
 			bar.hidden=!Number.isFinite(n) || !max;
-			if (max) bar.value=Math.max(0,100*(n-min)/(max-min));
+			if (!bar.hidden) bar.value=Math.min(100,Math.max(0,100*(n-min)/(max-min)));
+			else bar.removeAttribute('value');
 			sub.textContent=values.length?'Сред. '+format(values.reduce((a,b)=>a+b)/values.length)+' · Макс. '+format(Math.max(...values)):'Нет данных';
 			start.textContent='−'+format(range/60000)+' мин';
 			end.textContent=now?new Date(now).toLocaleTimeString('ru-RU'):'—';
@@ -118,8 +119,10 @@ function statistics() {
 		if (busy) return;
 		clearTimeout(timer);
 		busy=mode.disabled=keep.disabled=clear.disabled=discard.disabled=apply.disabled=clean.disabled=true;
+		let received=false;
 		try {
 			const data=await action();
+			received=true;
 			const s=data.stats;
 			selected=data.enabled || ['volume','latency','signal','rsrp','sinr','temp'];
 			if (!dirty || action===save) restore();
@@ -145,8 +148,11 @@ function statistics() {
 			if (action===save) controls.open=false;
 			if (action===purge) status.textContent='Временные файлы удалены';
 			if (action===prune) status.textContent='История отключённых показателей удалена';
-		} catch {
-			status.textContent='Не удалось получить статистику. Проверьте права доступа и повторите попытку.';
+		} catch (error) {
+			console.warn('Статистика Dementre',error);
+			status.textContent=received ? 'Не удалось отобразить данные статистики.' :
+				action===read || action===sample ? 'Не удалось получить данные роутера. Повтор через 10 секунд.' :
+				'Не удалось выполнить действие. Повторите попытку.';
 		} finally {
 			busy=mode.disabled=keep.disabled=clear.disabled=discard.disabled=apply.disabled=false;
 			clean.disabled=!trash;
