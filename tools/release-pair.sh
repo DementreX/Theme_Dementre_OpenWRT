@@ -82,7 +82,7 @@ from pathlib import Path
 old,new,folder,file=(os.environ[k] for k in ("old","new","folder","file"))
 p=Path(folder)
 digest=hashlib.sha256((p/file).read_bytes()).hexdigest()
-notes=["Окна журналов, диагностики и конфигурации оформлены в стиле терминала macOS. Длинные строки прокручиваются по горизонтали без переноса."]
+notes=["В настройках темы добавлена вкладка «Стили» с 16 миниатюрами. Выбор меняет оформление всей панели LuCI, включая стандартные элементы плагинов. Визуальные эффекты распространяются на боковое меню. Окна журналов, диагностики и конфигурации оформлены в стиле терминала macOS. Длинные строки прокручиваются по горизонтали без переноса."]
 (p/f"changes-{new}.json").write_text(json.dumps({"version":new,"changes":notes},ensure_ascii=False,indent=2)+"\n")
 s=Path("install.sh")
 t=s.read_text()
@@ -104,7 +104,7 @@ PY
     if [[ "$branch" == openwrt-25 ]]; then python3 tools/check-package.py; fi
     git add tools/build.py install.sh README.md "$folder/$file" "$folder/SHA256SUMS" "$folder/changes-$new.json"
     git diff --cached --check
-    git commit -m "Dementre $new — оформление окон терминала"
+    git commit -m "Dementre $new — стили панели, терминал и эффекты в меню"
     if [[ "$branch" == openwrt-24 ]]; then git tag v0.7.50 HEAD; else git tag v0.8.48 HEAD; fi
   )
 done
@@ -148,7 +148,7 @@ if [[ "$mode" == --build-only ]]; then
 fi
 # No force: reject concurrent changes. Publish branches and tags together.
 git push --atomic origin "$(git -C "$work/openwrt-24" rev-parse HEAD):refs/heads/openwrt-24" "$(git -C "$work/openwrt-25" rev-parse HEAD):refs/heads/openwrt-25" "$(git -C "$work/main" rev-parse HEAD):refs/heads/main" refs/tags/v0.7.50 refs/tags/v0.8.48
-notes='Окна журналов, диагностики и конфигурации оформлены в стиле терминала macOS. Длинные строки прокручиваются по горизонтали без переноса.'
+notes='В настройках темы добавлена вкладка «Стили» с 16 миниатюрами. Выбор меняет оформление всей панели LuCI, включая стандартные элементы плагинов. Визуальные эффекты распространяются на боковое меню. Окна журналов, диагностики и конфигурации оформлены в стиле терминала macOS. Длинные строки прокручиваются по горизонтали без переноса.'
 # Important: releases/latest is used by OpenWrt 24; APK must not become latest.
 gh release create v0.8.48 --repo "$repo" --verify-tag --latest=false --title 'Dementre 0.8.48-r1 — OpenWrt 25.12' --notes "$notes" "$work/openwrt-25/packages/apk/luci-theme-dementre-0.8.48-r1.apk"
 gh release create v0.7.50 --repo "$repo" --verify-tag --latest --title 'Dementre 0.7.50-1 — OpenWrt 24.10' --notes "$notes" "$work/openwrt-24/packages/v0.7.50/luci-theme-dementre_0.7.50-1_all.ipk"

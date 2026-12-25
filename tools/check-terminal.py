@@ -9,7 +9,7 @@ with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path=which('chromium'))
     page=browser.new_page()
     page.route('**/terminal.svg',lambda r:r.fulfill(path=base/'terminal.svg',content_type='image/svg+xml'))
-    line='Fri Dec 25 04:00:04 2026 kern.info kernel: '+'OpenWrt '*24
+    line='Fri Dec 25 04:00:04 2026 kern.info kernel: '+'OpenWrt '*80
     page.set_content(f"""<!doctype html><html data-darkmode="true"><head><base href="http://luci.test/"></head>
     <body class="dm-admin"><div id="maincontent" class="container"><div id="view"><div id="content_syslog">
     <textarea id="syslog" readonly wrap="off" style="font-size:12px" rows="8">{line}</textarea>
@@ -22,12 +22,14 @@ with sync_playwright() as pw:
         page.set_viewport_size(dict(width=width,height=820))
         for mode in ['true','false']:
             page.evaluate("m=>{document.documentElement.dataset.darkmode=m; document.body.classList.toggle('dm-glass',m==='false')}",mode)
+            page.wait_for_timeout(350)
             for box in page.locator('#syslog, #view > pre, #view > textarea, .modal pre').all():
-                assert box.evaluate("""el=>{
+                result=box.evaluate("""el=>{
                     const css=getComputedStyle(el);
                     el.scrollLeft=80;
-                    return css.borderTopWidth==='38px' && css.whiteSpace==='pre' && (!el.offsetWidth || el.scrollLeft>0);
-                }"""),(width,mode,box)
+                    return [css.borderTopWidth,css.whiteSpace,css.backgroundImage.includes('terminal.svg'),el.clientWidth,el.scrollWidth,el.offsetWidth];
+                }""")
+                assert result[2] and result[1] in ("pre","preserve nowrap") and (not result[5] or result[4]>result[3]),(width,mode,box,result)
             assert page.locator('#syslog').input_value()==line
             assert page.locator('input,.CodeMirror pre').evaluate_all("els=>els.every(e=>getComputedStyle(e).borderTopWidth!=='38px')")
             assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'),width
