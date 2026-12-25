@@ -31,8 +31,9 @@ const removeWallpaper = rpc.declare({ object: 'dementre.wallpaper', method: 'rem
 
 const styles=window.dmStyles || {};
 const modes = { light: 'Светлая', dark: 'Тёмная', auto: 'Время суток' };
+const wallpaperKey = id => id==='classic' ? 'wallpaper' : 'wallpaper_'+id;
 const wallpapers = {
-	default: 'Стандартный', aurora: 'Северное сияние', peaks: 'Лунные горы',
+	default: 'Фон стиля', aurora: 'Северное сияние', peaks: 'Лунные горы',
 	eclipse: 'Затмение', forest: 'Тихий лес', waves: 'Волны',
 	sunset: 'Закат', ocean: 'Глубина океана', desert: 'Песчаные дюны', sakura: 'Сакура', nebula: 'Космическая туманность', cyber: 'Киберпанк', glacier: 'Ледник', graphite: 'Графит', emerald: 'Изумруд', abstract: 'Абстрактные ленты', custom: 'Свой фон'
 };
@@ -48,6 +49,7 @@ function choices(section, tab, key, title, description, items, fallback) {
 		const id = form.ListValue.prototype.load.call(this, sectionId);
 		return Object.prototype.hasOwnProperty.call(items, id) ? id : this.default;
 	};
+	return field;
 }
 
 // При сохранении и сбросе LuCI заново создаёт поля формы.
@@ -61,7 +63,7 @@ const SettingsMap = form.Map.extend({
 			const photo = this.pendingPhoto;
 			let result;
 			if (photo) {
-				if (!this.customRadio.checked) return;
+				if (!Object.values(this.pictures).includes('custom')) return;
 				result = await replaceWallpaper(photo.encoded, photo.color);
 			} else {
 				result = await removeWallpaper();
@@ -90,6 +92,39 @@ const SettingsMap = form.Map.extend({
 			radio.addEventListener('change', previewMode);
 			previewMode();
 		}
+		// В старых конфигурациях wallpaper остаётся фоном обычного Dementre.
+		const gallery = element.querySelector('[data-name="wallpaper"]');
+		const motionRow = element.querySelector('[data-name="wallpaper_motion"]');
+		const motion = motionRow.querySelector('input[type="checkbox"]');
+		const motionNote = motionRow.querySelector('.cbi-value-description');
+		const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+		function previewMotion() {
+			document.body.dataset.dmMotion = motion.checked ? '1' : '0';
+			const animated = getComputedStyle(document.documentElement).getPropertyValue('--dm-live-scene');
+			motionNote.textContent = pictures[activeStyle] !== 'default'
+				? 'Для анимации выберите «Фон стиля». Другие изображения остаются неподвижными.'
+				: reduced.matches ? 'На этом устройстве включено уменьшение движения. Фон останется неподвижным.'
+				: animated ? 'Включает движение на штатных фонах с анимацией, в том числе в стиле «' + styles[activeStyle].name + '».'
+				: 'У этого стиля неподвижный фон. Настройка действует на стили с анимацией.';
+		}
+		motion.addEventListener('change', previewMotion);
+		const hasFile = /^[0-9a-f]{64}$/.test(document.documentElement.dataset.dmCustomRevision || '');
+		const pictures = this.pictures = Object.create(null);
+		const minis = new Map();
+		let activeStyle='classic';
+		for (const id of new Set(['classic',...Object.keys(styles)])) {
+			const name=this.data.get('dementre','main',wallpaperKey(id));
+			pictures[id]=Object.prototype.hasOwnProperty.call(wallpapers,name) && (name!=='custom' || hasFile) ? name : 'default';
+		}
+		function setBackground(id,name) {
+			pictures[id]=name;
+			const mini=minis.get(id);
+			if (mini) mini.dataset.dmWallpaper=name;
+		}
+		this.clearCustom=()=>{
+			for (const id of Object.keys(pictures))
+				if (pictures[id]==='custom') setBackground(id,'default');
+		};
 		let group;
 		for (const radio of element.querySelectorAll('[data-name="skin"] input[type="radio"]')) {
 			const style=styles[radio.value], tile=radio.closest('.cbi-radio');
@@ -108,30 +143,38 @@ const SettingsMap = form.Map.extend({
 			const mini=E('span',{class:'dm-mini','aria-hidden':'true'});
 			// Миниатюра состоит из элементов интерфейса и двух графиков.
 			mini.innerHTML='<i><b>D</b><em></em><em></em><em></em><em></em></i>'+
-				'<strong>OpenWrt</strong><small>CPU　32%</small><small>RAM　58%</small>'+
+				'<strong>OpenWrt</strong><small>CPU 32%</small><small>RAM 58%</small>'+
 				'<svg viewBox="0 0 120 34" preserveAspectRatio="none"><path d="M0 26L12 21 21 24 30 9 39 15 47 7 55 18 67 21 76 9 83 11 96 4 106 18 120 9"/>'+
 				'<path d="M0 30L15 25 24 27 36 20 46 28 59 23 73 25 82 18 93 23 110 17 120 23"/></svg><b></b>';
 			tile.append(mini,E('span',{class:'dm-style-name'},[style.name]));
+			minis.set(radio.value,mini);
+			setBackground(radio.value,pictures[radio.value]);
 			function selectStyle() {
-				if (radio.checked) document.dispatchEvent(new CustomEvent('dm-skin',{detail:radio.value}));
+				if (!radio.checked) return;
+				activeStyle=radio.value;
+				const name=pictures[activeStyle];
+				gallery.querySelector('input[value="'+name+'"]').checked=true;
+				document.documentElement.dataset.dmWallpaper=name;
+				document.dispatchEvent(new CustomEvent('dm-skin',{detail:activeStyle}));
+				previewMotion();
 			}
 			radio.addEventListener('change',selectStyle);
 			selectStyle();
 		}
-		const gallery = element.querySelector('[data-name="wallpaper"]');
 		for (const radio of gallery.querySelectorAll('input[type="radio"]')) {
 			const tile = radio.closest('.cbi-radio');
 			tile.parentElement.classList.add('dm-wallpapers');
 			tile.dataset.dmWallpaper = radio.value;
 			radio.setAttribute('aria-label', wallpapers[radio.value]);
-			radio.addEventListener('change', () => { if (radio.checked) previewPalette(); });
+			radio.addEventListener('change', () => {
+				if (!radio.checked) return;
+				setBackground(activeStyle,radio.value);
+				previewMotion();
+				previewPalette();
+			});
 		}
 		this.customRadio = gallery.querySelector('input[value="custom"]');
-		const hasFile = /^[0-9a-f]{64}$/.test(document.documentElement.dataset.dmCustomRevision || '');
-		if (!hasFile) {
-			if (this.customRadio.checked) gallery.querySelector('input[value="default"]').checked = true;
-			this.customRadio.disabled = true;
-		}
+		if (!hasFile) this.customRadio.disabled=true;
 		this.removePhoto.disabled = this.readonly || !hasFile;
 		const paletteRadios = element.querySelectorAll('[data-name="palette"] input[type="radio"]');
 		// Ввод HEX остаётся штатным полем LuCI с проверкой перед сохранением.
@@ -213,7 +256,8 @@ const SettingsMap = form.Map.extend({
 		previewFooter();
 		block('Визуальные эффекты', ['snow', 'snowdrifts', 'aurora', 'stars', 'rain', 'web', 'leaves', 'fireflies', 'flows']);
 		const glass = block('Жидкое стекло', ['glass', 'transparency', 'sidebar_transparency']);
-		block('Фоны', ['wallpaper', '_own_wallpaper']);
+		block('Фоны', ['wallpaper_motion', 'wallpaper', '_own_wallpaper']);
+		previewMotion();
 		block('Цветовая гамма', ['palette', 'palette_accent', 'palette_surface', 'palette_sidebar']);
 		block('Кнопки', ["control_buttons","control_button","control_secondary"]);
 		block('Тумблеры', ["control_toggles","control_toggleon","control_toggleoff"]);
@@ -279,7 +323,7 @@ return view.extend({
 		section.tab('graphics', 'Графика');
 		section.tab('sidebar', 'Боковое меню');
 		if (styles.classic) choices(section,'styles','skin','Стиль панели',
-			'Выберите карточку для предпросмотра, затем нажмите «Сохранить и применить». Чтобы вернуть свой режим и палитру, выберите Dementre.',
+			'Выберите стиль для предпросмотра. Изменить его фон можно в разделе «Графика → Фоны». Чтобы сохранить выбор, нажмите «Сохранить и применить».',
 			Object.fromEntries(Object.entries(styles).map(([id,item])=>[id,item.name])),'classic');
 		const scope = section.taboption('sidebar', form.DummyValue, '_scope', 'Применять настройки меню',
 			'Общий список сохранится после нажатия «Сохранить и применить». Личный список хранится в этом браузере и имеет приоритет над общим.');
@@ -374,12 +418,25 @@ return view.extend({
 		sidebar.default = '55';
 		sidebar.datatype = 'range(0,85)';
 		sidebar.rmempty = false;
-		choices(section, 'graphics', 'wallpaper', 'Фон интерфейса',
-			'Выберите фон для всех страниц LuCI, включая вход. Чтобы оставить его, нажмите «Сохранить и применить».',
+		const motion = section.taboption('graphics', form.Flag, 'wallpaper_motion', 'Анимация фона',
+			'Действует на штатные фоны с анимацией.');
+		motion.default = motion.disabled;
+		motion.rmempty = false;
+		const background=choices(section, 'graphics', 'wallpaper', 'Фон интерфейса',
+			'Выбор сохраняется отдельно для каждого стиля и действует на всех страницах, включая вход. «Фон стиля» возвращает исходное оформление.',
 			wallpapers, 'default');
+		// Одна галерея для всех стилей. Сохраняем и те, которые настроили до переключения.
+		background.forcewrite=true;
+		background.write=function(sid) {
+			for (const [id,name] of Object.entries(this.map.pictures)) {
+				const key=wallpaperKey(id);
+				const old=this.map.data.get('dementre',sid,key);
+				if ((old || 'default')!==name) this.map.data.set('dementre',sid,key,name);
+			}
+		};
 
 		const own = section.taboption('graphics', form.DummyValue, '_own_wallpaper', 'Своё изображение',
-			'JPG, PNG или WebP до 15 МБ. Сжимается до JPEG не более 256 КиБ и сохраняется на роутере для всех устройств. Замена и удаление выполняются при сохранении. «Сброс» отменяет предпросмотр. Фон доступен на странице входа, не используйте личные изображения.');
+			'JPG, PNG или WebP до 15 МБ. Сжимается до JPEG не более 256 КиБ и сохраняется на роутере для всех устройств. Файл общий для всех стилей со своим фоном. Замена и удаление выполняются при сохранении. «Сброс» отменяет предпросмотр. Фон доступен на странице входа, не используйте личные изображения.');
 		own.renderWidget = function() {
 			const input = E('input', { type:'file', accept:'image/jpeg,image/png,image/webp', 'aria-label':'Выбрать свой фон' });
 			const status = E('span', { role:'status' });
@@ -447,6 +504,7 @@ return view.extend({
 			remove.addEventListener('click', () => {
 				if (readonly || !active()) return;
 				map.pendingPhoto = null;
+				map.clearCustom();
 				if (map.customRadio.checked)
 					document.querySelector('[data-name="wallpaper"] input[value="default"]').click();
 				map.customRadio.disabled = remove.disabled = true;

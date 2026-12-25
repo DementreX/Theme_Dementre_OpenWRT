@@ -105,7 +105,10 @@
 		nord: {"name":"Nord","group":"Цветовые схемы","radius":9,"page":"#2e3440","panel":"#3b4252","sidebar":"#333a48","accent":"#8fdfeb","ink":"#eceff4","muted":"#c4cddd","tx":"#ebcb8b","row":"#434c5e"},
 		dracula: {"name":"Dracula","group":"Цветовые схемы","radius":10,"page":"#20212b","panel":"#282a36","sidebar":"#22232e","accent":"#bd93f9","ink":"#f8f8f2","muted":"#c4c7e2","tx":"#ff79c6","row":"#383a4c"},
 		catppuccin: {"name":"Catppuccin","group":"Цветовые схемы","radius":18,"page":"#181825","panel":"#1e1e2e","sidebar":"#11111b","accent":"#cba6f7","ink":"#cdd6f4","muted":"#bac2de","tx":"#a6e3a1","row":"#313244"},
-		gruvbox: {"name":"Gruvbox","group":"Цветовые схемы","radius":5,"page":"#1d2021","panel":"#282828","sidebar":"#232323","accent":"#fabd2f","ink":"#ebdbb2","muted":"#ccb990","tx":"#8ec07c","row":"#3c3836"}
+		gruvbox: {"name":"Gruvbox","group":"Цветовые схемы","radius":5,"page":"#1d2021","panel":"#282828","sidebar":"#232323","accent":"#fabd2f","ink":"#ebdbb2","muted":"#ccb990","tx":"#8ec07c","row":"#3c3836"},
+		andromeda: {"name":"Андромеда","group":"Галактические","radius":18,"page":"#090820","panel":"#1d1738","sidebar":"#120f2b","accent":"#d4adff","ink":"#faf4ff","muted":"#c3b9df","tx":"#ff8bc1","row":"#2b214a"},
+		orbit: {"name":"Орбита","group":"Галактические","radius":10,"page":"#040e1e","panel":"#0c2036","sidebar":"#08182b","accent":"#6deaff","ink":"#eefaff","muted":"#a3c6dc","tx":"#839dff","row":"#12314b"},
+		horizon: {"name":"Горизонт событий","group":"Галактические","radius":6,"page":"#09050b","panel":"#21151b","sidebar":"#160e16","accent":"#ffae60","ink":"#fff7e8","muted":"#dbbbaf","tx":"#ff7286","row":"#342026"}
 	};
 	function currentStyle() {
 		const id=root.dataset.dmSkin;
@@ -120,7 +123,7 @@
 			hover:mix(sidebar,accent,.12),selected:mix(sidebar,accent,.16),
 			line:mix(panel,ink,.23),track:mix(panel,ink,.19),glass:rgb(panel).join(' '),
 			'button-text':foreground(accent),'accent-hover':mix(accent,dark?'#ffffff':'#000000',.16),
-			tint:page+'dd, '+page+'aa 62%, '+page+'cc'};
+			tint:page+'70, '+page+'44 62%, '+page+'66'};
 		root.dataset.dmPaletteActive='1';
 		root.setAttribute('data-dm-buttons-standard','0');
 		for (const group of ['buttons','toggles','selectors']) root.setAttribute('data-dm-control-'+group+'-active','0');
@@ -262,7 +265,11 @@
 		root.dataset.dmMode = event.detail;
 		update();
 	});
-	document.addEventListener('visibilitychange', update);
+	// На скрытой вкладке оставляем только статичный рисунок.
+	document.addEventListener('visibilitychange', () => {
+		root.dataset.dmHidden = document.hidden ? '1' : '0';
+		update();
+	});
 	window.addEventListener('pageshow', update);
 	update();
 })();

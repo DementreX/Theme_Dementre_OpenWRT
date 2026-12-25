@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1200 760">
+<title>Цветы из бумаги</title>
+<defs><linearGradient id="base" x2="0" y2="1"><stop offset="0.00" stop-color="#faeefa"/><stop offset="1.00" stop-color="#e8dfff"/></linearGradient>
+</defs>
+<path fill="url(#base)" d="M0 0h1200v760H0z"/>
+<circle cx="96" cy="92" r="360" fill="#d9c6ff"/><path fill="#bcbafb" d="M380 760Q618 342 1200 480V760Z"/><g transform="translate(935 302)"><ellipse cy="-154" rx="66" ry="116" fill="#9873e4" transform="rotate(0)"/><ellipse cy="-154" rx="66" ry="116" fill="#9873e4" transform="rotate(30)"/><ellipse cy="-154" rx="66" ry="116" fill="#9873e4" transform="rotate(60)"/><ellipse cy="-154" rx="66" ry="116" fill="#9873e4" transform="rotate(90)"/><ellipse cy="-154" rx="66" ry="116" fill="#9873e4" transform="rotate(120)"/><ellipse cy="-154" rx="66" ry="116" fill="#9873e4" transform="rotate(150)"/><ellipse cy="-154" rx="66" ry="116" fill="#9873e4" transform="rotate(180)"/><ellipse cy="-154" rx="66" ry="116" fill="#9873e4" transform="rotate(210)"/><ellipse cy="-154" rx="66" ry="116" fill="#9873e4" transform="rotate(240)"/><ellipse cy="-154" rx="66" ry="116" fill="#9873e4" transform="rotate(270)"/><ellipse cy="-154" rx="66" ry="116" fill="#9873e4" transform="rotate(300)"/><ellipse cy="-154" rx="66" ry="116" fill="#9873e4" transform="rotate(330)"/><circle r="123" fill="#ffd7c5"/><circle r="61" fill="#ff986f"/></g><path fill="#5951a1" d="M363 760Q-42 478 8 323Q278 282 363 760M861 760Q861 547 1176 579Q1210 736 861 760"/>
+</svg>

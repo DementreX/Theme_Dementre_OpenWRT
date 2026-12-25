@@ -1,0 +1,13 @@
+<svg id="live" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1200 760">
+<title>Янтарный радар</title>
+<style>
+ @keyframes sweep { to { transform:rotate(360deg) } }
+ :target .beam { animation:sweep 9s linear infinite }
+</style>
+<defs><linearGradient id="base" x2="0" y2="1"><stop offset="0.00" stop-color="#130e05"/><stop offset="0.50" stop-color="#361f06"/><stop offset="1.00" stop-color="#140b02"/></linearGradient>
+<pattern id="scope" width="55" height="55" patternUnits="userSpaceOnUse"><path stroke="#ffa709" opacity=".18" fill="none" d="M55 0H0V55"/></pattern><linearGradient id="sweep" x1="1" x2=".44" y2="1"><stop offset="0.00" stop-color="#ffbc60"/><stop offset="1.00" stop-color="#643803"/></linearGradient></defs>
+<path fill="url(#base)" d="M0 0h1200v760H0z"/>
+<path fill="url(#scope)" d="M0 0h1200v760H0z"/><g transform="translate(880 382)" stroke="#ffa831" fill="none">
+<g class="beam"><path fill="url(#sweep)" opacity=".44" d="M0 0L45-276A280 280 0 0 1 270-74Z"/><path d="M0 0 270-74" stroke-width="3"/></g>
+<path d="M-500 0H380M0-400V400"/><circle r="46" opacity=".65"/><circle r="92" opacity=".65"/><circle r="138" opacity=".65"/><circle r="184" opacity=".65"/><circle r="230" opacity=".65"/><circle r="276" opacity=".65"/><circle r="290" stroke-dasharray="2 7" stroke-width="8"/><path fill="#ffb346" d="M120-89h9v9h-9zM-61 151h7v7h-7zM164 81h6v6h-6z"/><circle cx="124" cy="-85" r="15"/></g>
+</svg>

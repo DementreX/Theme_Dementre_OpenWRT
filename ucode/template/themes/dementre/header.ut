@@ -13,9 +13,10 @@
 	const signedIn = !!ctx.authsession;
 	// На странице входа используем только оформление из разрешённого набора.
 	const theme = cursor().get_all('dementre', 'main');
-	const skin = theme?.skin in ['classic', 'win98', 'mac9', 'xp', 'matrix', 'amber', 'fluent', 'sonoma', 'material', 'paper', 'solarized', 'synthwave', 'nord', 'dracula', 'catppuccin', 'gruvbox'] ? theme.skin : 'classic';
+	const skin = theme?.skin in ['classic', 'win98', 'mac9', 'xp', 'matrix', 'amber', 'fluent', 'sonoma', 'material', 'paper', 'solarized', 'synthwave', 'nord', 'dracula', 'catppuccin', 'gruvbox', 'andromeda', 'orbit', 'horizon'] ? theme.skin : 'classic';
 	const mode = theme?.mode in ['light', 'auto'] ? theme.mode : 'dark';
-	const wallpaper = theme?.wallpaper in ['aurora','peaks','eclipse','forest','waves','sunset','ocean','desert','sakura','nebula','cyber','glacier','graphite','emerald','abstract','custom'] ? theme.wallpaper : 'default';
+	const selected_wallpaper = theme?.[skin == 'classic' ? 'wallpaper' : 'wallpaper_' + skin];
+	const wallpaper = selected_wallpaper in ['aurora','peaks','eclipse','forest','waves','sunset','ocean','desert','sakura','nebula','cyber','glacier','graphite','emerald','abstract','custom'] ? selected_wallpaper : 'default';
 	// Один JPEG на роутере: цвет и ревизия читаются из служебного COM-маркера.
 	const image_file = open('/www/luci-static/dementre/custom-wallpaper.jpg', 'r');
 	const prefix = image_file ? image_file.read(77) : '';
@@ -61,7 +62,7 @@
 	<script src="{{ dispatcher.build_url('admin/translations', dispatcher.lang) }}"></script>
 	<script src="{{ resource }}/cbi.js"></script>
 </head>
-<body data-dm-footer="{{ theme?.footer == '0' ? '0' : '1' }}" data-dm-wallpaper="{{ wallpaper }}" class="lang_{{ dispatcher.lang }} {{ signedIn ? 'dm-admin' : 'dm-auth' }} {{ blank_page ? 'dm-blank' : '' }}{{ glass ? ' dm-glass' : '' }}"{% if (glass): %} style="--dm-transparency: {{ transparency }}%; --dm-sidebar-transparency: {{ sidebar_transparency }}%"{% endif %} data-page="{{ entityencode(join('-', ctx.request_path), true) }}">
+<body data-dm-motion="{{ theme?.wallpaper_motion == '1' ? '1' : '0' }}" data-dm-footer="{{ theme?.footer == '0' ? '0' : '1' }}" data-dm-wallpaper="{{ wallpaper }}" class="lang_{{ dispatcher.lang }} {{ signedIn ? 'dm-admin' : 'dm-auth' }} {{ blank_page ? 'dm-blank' : '' }}{{ glass ? ' dm-glass' : '' }}"{% if (glass): %} style="--dm-transparency: {{ transparency }}%; --dm-sidebar-transparency: {{ sidebar_transparency }}%"{% endif %} data-page="{{ entityencode(join('-', ctx.request_path), true) }}">
 	{% if (!blank_page): %}
 	<aside id="dm-side">
 		<a class="dm-brand" href="{{ dispatcher.build_url('admin') }}"><img src="{{ media }}/logo.svg" alt="">Dementre</a>

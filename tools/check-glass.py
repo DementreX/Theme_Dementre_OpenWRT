@@ -128,11 +128,21 @@ with sync_playwright() as pw:
     expect(bar).to_be_hidden()
     expect(page.get_by_role("button", name="Save", exact=True)).to_be_visible()
     tab("styles")
-    expect(page.locator(".dm-mini")).to_have_count(16)
-    for skin in "win98 mac9 xp matrix amber fluent sonoma material paper solarized synthwave nord dracula catppuccin gruvbox classic".split():
+    expect(page.locator(".dm-mini")).to_have_count(19)
+    for skin in "win98 mac9 xp matrix amber fluent sonoma material paper solarized synthwave nord dracula catppuccin gruvbox andromeda orbit horizon classic".split():
         page.locator(f'.dm-styles input[value="{skin}"]').check(timeout=2500)
         expect(root).to_have_attribute("data-dm-skin",skin)
         expect(bar).to_be_hidden()
+        assert page.evaluate("""async id=>{
+            const file='/luci-static/dementre/wallpapers/styles/'+id+'.svg';
+            const img=new Image();
+            img.src=file;
+            await img.decode();
+            const tile=document.querySelector('[data-skin="'+id+'"] .dm-mini');
+            return img.naturalWidth>0 && getComputedStyle(document.body,'::before').backgroundImage.includes(file)
+                && getComputedStyle(tile).backgroundImage.includes(file)
+                && getComputedStyle(document.querySelector('.dm-wallpapers [data-dm-wallpaper=default] > span'),'::before').backgroundImage.includes(file);
+        }""",skin),skin
         if skin != 'classic':
             assert page.evaluate("""id=>{
                 const card=document.createElement('div');
@@ -177,6 +187,54 @@ with sync_playwright() as pw:
     expect(root).to_have_attribute("data-dm-custom-revision","b"*64,timeout=12000)
     page.wait_for_load_state("networkidle")
     assert photo_calls[0]=="begin" and "append" in photo_calls and photo_calls[-1]=="replace"
+    # Фон Dementre сохраняется при переходе к другому стилю.
+    def choose_skin(name):
+        tab('styles')
+        page.locator(f'.dm-styles input[value="{name}"]').check()
+        tab('graphics')
+    motion=page.locator('[data-name="wallpaper_motion"] input[type=checkbox]')
+    def background():
+        return page.evaluate("getComputedStyle(document.body,'::before').backgroundImage")
+    expect(motion).not_to_be_checked()
+    choose_skin('andromeda')
+    assert 'andromeda.svg' in background() and '#live' not in background()
+    assert 'Андромеда' in page.locator('[data-name="wallpaper_motion"] .cbi-value-description').inner_text()
+    motion.check()
+    for skin in ('andromeda','orbit','horizon','matrix','xp','synthwave','amber','nord','catppuccin','dracula'):
+        choose_skin(skin)
+        assert f'/{skin}.svg?motion#live' in background(),skin
+        assert '#live' not in page.locator(f'[data-skin="{skin}"] .dm-mini').evaluate('e=>getComputedStyle(e).backgroundImage')
+    page.emulate_media(reduced_motion='reduce')
+    assert '#live' not in background()
+    page.emulate_media(reduced_motion='no-preference')
+    assert '#live' in background()
+    motion.uncheck()
+    assert '#live' not in background()
+    motion.check()
+    choose_skin('win98')
+    expect(custom).not_to_be_checked()
+    assert 'styles/win98.svg' in background() and '#live' not in background()
+    custom.check()
+    assert 'custom-wallpaper.jpg' in page.evaluate("getComputedStyle(document.body,'::before').backgroundImage")
+    choose_skin('matrix')
+    assert 'styles/matrix.svg' in page.evaluate("getComputedStyle(document.body,'::before').backgroundImage")
+    page.locator('.dm-wallpapers input[value="forest"]').check()
+    choose_skin('classic')
+    expect(custom).to_be_checked()
+    old=custom.element_handle()
+    page.get_by_role('button',name='Save',exact=True).click()
+    page.wait_for_function('e => !e.isConnected',arg=old)
+    assert values['wallpaper_motion']=='1' and '#live' not in background()
+    expect(motion).to_be_checked()
+    assert values['wallpaper_win98']=='custom' and values['wallpaper_matrix']=='forest' and values['wallpaper']=='custom',values
+    choose_skin('matrix')
+    assert 'wallpapers/forest.svg' in page.evaluate("getComputedStyle(document.body,'::before').backgroundImage")
+    choose_skin('win98')
+    expect(custom).to_be_checked()
+    page.locator('.dm-wallpapers input[value="default"]').check()
+    assert 'styles/win98.svg' in background() and '#live' not in background()
+    choose_skin('classic')
+    expect(custom).to_be_checked()
     tab('graphics')
     remove = page.locator('.dm-own-wallpaper button')
     remove.click()
@@ -192,8 +250,12 @@ with sync_playwright() as pw:
     expect(root).to_have_attribute("data-dm-custom-revision","")
     page.wait_for_load_state("networkidle")
     assert photo_calls[-1]=="remove"
+    assert values['wallpaper_win98']=='default' and values['wallpaper_matrix']=='forest'
     tab('graphics')
     expect(custom).to_be_disabled()
+    assert '/classic.svg?motion#live' in background()
+    motion.uncheck()
+    assert '#live' not in background()
     tab('appearance')
     page.get_by_role("radio", name="Светлая").check()
     tab('graphics')

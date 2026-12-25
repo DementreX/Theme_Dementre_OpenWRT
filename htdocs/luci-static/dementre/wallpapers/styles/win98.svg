@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1200 760">
+<title>Бирюзовый рабочий стол</title>
+<defs><linearGradient id="base" x2="0" y2="1"><stop offset="0.00" stop-color="#007e7f"/><stop offset="1.00" stop-color="#008484"/></linearGradient>
+<pattern id="pixels" patternUnits="userSpaceOnUse" width="5" height="5"><path fill="#004e55" opacity=".24" d="M0 0h2v2H0z"/></pattern><g id="window"><path fill="#151515" d="M0 0h266v182H0z"/><path fill="#c0c0c0" stroke="#fff" stroke-width="3" d="M1 1h261v177H1z"/><path fill="#000080" d="M6 6h251v25H6z"/><path fill="#ccc" d="M234 9h20v19h-20z"/><path stroke="#111" stroke-width="3" d="m239 13 10 11m0-11-10 11"/><path fill="#008080" d="M6 36h250v135H6z"/><path fill="url(#pixels)" d="M6 36h250v135H6z"/></g></defs>
+<path fill="url(#base)" d="M0 0h1200v760H0z"/>
+<path fill="url(#pixels)" d="M0 0h1200v760H0z"/><g transform="translate(704 180)"><use xlink:href="#window" x="0" y="0"/><use xlink:href="#window" x="30" y="31"/><use xlink:href="#window" x="60" y="62"/><use xlink:href="#window" x="90" y="93"/><use xlink:href="#window" x="120" y="124"/><use xlink:href="#window" x="150" y="155"/><path fill="white" stroke="black" stroke-width="4" d="M288 257v74l17-17 15 34 14-7-16-33h26z"/></g>
+</svg>

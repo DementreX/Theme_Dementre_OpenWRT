@@ -1,0 +1,26 @@
+<svg id="live" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1200 760">
+<title>Зелёный код</title>
+<style>
+ @keyframes fall { to { transform:translateY(714px) } }
+ :target .rain { animation:fall 11s linear infinite }
+ :target g:nth-child(3n) .rain { animation-duration:8s }
+ :target g:nth-child(even) .rain { animation-duration:14s }
+ :target g:nth-child(4n) .rain { animation-duration:6s }
+</style>
+<defs><linearGradient id="base" x2="0" y2="1"><stop offset="0.00" stop-color="#020907"/><stop offset="0.50" stop-color="#002915"/><stop offset="1.00" stop-color="#000702"/></linearGradient>
+<linearGradient id="trail" x2="0" y2="1"><stop offset="0.00" stop-color="#052114"/><stop offset="0.33" stop-color="#0d5931"/><stop offset="0.67" stop-color="#2aca6c"/><stop offset="1.00" stop-color="#ddffdd"/></linearGradient><pattern id="code" width="324" height="714" patternUnits="userSpaceOnUse">
+<g transform="translate(5 0)" opacity="0.7"><g class="rain"><text id="t0" x="12" font-size="21" font-family="monospace" writing-mode="vertical-rl" style="text-orientation:upright" letter-spacing="3" fill="url(#trail)">00A1B07F70B1A00EE</text><use xlink:href="#t0" y="-714"/><use xlink:href="#t0" y="-1428"/></g></g>
+<g transform="translate(32 173)" opacity="0.27"><g class="rain"><text id="t1" x="12" font-size="21" font-family="monospace" writing-mode="vertical-rl" style="text-orientation:upright" letter-spacing="3" fill="url(#trail)">10FB111111BF01070</text><use xlink:href="#t1" y="-714"/><use xlink:href="#t1" y="-1428"/></g></g>
+<g transform="translate(59 346)" opacity="0.54"><g class="rain"><text id="t2" x="12" font-size="21" font-family="monospace" writing-mode="vertical-rl" style="text-orientation:upright" letter-spacing="3" fill="url(#trail)">C7B0100010B7CA00A</text><use xlink:href="#t2" y="-714"/><use xlink:href="#t2" y="-1428"/></g></g>
+<g transform="translate(86 519)" opacity="0.88"><g class="rain"><text id="t3" x="12" font-size="21" font-family="monospace" writing-mode="vertical-rl" style="text-orientation:upright" letter-spacing="3" fill="url(#trail)">0B7CA00AC7B010001</text><use xlink:href="#t3" y="-714"/><use xlink:href="#t3" y="-1428"/></g></g>
+<g transform="translate(113 692)" opacity="0.7"><g class="rain"><text id="t4" x="12" font-size="21" font-family="monospace" writing-mode="vertical-rl" style="text-orientation:upright" letter-spacing="3" fill="url(#trail)">BF0107010FB111111</text><use xlink:href="#t4" y="-714"/><use xlink:href="#t4" y="-1428"/></g></g>
+<g transform="translate(140 151)" opacity="0.27"><g class="rain"><text id="t5" x="12" font-size="21" font-family="monospace" writing-mode="vertical-rl" style="text-orientation:upright" letter-spacing="3" fill="url(#trail)">1A00EE00A1B07F70B</text><use xlink:href="#t5" y="-714"/><use xlink:href="#t5" y="-1428"/></g></g>
+<g transform="translate(167 324)" opacity="0.54"><g class="rain"><text id="t6" x="12" font-size="21" font-family="monospace" writing-mode="vertical-rl" style="text-orientation:upright" letter-spacing="3" fill="url(#trail)">010A9A0100B1111B0</text><use xlink:href="#t6" y="-714"/><use xlink:href="#t6" y="-1428"/></g></g>
+<g transform="translate(194 497)" opacity="0.88"><g class="rain"><text id="t7" x="12" font-size="21" font-family="monospace" writing-mode="vertical-rl" style="text-orientation:upright" letter-spacing="3" fill="url(#trail)">E917719E01B010B10</text><use xlink:href="#t7" y="-714"/><use xlink:href="#t7" y="-1428"/></g></g>
+<g transform="translate(221 670)" opacity="0.7"><g class="rain"><text id="t8" x="12" font-size="21" font-family="monospace" writing-mode="vertical-rl" style="text-orientation:upright" letter-spacing="3" fill="url(#trail)">10C0C0100EB99BE00</text><use xlink:href="#t8" y="-714"/><use xlink:href="#t8" y="-1428"/></g></g>
+<g transform="translate(248 129)" opacity="0.27"><g class="rain"><text id="t9" x="12" font-size="21" font-family="monospace" writing-mode="vertical-rl" style="text-orientation:upright" letter-spacing="3" fill="url(#trail)">00000019FCBABCF91</text><use xlink:href="#t9" y="-714"/><use xlink:href="#t9" y="-1428"/></g></g>
+<g transform="translate(275 302)" opacity="0.54"><g class="rain"><text id="t10" x="12" font-size="21" font-family="monospace" writing-mode="vertical-rl" style="text-orientation:upright" letter-spacing="3" fill="url(#trail)">F1E1F1C000BB000C1</text><use xlink:href="#t10" y="-714"/><use xlink:href="#t10" y="-1428"/></g></g>
+<g transform="translate(302 475)" opacity="0.88"><g class="rain"><text id="t11" x="12" font-size="21" font-family="monospace" writing-mode="vertical-rl" style="text-orientation:upright" letter-spacing="3" fill="url(#trail)">91190FA7E0B0E7AF0</text><use xlink:href="#t11" y="-714"/><use xlink:href="#t11" y="-1428"/></g></g></pattern></defs>
+<path fill="url(#base)" d="M0 0h1200v760H0z"/>
+<path fill="url(#code)" d="M0 0h1200v760H0z"/>
+</svg>

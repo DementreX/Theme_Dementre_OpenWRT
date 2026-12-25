@@ -1,0 +1,20 @@
+<svg id="live" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 760">
+<title>Связи Dementre</title>
+<style>
+ @keyframes travel { to { stroke-dashoffset:-400 } }
+ :target .traffic { opacity:.85; animation:travel 6s linear infinite }
+</style>
+<defs>
+ <radialGradient id="glow"><stop stop-color="#19c9aa" stop-opacity=".29"/><stop offset="1" stop-color="#17b78f" stop-opacity="0"/></radialGradient>
+ <radialGradient id="blue"><stop stop-color="#6663c4" stop-opacity=".28"/><stop offset="1" stop-color="#5961bf" stop-opacity="0"/></radialGradient>
+</defs>
+<circle cx="855" cy="219" r="533" fill="url(#glow)"/>
+<circle cx="153" cy="606" r="559" fill="url(#blue)"/>
+<g fill="none" stroke="#27c6bb" opacity=".36">
+ <path d="M66-4 353 214 617 82 808 350 537 526 353 214 132 563 537 526 834 790 808 350 1066 594 834 790M617 82 965 165 808 350 1230 278 965 165 1093-10M965 165 1066 594 1210 478M-5 289 353 214"/>
+ <circle cx="965" cy="165" r="90"/><circle cx="965" cy="165" r="126"/>
+ <circle cx="808" cy="350" r="45"/><circle cx="353" cy="214" r="65"/>
+</g>
+<path class="traffic" stroke="#68f4d0" stroke-width="4" fill="none" stroke-dasharray="14 386" stroke-linecap="round" opacity="0" d="M66-4 353 214 617 82 808 350 537 526 353 214 132 563 537 526 834 790 808 350 1066 594 834 790M617 82 965 165 808 350 1230 278 965 165 1093-10"/>
+<g fill="#4ddcca" opacity=".8"><circle cx="965" cy="165" r="12"/><circle cx="808" cy="350" r="9"/><circle cx="1066" cy="594" r="6"/><circle cx="537" cy="526" r="5"/><circle cx="353" cy="214" r="8"/><circle cx="617" cy="82" r="4"/></g>
+</svg>

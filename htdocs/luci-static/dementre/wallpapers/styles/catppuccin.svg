@@ -1,0 +1,12 @@
+<svg id="live" xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1200 760">
+<title>Кот на облаке</title>
+<style>
+ @keyframes wave { to { transform:rotate(17deg) } }
+ :target .tail { transform-origin:1002px 466px; animation:wave 4s ease-in-out infinite alternate }
+</style>
+<defs><linearGradient id="base" x2="0" y2="1"><stop offset="0.00" stop-color="#1c1c38"/><stop offset="0.33" stop-color="#494579"/><stop offset="0.67" stop-color="#967bc1"/><stop offset="1.00" stop-color="#433766"/></linearGradient>
+<pattern id="stars" width="247" height="191" patternUnits="userSpaceOnUse"><path stroke="#f1eedb" stroke-width="2" d="M37 20h2m95 156h1m36-90h2M20 97h1M184 41h1M75 132h1"/><circle cx="221" cy="128" r="1.7" fill="#fff"/></pattern><linearGradient id="moon" x2="0" y2="1"><stop offset="0.00" stop-color="#ffeff0"/><stop offset="1.00" stop-color="#f7c4c6"/></linearGradient><linearGradient id="cloud" x2="0" y2="1"><stop offset="0.00" stop-color="#cbb0e9"/><stop offset="1.00" stop-color="#615ca1"/></linearGradient></defs>
+<path fill="url(#base)" d="M0 0h1200v760H0z"/>
+<path fill="url(#stars)" opacity=".6" d="M0 0h1200v550H0z"/><path fill="url(#moon)" d="M1001 102A156 156 0 1 0 1094 337A141 141 0 0 1 1001 102Z"/><path fill="url(#cloud)" d="M0 515Q135 341 323 520Q483 314 684 495Q772 455 818 509Q975 449 1030 496Q1069 340 1200 395V760H0Z"/>
+<path class="tail" stroke="#24203c" fill="none" stroke-width="21" stroke-linecap="round" d="M1002 466q102 64 6 124q-34 25-2 48"/><path fill="#24203c" d="M817 472Q789 442 802 401L795 348 841 377Q860 373 873 383L913 351 908 398Q1007 354 1034 465Q1017 502 916 491Q855 503 817 472"/><path fill="none" stroke="#f7c4c6" stroke-width="4" stroke-linecap="round" d="M819 435q9 9 18 0m28 0q9 9 18 0"/><path fill="#2c294e" d="M0 666Q190 512 394 698Q469 620 632 651Q711 589 815 701Q902 644 954 703Q1137 527 1200 589V760H0Z"/>
+</svg>
