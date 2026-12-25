@@ -136,18 +136,24 @@ traffic_tick = 0
 sensor_case = None
 
 router_layout = ''
+selected_stats = ['volume','latency','signal','rsrp','sinr','temp']
+trash=512
 fail_save = False
 
 def rpc(request):
-    global router_layout
+    global router_layout,selected_stats,trash
     params = request.get('params',[])
     result = {}
     if len(params)>=4:
         obj, method = params[1:3]
         if obj == 'dementre.stats':
+            if method == 'configure':
+                selected_stats=params[3]['metrics'].split(',')
+            if method == 'clean':
+                trash=0
             rows = [dict(t=1798100000+i*60,dev='wan',other='wwan',secondary=30+i%7,latency=50+i%12,signal=65+i%8,
                          rsrp=-84-i%3,sinr=7+i%4,temp=51+i%6) for i in range(120)]
-            result = dict(seconds=60,keep=False,stats=dict(month='2026-12',rx=90000000000,tx=31000000000,rows=rows))
+            result = dict(enabled=selected_stats,trash=trash,seconds=60,keep=False,stats=dict(month='2026-12',rx=90000000000,tx=31000000000,rows=rows))
         if obj == 'dementre.layout':
             if method == 'save' and not fail_save:
                 router_layout = params[3]['widgets']
@@ -394,12 +400,25 @@ with sync_playwright() as pw:
     expect(advanced.locator('.dm-stat-head strong')).to_have_text('121 GB')
     expect(advanced.locator('svg linearGradient')).to_have_count(6)
     expect(advanced.locator('.dm-ticks span')).to_have_count(25)
-    expect(advanced.locator('.dm-key').last).to_contain_text('56 °C')
+    expect(advanced.locator('.dm-key:visible').last).to_contain_text('56 °C')
     for width in [1366,390,320]:
         stats.set_viewport_size(dict(width=width,height=900))
         assert stats.evaluate('document.documentElement.scrollWidth <= innerWidth'), width
         if os.getenv('DM_PREVIEW'):
             advanced.screenshot(path=f'/tmp/chart{width}.png')
+    advanced.locator('summary').click()
+    expect(advanced.locator('.dm-options input')).to_have_count(35)
+    advanced.locator('input[value=cpu]').check()
+    advanced.locator('input[value=rsrp]').uncheck()
+    advanced.get_by_role('button',name='Применить выбор').click()
+    expect(advanced.locator('.dm-res-card:visible h3').filter(has_text="Загрузка CPU")).to_contain_text('Загрузка CPU')
+    expect(advanced.locator('.dm-res-card:visible h3')).to_have_count(5)
+    expect(advanced.locator('.dm-res-card:visible')).not_to_have_count(0)
+    assert 'cpu' in selected_stats and 'rsrp' not in selected_stats
+    clean=advanced.get_by_role('button',name='Очистить временные файлы')
+    clean.click()
+    expect(clean).to_be_disabled()
+    expect(advanced.locator('.dm-stat-head strong')).to_have_text('121 GB')
     stats.close()
     assert not errors, errors
     browser.close()

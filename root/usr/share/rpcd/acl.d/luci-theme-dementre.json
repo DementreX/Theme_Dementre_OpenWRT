@@ -82,7 +82,7 @@
 			],
 			"ubus": {
 				"dementre.layout": [ "save" ],
-				"dementre.stats": [ "sample", "configure", "reset" ],
+				"dementre.stats": [ "sample", "configure", "reset", "clean", "prune" ],
 				"dementre.wallpaper": [
 					"begin",
 					"append",

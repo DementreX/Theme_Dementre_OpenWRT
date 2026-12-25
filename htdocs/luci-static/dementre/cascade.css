@@ -2007,3 +2007,20 @@ body.dm-auth > footer { width: 100%; margin-top: 0; }
 .dm-tiles strong, .dm-stat-head strong { font-size:20px; color:var(--ink); }
 .dm-tiles, .dm-stat-head { color:var(--muted); font-size:13px; }
 #dm-resources .dm-tiles progress { width:100%; height:6px; }
+
+/* Настройки статистики и управление историей. */
+#dm-resources.dm-advanced [hidden] { display:none !important; }
+#dm-resources.dm-advanced button { height:auto; white-space:normal; overflow-wrap:anywhere; }
+.dm-sources { border:1px solid var(--line); padding:14px; border-radius:12px; background:var(--dm-card-background,var(--panel)); }
+.dm-sources summary { cursor:pointer; font-weight:600; color:var(--accent); }
+.dm-options { margin:15px 0; display:grid; gap:10px; grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr)); }
+.dm-options label { display:flex; gap:10px; align-items:center; min-height:40px; margin:0; cursor:pointer; line-height:1.35; }
+.dm-options label input { flex:none; }
+.dm-options label span { min-width:0; overflow-wrap:anywhere; }
+.dm-options .dm-res-tools { margin-bottom:8px; }
+.dm-advanced .dm-tiles { margin:0; }
+.dm-advanced .dm-stat-head > div { min-width:0; }
+@media (max-width:720px) {
+	.dm-sources > .dm-res-tools { position:sticky; bottom:0; z-index:2; background:var(--panel); padding:10px 0 max(10px,env(safe-area-inset-bottom)); }
+	.dm-options label { scroll-margin-block:100px; }
+}

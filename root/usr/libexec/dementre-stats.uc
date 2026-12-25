@@ -18,6 +18,130 @@ function number(v,min,max) {
 	let n=+v;
 	return n>=min && n<=max ? n : null;
 }
+const selection='/etc/dementre-metrics';
+const allowed=split('volume latency signal rsrp sinr temp cpu heat load load5 load15 uptime processes threads services ram available cached swap flash tmp connections fill dhcp wifi radios clientspeed down up packets errors drops lanrx lantx loss', ' ');
+let enabled=split(fs.readfile(selection) || 'volume latency signal rsrp sinr temp',' ');
+function has(key) { return index(enabled,key)>=0; }
+function any(keys) {
+	for (let k in split(keys,' ')) if (has(k)) return true;
+	return false;
+}
+function set(row,key,value) {
+	if (has(key) && value!=null && value==value) row[key]=int(value*100+0.5)/100.0;
+}
+function counter(path) {
+	let value=fs.readfile(path);
+	return value && match(value,/^[0-9]+/) ? int(value) : null;
+}
+function systemMetrics(row,state,boot) {
+	if (has('cpu')) {
+		let first=split(fs.readfile('/proc/stat') || '','\n')[0];
+		let fields=split(first,/ +/), total=0;
+		if (length(fields)>8) {
+			for (let i=1;i<=8;i++) total+=int(fields[i]);
+			let idle=int(fields[4])+int(fields[5]), prev=state.processor;
+			if (prev && prev.boot==boot && total>prev.total && idle>=prev.idle && idle-prev.idle<=total-prev.total)
+				set(row,'cpu',100.0*(1-(idle-prev.idle)*1.0/(total-prev.total)));
+			state.processor={total,idle,boot};
+		}
+	}
+	if (has('heat')) {
+		let hottest;
+		for (let file in fs.glob('/sys/class/thermal/thermal_zone*/temp') || []) {
+			let t=counter(file);
+			if (t!=null && t<=160000 && (hottest==null || t>hottest)) hottest=t;
+		}
+		if (hottest!=null) set(row,'heat',hottest/1000.0);
+	}
+	if (any('load load5 load15 threads')) {
+		let f=split(fs.readfile('/proc/loadavg') || '',' ');
+		if (length(f)>=4) {
+			set(row,'load',+f[0]); set(row,'load5',+f[1]); set(row,'load15',+f[2]);
+			set(row,'threads',int(split(f[3],'/')[1]));
+		}
+	}
+	if (has('uptime')) set(row,'uptime',int(fs.readfile('/proc/uptime'))/3600.0);
+	if (has('processes')) set(row,'processes',length(fs.glob('/proc/[0-9]*') || []));
+	if (has('services')) {
+		let services=parse(command('ubus call service list')), count=0;
+		for (let name,svc in services)
+			for (let id,instance in svc.instances || {})
+				if (instance.running) { count++; break; }
+		if (length(keys(services))) set(row,'services',count);
+	}
+	if (any('ram available cached swap')) {
+		let mem={};
+		for (let line in split(fs.readfile('/proc/meminfo') || '','\n')) {
+			let m=match(line,/^([A-Za-z]+):\s+([0-9]+)/);
+			if (m) mem[m[1]]=int(m[2]);
+		}
+		if (mem.MemTotal && mem.MemFree!=null) set(row,'ram',100.0*(mem.MemTotal-mem.MemFree)/mem.MemTotal);
+		if (mem.MemAvailable!=null) set(row,'available',mem.MemAvailable/1024.0);
+		if (mem.Cached!=null) set(row,'cached',mem.Cached/1024.0);
+		if (mem.SwapTotal) set(row,'swap',100.0*(mem.SwapTotal-mem.SwapFree)/mem.SwapTotal);
+	}
+	for (let key in ['flash','tmp']) if (has(key)) {
+		let usage=match(command(key=='tmp'?'df -Pk /tmp':'df -Pk /'),/\s([0-9]+)%\s/);
+		if (usage) set(row,key,int(usage[1]));
+	}
+	if (any('connections fill')) {
+		let n=counter('/proc/sys/net/netfilter/nf_conntrack_count'), max=counter('/proc/sys/net/netfilter/nf_conntrack_max');
+		set(row,'connections',n);
+		if (n!=null && max) set(row,'fill',100.0*n/max);
+	}
+	if (has('dhcp')) {
+		let leases=fs.readfile('/tmp/dhcp.leases');
+		if (leases!=null) {
+			let count=0;
+			for (let line in split(leases,'\n'))
+				if (match(line,/^[0-9]+ /) && (!int(line) || int(line)>time())) count++;
+			set(row,'dhcp',count);
+		}
+	}
+	if (any('wifi radios clientspeed')) {
+		let devices=parse(command('ubus call iwinfo devices')).devices, seen={}, sum=0, rates=0, ok=false;
+		if (devices) {
+			set(row,'radios',length(devices));
+			if (any('wifi clientspeed')) for (let dev in devices) {
+				if (!match(dev,/^[a-zA-Z0-9_.-]+$/)) continue;
+				let stations=parse(command("ubus call iwinfo assoclist '"+sprintf('%J',{device:dev})+"'")).results;
+				if (!stations) continue;
+				ok=true;
+				for (let station in stations) {
+					if (station.mac) seen[station.mac]=true;
+					if (station.tx?.rate) { sum+=station.tx.rate; rates++; }
+				}
+			}
+			if (ok) set(row,'wifi',length(keys(seen)));
+			if (rates) set(row,'clientspeed',sum/(1000.0*rates));
+		}
+	}
+}
+// Не переносим разницу счётчиков между интерфейсами и загрузками.
+function collectNet(row,state,dev,boot,now,lan) {
+	const dir='/sys/class/net/'+dev+'/statistics/';
+	const group=lan?'lan':'wan', prev=state[group], snap={dev,boot,t:now};
+	let dt=prev ? now-prev.t : 0;
+	for (let field in ['rx_bytes','tx_bytes','rx_packets','tx_packets','rx_errors','tx_errors','rx_dropped','tx_dropped']) {
+		if (lan && index(field,'bytes')<0) continue;
+		snap[field]=counter(dir+field);
+	}
+	if (prev && boot && prev.boot==boot && prev.dev==dev && dt>0) {
+		for (let key,fields in {down:['rx_bytes'],up:['tx_bytes'],packets:['rx_packets','tx_packets'],errors:['rx_errors','tx_errors'],drops:['rx_dropped','tx_dropped']}) {
+			if (lan && key!='down' && key!='up') continue;
+			let diff=0;
+			for (let field in fields) {
+				if (snap[field]==null || prev[field]==null || snap[field]<prev[field]) { diff=null; break; }
+				diff+=snap[field]-prev[field];
+			}
+			if (diff==null) continue;
+			if (key=='down' || key=='up') set(row,lan?(key=='down'?'lanrx':'lantx'):key,diff*8.0/dt/1000000);
+			else set(row,key,diff*1.0/dt);
+		}
+	}
+	state[group]=snap;
+}
+
 function modem(row) {
 	// Локальный адаптер имеет приоритет, например для температуры от производителя.
 	let data=parse(fs.readfile('/var/run/dementre-modem.json'));
@@ -43,12 +167,52 @@ let now=time(), mode=ARGV[0], keep=!!fs.stat(disk);
 let seconds=int(fs.readfile(period) || '-1');
 let state=parse(fs.readfile(live) || fs.readfile(disk));
 if (!state.rows || mode=='reset') state={rows:[]};
+if (mode=='prune') {
+	let rows=[];
+	for (let row in state.rows) {
+		let used=false;
+		for (let key in allowed) {
+			if (!has(key)) delete row[key];
+			else if (row[key]!=null) used=true;
+		}
+		if (!has('latency')) { delete row.secondary; delete row.other; }
+		if (!any('latency loss down up packets errors drops volume')) delete row.dev;
+		if (used) push(rows,row);
+	}
+	state.rows=rows;
+	if (!has('volume')) { delete state.rx; delete state.tx; delete state.base; delete state.month; }
+	if (!has('loss')) { delete state.probes; delete state.probeDev; }
+	if (!has('cpu')) delete state.processor;
+	if (!any('down up packets errors drops')) delete state.wan;
+	if (!any('lanrx lantx')) delete state.lan;
+}
+if (mode=='clean') {
+	for (let file in [live,disk,period,selection])
+		if (fs.stat(file+'.new') && !fs.unlink(file+'.new')) exit(1);
+	mode='read';
+}
 if (mode=='configure') {
 	let cfg=json(fs.stdin.read('all'));
 	if (index(['-1','0','60','300'],cfg.seconds)<0 || type(cfg.keep)!='bool') exit(1);
-	if (seconds<0 || int(cfg.seconds)<0) delete state.base;
+	if (cfg.metrics!=null) {
+		if (type(cfg.metrics)!='string' || length(cfg.metrics)>512) exit(1);
+		let next=split(cfg.metrics,',');
+		for (let i,k in next) if (index(allowed,k)<0 || index(next,k)!=i) exit(1);
+		if (!length(next)) exit(1);
+		if (has('volume')!= (index(next,'volume')>=0)) delete state.base;
+		if (join(' ',next)!=join(' ',enabled)) {
+			delete state.wan; delete state.lan;
+			if (index(next,'loss')<0) delete state.probes;
+		}
+		if (has('cpu')!= (index(next,'cpu')>=0)) delete state.processor;
+		enabled=next;
+		if (fs.readfile(selection)!=join(' ',enabled)) write(selection,join(' ',enabled));
+	}
+	if (seconds<0 || int(cfg.seconds)<0) {
+		delete state.base; delete state.lan; delete state.wan; delete state.processor;
+	}
 	seconds=int(cfg.seconds);
-	write(period,''+seconds);
+	if (fs.readfile(period)!=''+seconds) write(period,''+seconds);
 	if (keep && !cfg.keep && !fs.unlink(disk)) exit(1);
 	keep=cfg.keep;
 }
@@ -56,11 +220,16 @@ let last=state.rows[-1];
 if (mode=='sample' && seconds>=0 && (!last || now<last.t || now-last.t>=9)) {
 	let row={t:now}, month=trim(command('date +%Y-%m'));
 	if (last && now<last.t) state.rows=[];
-	if (last && seconds==0 && now-last.t>30) delete state.base;
-	let dump=parse(command('ubus call network.interface dump'));
+	if (last && seconds==0 && now-last.t>30) {
+		delete state.base; delete state.lan; delete state.wan; delete state.processor;
+	}
+	let boot=fs.readfile('/proc/sys/kernel/random/boot_id');
+	systemMetrics(row,state,boot);
+	let dump=any('volume latency loss down up packets errors drops lanrx lantx') ? parse(command('ubus call network.interface dump')) : {};
 	let best, cost, other, otherCost;
 	for (let iface in dump.interface || []) {
 		if (!iface.up || !match(iface.l3_device || '',/^[a-zA-Z0-9_.-]+$/)) continue;
+		if (iface.interface=='lan' && any('lanrx lantx')) collectNet(row,state,iface.l3_device,boot,now,true);
 		for (let route in iface.route || []) {
 			if (route.mask!=0 || route.target!='0.0.0.0' || (route.table && route.table!=254)) continue;
 			let metric=route.metric ?? iface.metric ?? 0;
@@ -73,10 +242,10 @@ if (mode=='sample' && seconds>=0 && (!last || now<last.t || now-last.t>=9)) {
 			}
 		}
 	}
-	if (best) {
+	if (best && any('down up packets errors drops')) collectNet(row,state,best,boot,now,false);
+	if (best && has('volume')) {
 		const dir='/sys/class/net/'+best+'/statistics/';
 		let rx=fs.readfile(dir+'rx_bytes'), tx=fs.readfile(dir+'tx_bytes');
-		let boot=fs.readfile('/proc/sys/kernel/random/boot_id');
 		if (rx && tx && boot) {
 			if (state.month!=month) { state.month=month; state.rx=0; state.tx=0; state.base=null; }
 			let b=state.base;
@@ -86,16 +255,31 @@ if (mode=='sample' && seconds>=0 && (!last || now<last.t || now-last.t>=9)) {
 			}
 			state.base={boot,dev:best,rx:int(rx),tx:int(tx)};
 		}
-		row.dev=best;
+		}
+	if (best && any('down up packets errors drops latency loss volume')) row.dev=best;
+	if (best && any('latency loss')) {
 		let ping=match(command('ping -I '+best+' -c 1 -W 1 1.1.1.1'),/time[=<]([0-9.]+)/);
-		if (ping) row.latency=+ping[1];
-		if (other) {
+		if (has('latency') && ping) row.latency=+ping[1];
+		if (has('loss')) {
+			state.probes=(state.probeDev==best && state.probes) || [];
+			state.probeDev=best;
+			push(state.probes,ping?0:1);
+			if (length(state.probes)>20) shift(state.probes);
+			let missed=0;
+			for (let miss in state.probes) missed+=miss;
+			set(row,'loss',100.0*missed/length(state.probes));
+		}
+		if (other && has('latency')) {
 			row.other=other;
 			let alt=match(command('ping -I '+other+' -c 1 -W 1 1.1.1.1'),/time[=<]([0-9.]+)/);
 			if (alt) row.secondary=+alt[1];
 		}
 	}
-	modem(row);
+	if (any('signal rsrp sinr temp')) {
+		let radio={};
+		modem(radio);
+		for (let k,v in radio) if (has(k) && v!=null) row[k]=v;
+	}
 	push(state.rows,row);
 	if (length(state.rows)>240) shift(state.rows);
 } else if (mode=='sample') mode='read';
@@ -106,5 +290,7 @@ if (mode!='read') {
 	}
 	write(live,sprintf('%J',state));
 }
-delete state.base;
-print(sprintf('%J',{seconds,keep,stats:state}));
+let trash=0;
+for (let file in [live,disk,period,selection]) trash+=fs.stat(file+'.new')?.size || 0;
+const stats={rows:state.rows,month:state.month,rx:state.rx,tx:state.tx};
+print(sprintf('%J',{seconds,keep,stats,enabled,trash,ramBytes:fs.stat(live)?.size || 0,diskBytes:fs.stat(disk)?.size || 0}));

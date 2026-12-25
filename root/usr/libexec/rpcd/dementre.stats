@@ -1,11 +1,11 @@
 #!/bin/sh
 umask 077
 case "$1" in
-	list) echo '{"read":{},"sample":{},"reset":{},"configure":{"seconds":"String","keep":false}}'; exit 0;;
+	list) echo '{"clean":{},"prune":{},"read":{},"sample":{},"reset":{},"configure":{"seconds":"String","keep":false,"metrics":"String"}}'; exit 0;;
 	worker)
 		case "$2" in 60|300) ;; *) exit 1;; esac
 		while :; do "$0" call sample >/dev/null; sleep "$2"; done;;
-	call) case "$2" in read|sample|reset|configure) ;; *) exit 1;; esac;;
+	call) case "$2" in read|sample|reset|configure|clean|prune) ;; *) exit 1;; esac;;
 	*) exit 1;;
 esac
 exec 9>/var/lock/dementre-stats.lock || exit 1
