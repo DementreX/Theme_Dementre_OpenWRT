@@ -204,7 +204,13 @@ const SettingsMap = form.Map.extend({
 			group.append(...rows);
 			return group;
 		}
-		block('Интерфейс', ['icons', 'indicators', 'dashboard']);
+		const controlsBlock = block('Интерфейс', ['icons', 'indicators', 'dashboard', 'footer']);
+		const footer = controlsBlock.querySelector('[data-name="footer"] input[type="checkbox"]');
+		function previewFooter() {
+			document.body.dataset.dmFooter = footer.checked ? '1' : '0';
+		}
+		footer.addEventListener('change', previewFooter);
+		previewFooter();
 		block('Визуальные эффекты', ['snow', 'snowdrifts', 'aurora', 'stars', 'rain', 'web', 'leaves', 'fireflies', 'flows']);
 		const glass = block('Жидкое стекло', ['glass', 'transparency', 'sidebar_transparency']);
 		block('Фоны', ['wallpaper', '_own_wallpaper']);
@@ -339,6 +345,7 @@ return view.extend({
 			['icons', 'Значки подменю', 'Показывать значки слева от названий страниц.'],
 			['indicators', 'Индикаторы Zapret Manager', 'Показывать состояние компонентов в боковом меню.'],
 			['dashboard', 'Панель мониторинга', 'Показывать графики и показатели сети на странице «Статус → Обзор».'],
+			['footer', 'Нижний бар', 'Показывать версии OpenWrt и LuCI внизу страниц, включая экран входа.'],
 			['aurora', 'Северное сияние', 'Мягкие переливы зелёного, синего и фиолетового света.', false],
 			['stars', 'Звёздное небо', 'Мерцающие звёзды и пролетающие метеоры.', false],
 			['rain', 'Дождь', 'Падающие струи и капли на стекле.', false],
