@@ -1,4 +1,4 @@
-name: Настройка нижнего бара — Dementre 0.7.51 и 0.8.49
+name: Фоновый сбор статистики — Dementre 0.7.52 и 0.8.50
 on:
   workflow_dispatch:
   push:
