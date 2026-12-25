@@ -2041,3 +2041,50 @@ body.dm-auth > footer { width: 100%; margin-top: 0; }
 	font:500 16px/normal system-ui; text-overflow:ellipsis; color:var(--ink);
 }
 #dm-resources .dm-res-rx > strong.dm-key { display:grid; grid-template-columns:minmax(0,1fr); }
+
+/* Рамка терминала не меняет структуру окон LuCI и не прокручивается вместе с текстом. */
+:is(#maincontent, #view, .modal, #modal_overlay) :is(
+	pre, textarea[readonly], textarea[wrap="off" i], textarea.cbi-input-textarea,
+	textarea[rows]:not([rows="1"],[rows="2"],[rows="3"]),
+	[role="log"], .log-output, .terminal-output, .console-output, .log-viewer,
+	textarea[id*="log" i], textarea[id*="config" i], textarea[id*="script" i]
+):not(:is(.CodeMirror, .cm-editor, .monaco-editor, .ace_editor, .xterm, .hljs) *,
+	.xterm, .xterm-accessibility-tree, .xterm-helper-textarea, .ace_text-input,
+	:has(pre, textarea, [role="log"], .xterm, .CodeMirror, .cm-editor, .ace_editor, .monaco-editor),
+	[aria-invalid="true"], .cbi-input-invalid) {
+	box-sizing:border-box;
+	min-width:0;
+	max-width:100%;
+	min-height:88px;
+	width:100%;
+	contain:inline-size;
+	border:1px solid #44444a !important;
+	border-top:38px solid transparent !important;
+	border-radius:12px !important;
+	background:
+		radial-gradient(circle at 16px 19px,#ff5f57 5px,transparent 6px),
+		radial-gradient(circle at 33px 19px,#febc2e 5px,transparent 6px),
+		radial-gradient(circle at 50px 19px,#28c840 5px,transparent 6px),
+		url(terminal.svg) max(64px,50%) top / 116px 38px no-repeat,
+		linear-gradient(#414145 0,#303034 37px,#121214 37px 38px,#19191c 38px)
+		!important;
+	background-origin:border-box !important;
+	background-clip:border-box !important;
+	box-shadow:0 6px 15px #0002,inset 0 1px #ffffff08;
+	padding:12px 14px;
+	color:#e6e6e9 !important;
+	color-scheme:dark;
+	font:400 13px/1.55 "SFMono-Regular",Menlo,Monaco,Consolas,"Liberation Mono",monospace !important;
+	font-variant-ligatures:none;
+	-webkit-text-size-adjust:100%;
+	white-space:pre !important;
+	overflow-wrap:normal !important;
+	word-break:normal !important;
+	overflow:auto;
+	tab-size:4;
+}
+#view #content_syslog textarea#syslog {
+	display:block;
+	padding:12px 14px;
+	resize:vertical;
+}
