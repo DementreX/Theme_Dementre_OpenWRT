@@ -18,6 +18,7 @@ function statistics() {
 		E('div',{},[month,volume,totals]),status,
 		E('div',{class:'dm-res-tools'},[E('label',{},['Сбор ',mode]),E('label',{},[keep,' Хранить после перезагрузки'])]),note
 	]),tiles,charts);
+	const defaults=['cpu','cputemp','ram','latency'];
 	const groups=[
 		['Интернет',[
 			['volume','Трафик за месяц'],['latency','Задержка аплинков','мс',0,200],
@@ -29,7 +30,7 @@ function statistics() {
 			['sinr','SINR / SNR','дБ',-20,35],['temp','Температура модема','°C',0,100]
 		]],
 		['Процессор и система',[
-			['cpu','Загрузка CPU','%',0,100],['heat','Самая горячая термозона','°C',0,100],
+			['cpu','Загрузка CPU','%',0,100],['cputemp','Температура CPU','°C',0,100],['heat','Самая горячая термозона','°C',0,100],
 			['load','Нагрузка за 1 минуту',''],['load5','Нагрузка за 5 минут',''],['load15','Нагрузка за 15 минут',''],
 			['uptime','Время работы','ч'],['processes','Процессы',''],['threads','Потоки',''],['services','Работающие службы procd','']
 		]],
@@ -80,10 +81,18 @@ function statistics() {
 		}
 		choices.append(block);
 	}
-	controls.append(choices,E('div',{class:'dm-res-tools'},[apply,cancel,feedback]));
+	const preset=E('button',{class:'btn',type:'button'},['По умолчанию']);
+	preset.onclick=()=>{
+		for (const [k,box] of fields) box.checked=defaults.includes(k);
+		dirty=true;
+		feedback.textContent='Выбраны загрузка и температура CPU, RAM и задержка аплинков.';
+	};
+	controls.append(preset,choices,E('div',{class:'dm-res-tools'},[apply,cancel,feedback]));
 	panel.insertBefore(controls,tiles);
 	panel.append(footer);
-	const metrics=groups.flatMap(([group,items])=>items.filter(([key])=>key!=='volume').map(item=>[...item.slice(0,3),item[3]??0,item[4]??null,group])).map(([key,title,unit,min,max,group])=>{
+	const metrics=groups.flatMap(([group,items])=>items.filter(([key])=>key!=='volume').map(item=>[...item.slice(0,3),item[3]??0,item[4]??null,group]))
+		.sort(([a],[b])=>(defaults.includes(a)?defaults.indexOf(a):4)-(defaults.includes(b)?defaults.indexOf(b):4))
+		.map(([key,title,unit,min,max,group])=>{
 		const value=E('strong'), sub=E('small'), bar=E('progress',{max:100}), legend=E('div',{class:'dm-key'});
 		const tile=E('section',{},[E('span',{},[title]),value,bar,sub]);
 		tiles.append(tile);
@@ -124,7 +133,7 @@ function statistics() {
 			const data=await action();
 			received=true;
 			const s=data.stats;
-			selected=data.enabled || ['volume','latency','signal','rsrp','sinr','temp'];
+			selected=data.enabled || defaults;
 			if (!dirty || action===save) restore();
 			count.textContent='Параметры сбора · '+selected.length+' из '+fields.size;
 			trash=data.trash || 0;
@@ -141,7 +150,7 @@ function statistics() {
 			status.textContent=seconds<0?'Сбор выключен':seconds?'Фоновый сбор':'Сбор на странице';
 			const rows=s.rows.map((r,i)=>({...r,t:r.t*1000,maxGap:Math.max(20,seconds*1.6)*1000,gap:i>0 && (r.dev!==s.rows[i-1].dev || r.other!==s.rows[i-1].other)}));
 			const now=rows.at(-1)?.t || 0;
-			const highlights=['latency','signal','rsrp','temp',...selected].filter((k,i,list)=>k!=='volume' && selected.includes(k) && list.indexOf(k)===i).slice(0,4);
+			const highlights=[...defaults,'signal','rsrp','temp',...selected].filter((k,i,list)=>k!=='volume' && selected.includes(k) && list.indexOf(k)===i).slice(0,4);
 			tiles.hidden=!highlights.length;
 			charts.hidden=!highlights.length;
 			for (const draw of metrics) draw(rows,now,Math.max(60000,now-(rows[0]?.t || 0)),highlights);
