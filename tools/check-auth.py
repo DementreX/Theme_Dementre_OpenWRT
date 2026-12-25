@@ -19,8 +19,9 @@ form = re.sub(r'{{.*?}}', 'root', form)
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=which('chromium'))
     page = browser.new_page()
-    page.route('http://luci.test/**', lambda route: route.fulfill(path=Path(route.request.url.split('luci.test')[1])))
-    page.set_content(f"""<!doctype html><html lang="ru" data-darkmode="true">
+    page.route('http://luci.test/**', lambda route: route.fulfill(path=Path(route.request.url.split('luci.test')[1].split('?')[0])))
+    page.set_content(f"""<!doctype html><html lang="ru" data-darkmode="true" data-dm-wallpaper="peaks">
+        <script src="http://luci.test{media}/daylight.js"></script>
         <link rel="stylesheet" href="http://luci.test{base}/cascade.css">
         <link rel="stylesheet" href="http://luci.test{base}/mobile.css" media="(max-width:854px)">
         <link rel="stylesheet" href="http://luci.test{media}/cascade.css">
@@ -59,5 +60,18 @@ with sync_playwright() as pw:
                         return b.left>=card.left && b.right<=card.right && b.top>pass.bottom && b.bottom<=card.bottom;
                     });
             }"""), (width,glass)
+    # Обёртка логотипа не должна рисовать прямоугольник поверх рисунка.
+    for width in (390, 1366):
+        page.set_viewport_size(dict(width=width,height=844))
+        for skin in ("win98", "andromeda", "orbit", "horizon"):
+            assert page.evaluate("""skin=>{
+                document.documentElement.dataset.dmWallpaper='default';
+                document.dispatchEvent(new CustomEvent('dm-skin',{detail:skin}));
+                const wrapper=getComputedStyle(document.getElementById('dm-side'));
+                const bg=getComputedStyle(document.body,'::before').backgroundImage;
+                return wrapper.backgroundColor==='rgba(0, 0, 0, 0)' &&
+                    wrapper.boxShadow==='none' && wrapper.backdropFilter==='none' &&
+                    bg.includes('/styles/'+skin+'.svg') && document.documentElement.scrollWidth<=innerWidth;
+            }""",skin), (width,skin)
     browser.close()
 print('Форма входа проверена на экранах от 320 до 1920 пикселей')
