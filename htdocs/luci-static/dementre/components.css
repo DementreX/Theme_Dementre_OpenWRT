@@ -235,3 +235,173 @@ html[data-dm-embed], html[data-dm-embed] body {
 	--zm-c-cpu:var(--accent); --zm-c-mem:var(--dm-ok); --zm-c-temp:var(--dm-warning);
 }
 #view .zm-sub-link { color:var(--dm-info) !important; }
+
+/* Терминал macOS для LuCI, модальных окон и встроенных компонентов.
+   Фон заголовка рисуется под прозрачной верхней границей и не прокручивается. */
+:root, :host {
+	--dm-term-font:400 13px/1.55 "SFMono-Regular",Menlo,Monaco,Consolas,"Liberation Mono",monospace;
+	--dm-term-bar:linear-gradient(#414145,#303034 97%,#121214 97%) top / 100% 38px no-repeat;
+	--dm-term-title:
+		radial-gradient(circle at 16px 19px,#ff5f57 5px,transparent 6px),
+		radial-gradient(circle at 33px 19px,#febc2e 5px,transparent 6px),
+		radial-gradient(circle at 50px 19px,#28c840 5px,transparent 6px),
+		url(terminal.svg) max(64px,50%) top / clamp(0px,100% - 114px,116px) 38px no-repeat,
+		var(--dm-term-bar);
+}
+:is(#maincontent, #view, .modal, #modal_overlay, body.dm-admin, body[data-dm-embed], :host) :where(
+	pre, textarea[readonly], textarea[wrap="off" i], textarea.cbi-input-textarea,
+	textarea[rows]:not([rows="1"],[rows="2"],[rows="3"]),
+	textarea[id*="log" i], textarea[id*="config" i], textarea[id*="script" i],
+	textarea.zm-config-editor, textarea.zm-z2-blockta, textarea.zm-z2-ta,
+	[role="log"], div#log, div#syslog, .log-box, .log-view, .log-viewer, .log-window,
+	.log-container, .log-content, .log-output, .terminal-output, .console-output,
+	.command-output, .cmd-output, .console-log, .zm-log, .zm-z2-out, .zm-si-pre,
+	.zm-tg-link-box, [data-dm-terminal]
+):not(:where(
+	.CodeMirror, .cm-editor, .monaco-editor, .ace_editor, .xterm, .hljs, .zm-term,
+	.xterm-accessibility-tree, .xterm-helper-textarea, .ace_text-input,
+	:is(.CodeMirror, .cm-editor, .monaco-editor, .ace_editor, .xterm, .hljs, .zm-term) *,
+	:has(pre, textarea, .xterm, .CodeMirror, .cm-editor, .ace_editor, .monaco-editor, .zm-term,
+		[role="log"], div#log, div#syslog, .log-box, .log-view, .log-viewer, .log-window,
+		.log-container, .log-content, .log-output, .terminal-output, .console-output,
+		.command-output, .cmd-output, .console-log, .zm-log, .zm-z2-out, .zm-si-pre,
+		.zm-tg-link-box, [data-dm-terminal]),
+	[aria-invalid="true"], .cbi-input-invalid
+)) {
+	box-sizing:border-box;
+	min-width:0;
+	max-width:100%;
+	width:100%;
+	contain:inline-size;
+	border:1px solid #47474c !important;
+	border-top:38px solid transparent !important;
+	border-radius:12px !important;
+	background:var(--dm-term-title),#19191c !important;
+	background-origin:border-box !important;
+	background-clip:border-box !important;
+	box-shadow:0 6px 15px #0002,inset 0 1px #ffffff08;
+	padding:12px 14px;
+	color:#e6e6e9 !important;
+	color-scheme:dark;
+	font:var(--dm-term-font) !important;
+	font-variant-ligatures:none;
+	-webkit-text-size-adjust:100%;
+	white-space:pre !important;
+	overflow-wrap:normal !important;
+	word-break:normal !important;
+	overflow:auto !important;
+	tab-size:4;
+}
+#view #content_syslog textarea#syslog {
+	display:block;
+	padding:12px 14px;
+	resize:vertical;
+}
+
+/* Zapret Manager перерисовывает строки вместе с кнопкой сворачивания.
+   Оставляем его узлы, обработчики и прокрутку на месте. */
+:is(#maincontent,body.dm-admin,body[data-dm-embed],:host) .zm-log:has(> .zm-log-bar) {
+	border-top:1px solid #47474c !important;
+	background:#19191c !important;
+	padding:0 0 12px;
+	scroll-padding-top:38px;
+}
+:is(#maincontent,body.dm-admin,body[data-dm-embed],:host) .zm-log > .zm-log-bar {
+	position:sticky;
+	top:0;
+	left:0;
+	z-index:3;
+	box-sizing:border-box;
+	height:38px;
+	width:100%;
+	margin:0 0 10px;
+	background:var(--dm-term-title),#303034;
+}
+:is(#maincontent,body.dm-admin,body[data-dm-embed],:host) .zm-log > .zm-log-bar > button.zm-log-min {
+	position:absolute;
+	inset:2px 3px auto auto;
+	display:flex;
+	align-items:center;
+	justify-content:center;
+	box-sizing:border-box;
+	width:36px;
+	height:34px;
+	min-width:0;
+	min-height:0;
+	margin:0;
+	padding:0;
+	background:transparent !important;
+	color:#eee !important;
+	border:0 !important;
+	border-radius:7px !important;
+	box-shadow:none !important;
+	font-size:0 !important;
+	cursor:pointer;
+}
+.zm-log .zm-log-min::before {
+	content:"";
+	width:12px;
+	height:2px;
+	border-radius:1px;
+	background:currentColor;
+}
+.zm-log.zm-log-collapsed .zm-log-min::before {
+	height:10px;
+	border:1.5px solid currentColor;
+	border-radius:2px;
+	background:none;
+}
+:is(#maincontent,body.dm-admin,body[data-dm-embed],:host) .zm-log > .zm-log-bar > button.zm-log-min:is(:hover,:focus-visible) {
+	background:#ffffff24 !important;
+	outline:1px solid #ffffff80;
+}
+.zm-log:has(> .zm-log-bar) > div:not(.zm-log-bar) { padding-inline:14px; }
+.zm-log:not(.zm-log-collapsed) :is(div,span,code):not(.zm-log-bar),
+:is(.log-output,.console-output,.terminal-output,.log-viewer,.log-content,.command-output,
+	.cmd-output,.console-log,[role=log],[data-dm-terminal]) :is(.log-line,.log-entry),
+pre:not(.CodeMirror *, .cm-editor *, .xterm *, .ace_editor *, .monaco-editor *) > code:not(.hljs) {
+	white-space:pre !important;
+	word-break:normal !important;
+	overflow-wrap:normal !important;
+}
+:is(#maincontent,body.dm-admin,body[data-dm-embed],:host) .zm-log.zm-log-collapsed {
+	min-height:0;
+	overflow:hidden !important;
+}
+.zm-log :is(.zm-log-code,.zm-log-fin-sub) { color:#b5bcc6; }
+.zm-log :is(.zm-log-msg-ok,.zm-log-step-ok) { color:#6bdb88; }
+.zm-log :is(.zm-log-msg-error,.zm-log-step-bad) { color:#ff9087; }
+
+/* У интерактивного терминала уже есть собственные заголовок и три точки. */
+.zm-wrap .zm-term, .zm-mon-hterm .zm-term {
+	background:#19191c;
+	border:1px solid #47474c;
+	border-radius:12px;
+}
+.zm-term .zm-term-bar {
+	background:var(--dm-term-bar);
+	color:#ececf0;
+	font:600 13px/1 system-ui,sans-serif;
+}
+.zm-term .zm-term-dots i { width:11px; height:11px; }
+
+/* Короткие уведомления о выполнении команды сохраняют индикатор и автоскрытие. */
+#zm-toast-container { max-width:min(520px,100vw - 40px); }
+#zm-toast-container > .zm-toast {
+	box-sizing:border-box;
+	min-width:min(220px,100vw - 40px);
+	max-width:100%;
+	padding:49px 15px 12px;
+	gap:10px;
+	background:var(--dm-term-title),#19191c;
+	color:#e6e6e9;
+	border:1px solid #47474c;
+	border-radius:12px;
+	font:var(--dm-term-font);
+	box-shadow:0 6px 18px #0005;
+}
+#zm-toast-container .zm-toast-text { min-width:0; }
+#zm-toast-container .zm-toast-info .zm-toast-icon { color:#6bdb88; }
+#zm-toast-container .zm-toast-error .zm-toast-icon { color:#ff9087; }
+#zm-toast-container .zm-toast-warning .zm-toast-icon { color:#ffd166; }
+#zm-toast-container .zm-toast-spin { border-color:#ffffff40; border-top-color:#68bafa; }
