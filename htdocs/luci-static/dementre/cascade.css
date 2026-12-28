@@ -2063,53 +2063,6 @@ body.dm-auth > footer { width: 100%; margin-top: 0; }
 }
 #dm-resources .dm-res-rx > strong.dm-key { display:grid; grid-template-columns:minmax(0,1fr); }
 
-/* Рамка терминала не меняет структуру окон LuCI и не прокручивается вместе с текстом. */
-:is(#maincontent, #view, .modal, #modal_overlay) :is(
-	pre, textarea[readonly], textarea[wrap="off" i], textarea.cbi-input-textarea,
-	textarea[rows]:not([rows="1"],[rows="2"],[rows="3"]),
-	[role="log"], .log-output, .terminal-output, .console-output, .log-viewer,
-	textarea[id*="log" i], textarea[id*="config" i], textarea[id*="script" i]
-):not(:is(.CodeMirror, .cm-editor, .monaco-editor, .ace_editor, .xterm, .hljs) *,
-	.xterm, .xterm-accessibility-tree, .xterm-helper-textarea, .ace_text-input,
-	:has(pre, textarea, [role="log"], .xterm, .CodeMirror, .cm-editor, .ace_editor, .monaco-editor),
-	[aria-invalid="true"], .cbi-input-invalid) {
-	box-sizing:border-box;
-	min-width:0;
-	max-width:100%;
-	min-height:88px;
-	width:100%;
-	contain:inline-size;
-	border:1px solid #44444a !important;
-	border-top:38px solid transparent !important;
-	border-radius:var(--dm-radius,12px) !important;
-	background:var(--dm-terminal-face,
-		radial-gradient(circle at 16px 19px,#ff5f57 5px,transparent 6px),
-		radial-gradient(circle at 33px 19px,#febc2e 5px,transparent 6px),
-		radial-gradient(circle at 50px 19px,#28c840 5px,transparent 6px),
-		url(terminal.svg) max(64px,50%) top / 116px 38px no-repeat,
-		linear-gradient(#414145 0,#303034 37px,#121214 37px 38px,#19191c 38px))
-		!important;
-	background-origin:border-box !important;
-	background-clip:border-box !important;
-	box-shadow:0 6px 15px #0002,inset 0 1px #ffffff08;
-	padding:12px 14px;
-	color:var(--dm-terminal-ink,#e6e6e9) !important;
-	color-scheme:dark;
-	font:400 13px/1.55 "SFMono-Regular",Menlo,Monaco,Consolas,"Liberation Mono",monospace !important;
-	font-variant-ligatures:none;
-	-webkit-text-size-adjust:100%;
-	white-space:pre !important;
-	overflow-wrap:normal !important;
-	word-break:normal !important;
-	overflow:auto;
-	tab-size:4;
-}
-#view #content_syslog textarea#syslog {
-	display:block;
-	padding:12px 14px;
-	resize:vertical;
-}
-
 /* Галерея использует те же параметры, что и вся панель. */
 #cbi-dementre [data-name=skin] { display:block; }
 #cbi-dementre [data-name=skin] .cbi-value-field { width:100%; margin:0; }
@@ -2191,7 +2144,7 @@ body[data-dm-playing="1"]::before { content:none !important; }
 :root[data-dm-skin]:not([data-dm-skin=classic]) body :is(.cbi-section,.cbi-page-actions,.dm-appearance-block,.modal,.panel,.card,.zm-card,.zm-panel,#dm-panel article,#view article,#view section,.dm-card,.dm-widget,.dm-block,fieldset.cbi-section,.alert-message,.dm-style-name,.cbi-tabmenu a,#dm-side a,#dm-side button,.cbi-dropdown,.btn,.cbi-button,button,select,input:not([type=checkbox],[type=radio],[type=range],[type=color])) { border-radius:var(--dm-radius)!important; }
 :root[data-dm-skin]:not([data-dm-skin=classic]) body:where(:not(.dm-auth)) :is(.cbi-section,.dm-appearance-block,.modal,.panel,.card,.zm-card,.zm-panel,#dm-panel article,#view article,#view section,.dm-card,.dm-widget,.dm-block,.cbi-page-actions) { background:var(--panel)!important; color:var(--ink)!important; border-color:var(--line)!important; box-shadow:var(--dm-style-edge)!important; }
 :root[data-dm-skin]:not([data-dm-skin=classic]) :is(body.dm-admin > #dm-side,body > header,body > footer) { background:var(--dm-sidebar)!important; color:var(--ink); }
-:root[data-dm-skin]:not([data-dm-skin=classic]) body :is(.btn,.cbi-button,button:not([role=switch],#dm-toggle)):not(.negative,.danger,.btn-danger,.btn-info,.btn-success,.btn-warning,.cbi-button-negative,.cbi-button-remove,.cbi-button-reset,[aria-pressed=true],[aria-selected=true],.active,.error,.success,.warning,.selected,.zm-active,.zm-tt-active,[aria-checked=true],[data-state=active],[data-state=checked],:disabled) { background:var(--dm-button-face,var(--accent))!important; color:var(--dm-button-ink,var(--dm-button-text))!important; box-shadow:var(--dm-style-edge)!important; }
+:root[data-dm-skin]:not([data-dm-skin=classic]) body :is(.btn,.cbi-button,button:not([role=switch],#dm-toggle,.zm-log-min)):not(.negative,.danger,.btn-danger,.btn-info,.btn-success,.btn-warning,.cbi-button-negative,.cbi-button-remove,.cbi-button-reset,[aria-pressed=true],[aria-selected=true],.active,.error,.success,.warning,.selected,.zm-active,.zm-tt-active,[aria-checked=true],[data-state=active],[data-state=checked],:disabled) { background:var(--dm-button-face,var(--accent))!important; color:var(--dm-button-ink,var(--dm-button-text))!important; box-shadow:var(--dm-style-edge)!important; }
 :root[data-dm-skin]:not([data-dm-skin=classic]) body :is(.btn,button,.cbi-button):hover { filter:brightness(1.12); }
 :root[data-dm-skin]:not([data-dm-skin=classic]) body :is(input[type=text],input[type=password],input[type=number],select,.cbi-dropdown) { background-color:var(--dm-row)!important; color:var(--ink)!important; box-shadow:var(--dm-inset,none)!important; }
 :root[data-dm-skin]:not([data-dm-skin=classic]) body :is(.modal>h4,.cbi-section>h3,.dm-appearance-block>h3,#view section>h3,#dm-panel article,#view article>h3,.zm-card>h3,.card>h3,#view h2) { background:var(--dm-title,transparent); color:var(--dm-title-ink,var(--ink)); padding:var(--dm-title-pad,0); border-radius:var(--dm-radius); }
@@ -2246,12 +2199,6 @@ body[data-dm-playing="1"]::before { content:none !important; }
 :root[data-dm-skin]:not([data-dm-skin=classic]) #maincontent :is(.cbi-map-descr,.cbi-section-descr,.cbi-tabmenu,.tabs,.cbi-page-actions,#cbi-dementre-main > [data-tab] > .cbi-value,#view > p,#view > dl,#view > .controls,#view .table,#view .tr,.dm-auth form) {
  border-radius:var(--dm-radius)!important;
 }
-:root[data-dm-skin]:not([data-dm-skin=classic]) {
- --dm-terminal-face:var(--dm-title,linear-gradient(var(--dm-palette-sidebar),var(--dm-palette-sidebar))) top / 100% 38px no-repeat, linear-gradient(var(--dm-palette-row),var(--dm-palette-row));
- --dm-terminal-ink:var(--dm-palette-ink);
-}
-:root[data-dm-skin=win98] { --dm-terminal-face:linear-gradient(90deg,navy,#0067ad) top / 100% 38px no-repeat,black; --dm-terminal-ink:white; }
-
 /* Сбор статистики и выбор видимого отрезка истории. */
 #dm-resources .dm-stat-controls label { display:flex; flex-wrap:wrap; align-items:center; gap:7px; margin:0; min-width:0; }
 #dm-resources .dm-stat-controls select { max-width:100%; min-width:0; height:auto; min-height:40px; }
