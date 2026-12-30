@@ -1,4 +1,4 @@
-name: Диспетчер процессов, мониторинг, статистика и установка Zapret Manager — Dementre 0.7.59 и 0.8.57
+name: Диспетчер процессов в мониторинге ресурсов — Dementre 0.7.60 и 0.8.58
 on:
   workflow_dispatch:
   push:
