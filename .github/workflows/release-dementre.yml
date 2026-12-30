@@ -1,4 +1,4 @@
-name: Перевод описания формы смены пароля — Dementre 0.7.58 и 0.8.56
+name: Диспетчер процессов, мониторинг, статистика и установка Zapret Manager — Dementre 0.7.59 и 0.8.57
 on:
   workflow_dispatch:
   push:

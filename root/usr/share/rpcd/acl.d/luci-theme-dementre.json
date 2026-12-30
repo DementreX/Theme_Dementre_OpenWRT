@@ -32,6 +32,7 @@
 		"write": {
 			"cgi-io": [ "exec" ],
 			"file": {
+				"/usr/libexec/dementre-zapret latest": [ "exec" ],
 				"/usr/libexec/dementre-zapret status": [ "exec" ],
 				"/usr/libexec/dementre-zapret install": [ "exec" ]
 			}

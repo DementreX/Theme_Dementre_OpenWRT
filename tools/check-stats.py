@@ -79,11 +79,37 @@ with tempfile.TemporaryDirectory() as tmp:
     # Режим старых установок и жёсткий предел срока на стороне роутера.
     (path/'dementre-period').write_text('0')
     assert call('read')['seconds']==10
-    try:
-        call('configure',seconds='10',keep=False,days='31')
-        raise AssertionError('Превышен максимальный срок хранения')
-    except subprocess.CalledProcessError:
-        pass
+    for invalid in [dict(days='366'),dict(days='0'),dict(months='13'),dict(months='-1'),
+                    dict(days='2',months='3'),dict(months='2.5'),dict(days='1m')]:
+        try:
+            call('configure',seconds='10',keep=False,**invalid)
+            raise AssertionError(invalid)
+        except subprocess.CalledProcessError:
+            pass
+    assert call('configure',seconds='10',keep=False,days='365')['days']==365
+    assert call('configure',seconds='10',keep=False,days='0',months='12')['months']==12
+    assert call('read')['months']==12 and (path/'dementre-retention').read_text()=='12m'
+    assert call('configure',seconds='10',keep=False)['months']==12
+    # Последнее число месяца, високосный февраль и переход через Новый год.
+    import calendar, datetime
+    def unix(date):
+        return calendar.timegm(datetime.datetime.fromisoformat(date+'T12:15:00').timetuple())
+    for date,months,limit in [('2024-03-31',1,'2024-02-29'),('2025-03-31',1,'2025-02-28'),
+                              ('2024-02-29',12,'2023-02-28'),('2026-01-15',1,'2025-12-15')]:
+        (path/'test').write_text(script.replace('let now=time()',f'let now={unix(date)}'))
+        live.write_text(json.dumps(dict(rows=[dict(t=unix(limit)+n,ram=20) for n in (-1,0,1)],rx=77,tx=88)))
+        response=call('configure',seconds='10',keep=False,months=str(months),days='0')
+        assert [r['t'] for r in response['stats']['rows']]==[unix(limit),unix(limit)+1],response
+        assert response['stats']['rx']==77
+    (path/'test').write_text(script)
+    first=(int(time.time())//86400-80)*86400
+    hours=[dict(t=first+3600*i,step=3600,ram=i) for i in range(48)]
+    hours[0]['cpu']=2
+    live.write_text(json.dumps(dict(rows=[],hours=hours)))
+    call('configure',seconds='10',keep=False,months='12')
+    daily=call('history',before=str(int(time.time())))['hours']
+    assert len(daily)==2 and daily[0]['step']==86400 and daily[0]['cpu']==2
+    assert daily[0]['ram']==11.5 and daily[1]['ram']==35.5
     assert call('configure',seconds='10',keep=True,days='30')['days']==30
     now=int(time.time())
     def inject(rows, **kwargs):
