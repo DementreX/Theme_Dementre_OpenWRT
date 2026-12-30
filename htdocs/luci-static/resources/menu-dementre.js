@@ -63,11 +63,11 @@ Object.assign(icons, {
 	wireguard: icons.vpn, wg: icons.vpn
 });
 
-// Имена страниц LuCI и ключи общего ответа zapret-manager.health в версии 5.115.
+// Имена страниц LuCI и ключи общего ответа zapret-manager.health (5.115–5.155).
 const components = new Map([
 	['strategy', 'zapret'], ['zapret2', 'zapret2'], ['steer', 'steer'],
 	['forkozz', 'forkop'], ['bytetube', 'bytetube'], ['tgproxy', 'tg'],
-	['mixomo', 'mixomo'], ['hosts', 'hosts'], ['adblock', 'adblock'],
+	['podkoplite', 'podkop'], ['mixomo', 'mixomo'], ['hosts', 'hosts'], ['adblock', 'adblock'],
 	['doh', 'doh'], ['awg', 'awg'], ['tailscale', 'ts'], ['terminal', 'term']
 ]);
 
@@ -94,9 +94,8 @@ function componentState(health, key) {
 	return 'running';
 }
 
-function watchManager(section) {
-	const links = section.querySelectorAll('a[data-dm-component]');
-	if (!links.length) return;
+function watchManager(nav) {
+	let section = null, links = [];
 	const getHealth = rpc.declare({ object: 'zapret-manager', method: 'health', expect: { '': {} } });
 	let pending = false, revision = 0, lastUpdate = 0;
 
@@ -116,7 +115,7 @@ function watchManager(section) {
 	}
 
 	function visible() {
-		return section.open && section.clientHeight > 0 && !document.hidden;
+		return section?.open && links.length && section.clientHeight > 0 && !document.hidden;
 	}
 
 	async function refresh() {
@@ -130,6 +129,8 @@ function watchManager(section) {
 			lastUpdate = Date.now();
 		} finally {
 			pending = false;
+			// Если меню заменили во время запроса, обновляем уже новые ссылки.
+			if (request !== revision) refresh();
 		}
 	}
 
@@ -147,10 +148,30 @@ function watchManager(section) {
 			paint({});
 		}
 	}
-	section.addEventListener('toggle', syncVisibility);
+
+	// При загрузке настроек, смене профиля и закреплении служб LuCI
+	// заменяет весь раздел. Опрос и события дашборда общие для всех его версий.
+	const size = new ResizeObserver(syncVisibility);
+	function bind() {
+		const next = nav.dataset.indicators === '0' ? null : nav.querySelector('#dm-zapret-menu');
+		if (next === section) return;
+		revision++;
+		lastUpdate = 0;
+		size.disconnect();
+		section?.removeEventListener('toggle', syncVisibility);
+		paint({});
+		section = next;
+		links = section?.querySelectorAll('a[data-dm-component]') || [];
+		if (section) {
+			section.addEventListener('toggle', syncVisibility);
+			size.observe(section);
+			syncVisibility();
+		}
+	}
+	new MutationObserver(bind).observe(nav, { childList: true, attributeFilter: ['data-indicators'] });
 	document.addEventListener('visibilitychange', syncVisibility);
-	new ResizeObserver(syncVisibility).observe(section);
 	poll.add(refresh, 10);
+	bind();
 }
 
 function link(tag, node, path) {
@@ -618,8 +639,8 @@ return baseclass.extend({
 			}
 			setupVisibility(document.getElementById('topmenu'), pins, hidden);
 			revealCurrent();
-			const manager = document.getElementById('dm-zapret-menu');
-			if (manager && options.indicators !== '0') watchManager(manager);
+			if (groups?.services?.children?.['zapret-manager']?.satisfied)
+				watchManager(document.getElementById('topmenu'));
 		});
 		watchTabs(L.env.dispatchpath);
 		window.dmMountEffects(sideLayer);

@@ -171,6 +171,13 @@ const SettingsMap = form.Map.extend({
 		}
 		widgetPreviews(element);
 		iconPreviews(element);
+		const nav = document.getElementById('topmenu');
+		const indicators = element.querySelector('[data-name="indicators"] input[type=checkbox]');
+		if (nav && indicators) {
+			const sync = () => { nav.dataset.indicators = indicators.checked ? '1' : '0'; };
+			indicators.addEventListener('change', sync);
+			sync();
+		}
 		// В старых конфигурациях wallpaper остаётся фоном обычного Dementre.
 		const gallery = element.querySelector('[data-name="wallpaper"]');
 		const motionRow = element.querySelector('[data-name="wallpaper_motion"]');
