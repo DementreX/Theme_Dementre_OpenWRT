@@ -588,7 +588,7 @@ return view.extend({
 				} else {
 					if (networkPrevious && data.time < networkPrevious.time) { networkRows=[]; networkPrevious=null; }
 					networkRows.push({t,rx:speed(networkPrevious,data,dev,0),tx:speed(networkPrevious,data,dev,1)});
-					if (document.getElementById('topmenu')?.dataset.flows === '1') {
+					if (document.getElementById('dm-side')?.dataset.flows === '1') {
 						const {rx,tx}=networkRows.at(-1);
 						document.dispatchEvent(new CustomEvent('dm-traffic',{detail:[rx,tx]}));
 					}

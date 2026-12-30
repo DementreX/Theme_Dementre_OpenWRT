@@ -39,6 +39,20 @@ fixture = '''
  <div class="zm-grid"><div class="zm-tile">Не обновлять</div><div class="zm-tile zm-active">Каждые 3 часа</div></div>
  <div class="zm-node zm-sec zm-active"><span style="color:#3fb950">28 сервисов</span></div></div>
 </div>
+<div class="zm-dlg">
+ <div class="zm-dlg-cards">
+  <div class="zm-dlg-card zm-active" role="radio" aria-checked="true">
+   <div class="zm-dlg-card-head"><div class="zm-dlg-card-title"><b>Steer 2.8.4</b><span>последняя версия</span></div><i class="zm-dlg-card-check"></i></div>
+   <div class="zm-dlg-card-badge">Рекомендуем</div>
+   <ul class="zm-dlg-card-list"><li>Актуальная версия</li><li>Плагины и обновления</li></ul>
+  </div>
+  <div class="zm-dlg-card zm-dlg-card-warn" role="radio" aria-checked="false">
+   <div class="zm-dlg-card-head"><div class="zm-dlg-card-title"><b>Steer 2.0.5</b><span>прежняя версия</span></div><i class="zm-dlg-card-check"></i></div>
+   <div class="zm-dlg-card-badge">Без обновлений</div>
+   <ul class="zm-dlg-card-list"><li>Версия до перехода на плагины</li></ul>
+  </div>
+ </div>
+</div>
 <div class="example-card"><span class="badge-warning">Предупреждение</span>
  <button role="tab" aria-selected="true">Сводка</button>
  <button class="btn btn-danger">Удалить</button>
@@ -84,6 +98,8 @@ measure = """() => {
     }
     const result={};
     for (const selector of ['.zm-ok','.zm-off','.zm-bad','.zm-warn','.zm-sx-info','.zm-label','.zm-header-by',
+        '.zm-dlg-card.zm-active li','.zm-dlg-card.zm-active .zm-dlg-card-badge',
+        '.zm-dlg-card.zm-active .zm-dlg-card-title span','.zm-dlg-card.zm-active b',
         '.zm-header-links a','.zm-tile.zm-active','.zm-node span','.badge-warning','.btn-danger','[role=tab]','input','.example-card'])
         result[selector]=pair(document.querySelector(selector));
     result.shadow=pair(document.querySelector('dm-test').shadowRoot.querySelector('button'));
@@ -122,6 +138,8 @@ with sync_playwright() as pw:
         html.zm-theme-dark .zm-ok {color:#3fb950}
         .zm-warn {color:#e3b341} .zm-off {color:#a3acb7}
         .zm-tile.zm-active {background:rgba(46,160,67,.18)!important;color:#3fb950}
+        .zm-dlg-card-list li {color:#b6c4df}
+        .zm-dlg-card-title span {opacity:.7}
         .example-card {background:#fff;color:#ddd}
         * {transition:none!important}
     ''')
@@ -148,7 +166,7 @@ with sync_playwright() as pw:
             assert p.evaluate("document.documentElement.classList.contains('zm-theme-dark') === (document.documentElement.dataset.darkmode==='true')")
             colors = p.evaluate(measure)
             active = colors['.zm-tile.zm-active']
-            for name in ['[role=tab]','.zm-node span','shadow','frame']:
+            for name in ['[role=tab]','.zm-node span','.zm-dlg-card.zm-active li','.zm-dlg-card.zm-active b','shadow','frame']:
                 if colors[name]['bg']!=active['bg'] or colors[name]['fg']!=active['fg']:
                     errors.append((width,skin,name,colors[name],active))
             for name,item in colors.items():
