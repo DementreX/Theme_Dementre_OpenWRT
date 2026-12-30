@@ -385,23 +385,33 @@ pre:not(.CodeMirror *, .cm-editor *, .xterm *, .ace_editor *, .monaco-editor *) 
 }
 .zm-term .zm-term-dots i { width:11px; height:11px; }
 
-/* Короткие уведомления о выполнении команды сохраняют индикатор и автоскрытие. */
-#zm-toast-container { max-width:min(520px,100vw - 40px); }
+/* Всплывающие сообщения используют палитру панели, включая «Жидкое стекло». */
+body #zm-toast-container {
+	box-sizing:border-box;
+	max-width:min(520px,100vw - 40px);
+	align-items:flex-end;
+	gap:8px;
+	padding:4px;
+}
 #zm-toast-container > .zm-toast {
 	box-sizing:border-box;
-	min-width:min(220px,100vw - 40px);
 	max-width:100%;
-	padding:49px 15px 12px;
+	min-height:44px;
+	align-items:center;
+	padding:11px 15px;
 	gap:10px;
-	background:var(--dm-term-title),#19191c;
-	color:#e6e6e9;
-	border:1px solid #47474c;
-	border-radius:12px;
-	font:var(--dm-term-font);
-	box-shadow:0 6px 18px #0005;
+	background:var(--dm-float,var(--panel));
+	color:var(--ink);
+	border:1px solid var(--line);
+	border-radius:var(--dm-radius,13px);
+	font:500 14px/1.45 var(--dm-font,system-ui,sans-serif);
+	box-shadow:var(--dm-style-edge,var(--dm-edge,0 3px 12px #0002));
+	-webkit-backdrop-filter:var(--dm-blur,none);
+	backdrop-filter:var(--dm-blur,none);
 }
-#zm-toast-container .zm-toast-text { min-width:0; }
-#zm-toast-container .zm-toast-info .zm-toast-icon { color:#6bdb88; }
-#zm-toast-container .zm-toast-error .zm-toast-icon { color:#ff9087; }
-#zm-toast-container .zm-toast-warning .zm-toast-icon { color:#ffd166; }
-#zm-toast-container .zm-toast-spin { border-color:#ffffff40; border-top-color:#68bafa; }
+#zm-toast-container .zm-toast-text { min-width:0; overflow-wrap:anywhere; }
+#zm-toast-container .zm-toast-sub { color:var(--muted); font-size:13px; opacity:1; }
+#zm-toast-container .zm-toast-info .zm-toast-icon { color:var(--dm-ok); }
+#zm-toast-container .zm-toast-error .zm-toast-icon { color:var(--dm-error); }
+#zm-toast-container .zm-toast-warning .zm-toast-icon { color:var(--dm-warning); }
+#zm-toast-container .zm-toast-spin { border-color:var(--line); border-top-color:var(--dm-info); }
