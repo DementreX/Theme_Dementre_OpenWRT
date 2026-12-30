@@ -1,4 +1,4 @@
-name: Окна вывода в стиле Терминала macOS — Dementre 0.7.55 и 0.8.53
+name: Уведомления в стиле панели — Dementre 0.7.56 и 0.8.54
 on:
   workflow_dispatch:
   push:

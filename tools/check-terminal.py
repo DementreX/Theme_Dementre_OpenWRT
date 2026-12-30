@@ -29,8 +29,15 @@ html = f"""<!doctype html><html lang="ru" data-dm-skin="classic" data-dm-mode="d
 <div data-dm-terminal>{line}</div>
 <div class="CodeMirror"><pre>abc</pre></div><div class="xterm"><textarea readonly></textarea></div>
 <div class="zm-wrap"></div></div></div><div class="modal"><pre>{line}</pre></div>
-<div id="zm-toast-container"><div class="zm-toast zm-toast-info zm-toast-show">
-<span class="zm-toast-icon"></span><span class="zm-toast-text">Готово</span></div></div>
+<div id="zm-toast-container">
+<div class="zm-toast zm-toast-warning zm-toast-show">
+<span class="zm-toast-icon"></span><span class="zm-toast-text">Перезапускаем sTGWS</span></div>
+<div class="zm-toast zm-toast-info zm-toast-show"><span class="zm-toast-icon"></span>Готово</div>
+<div class="zm-toast zm-toast-error zm-toast-show"><span class="zm-toast-icon"></span>Ошибка</div>
+<div class="zm-toast zm-toast-busy zm-toast-show"><span class="zm-toast-spin"></span>
+<span class="zm-toast-text"><span class="zm-toast-main">Обновление</span>
+<span class="zm-toast-sub">{'example.org/' * 6}</span></span></div>
+</div>
 </body></html>"""
 
 
@@ -63,6 +70,8 @@ with sync_playwright() as pw:
         .zm-log.zm-log-collapsed { min-height:0; max-height:none; overflow:hidden; }
         .zm-log-collapsed > div:not(.zm-log-bar):not(:last-child) { display:none; }
         .zm-config-editor { min-height:320px; }
+        #zm-toast-container { position:fixed; right:20px; top:20px; display:flex; flex-direction:column; max-width:520px; }
+        .zm-toast { display:flex; }
         html.zm-theme-dark .zm-toast { background:white; color:black; }
     """)
     page.evaluate("""line=>{
@@ -96,7 +105,27 @@ with sync_playwright() as pw:
                 const log=get('.zm-show'), bar=get('.zm-log-bar'), button=get('.zm-log-min');
                 if (get('.zm-log:not(.zm-show)').offsetHeight || get('.zm-config-editor').offsetHeight<320)
                     return 'visibility or editor height';
-                if (!title(bar) || title(log) || !title(get('.zm-toast')) ||
+                // Сравниваем с палитрой на странице, а не с фиксированными цветами плагина.
+                const probe=document.createElement('span');
+                probe.style.cssText='background:var(--dm-float,var(--panel));color:var(--ink);' +
+                    'font-family:var(--dm-font,system-ui,sans-serif);border-radius:var(--dm-radius,13px)';
+                document.body.append(probe);
+                for (const toast of document.querySelectorAll('.zm-toast')) {
+                    const style=css(toast);
+                    if (style.backgroundImage!=='none' || style.backgroundColor!==css(probe).backgroundColor ||
+                        style.color!==css(probe).color || style.fontFamily!==css(probe).fontFamily ||
+                        style.borderRadius!==css(probe).borderRadius || toast.scrollWidth>toast.clientWidth ||
+                        toast.getBoundingClientRect().left<0) return 'toast style or width';
+                }
+                for (const [kind,token] of [['info','ok'],['error','error'],['warning','warning'],['busy','info']]) {
+                    probe.style.color='var(--dm-'+token+')';
+                    const indicator=css(get('.zm-toast-'+kind+' > span'));
+                    if ((kind==='busy'?indicator.borderTopColor:indicator.color)!==css(probe).color)
+                        return 'indicator '+kind;
+                }
+                probe.remove();
+                if (get('.zm-toast-warning').offsetHeight>52) return 'toast header';
+                if (!title(bar) || title(log) ||
                     css(log).backgroundColor!=='rgb(25, 25, 28)' || css(button).backgroundImage!=='none' ||
                     css(button).backgroundColor!=='rgba(0, 0, 0, 0)') return 'terminal chrome';
                 if (get('.zm-log-step').offsetHeight > 25) return 'wrapped';
