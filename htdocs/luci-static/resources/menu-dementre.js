@@ -160,12 +160,20 @@ function link(tag, node, path) {
 	return el;
 }
 
+// Цвет раздела сохраняется у его дочерних страниц и закреплённых служб.
+const tones = new Map([
+	['status',0], ['system',1], ['network',2], ['services',3], ['logout',4],
+	['zapret-manager',5], ['dementre',0], ['dementre-resources',4], ['dementre-stats',1], ['install',5]
+]);
 function menuRow(tag, node, path) {
 	const row = link(tag, node, path);
 	if (path.length) row.setAttribute('data-dm-route', path.join('/'));
 	const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
 	icon.setAttribute('viewBox', '0 0 24 24');
 	icon.setAttribute('aria-hidden', 'true');
+	const group = path[1] === 'services' ? path[2] || 'services' : path[1] || node.name;
+	const tone = tones.get(group) ?? Array.from(group).reduce((n,c) => n+c.codePointAt(0),0)%6;
+	icon.setAttribute('data-dm-tone', String(tone));
 	if (node.name === 'dementre') icon.setAttribute('class', 'dm-logo');
 	const shape = document.createElementNS(icon.namespaceURI, 'path');
 	shape.setAttribute('d', Object.prototype.hasOwnProperty.call(icons, node.name) ? icons[node.name] : icons.default);

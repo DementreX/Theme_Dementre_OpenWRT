@@ -130,6 +130,7 @@ for (const group of theme.nav.filter(item => item.tag === 'details')) {
 		const icon = item.children[0];
 		assert.equal(icon.tag, 'svg');
 		assert.equal(icon['aria-hidden'], 'true');
+		assert.match(icon['data-dm-tone'], /^[0-5]$/);
 		assert.ok(icon.children[0].d.startsWith('M'));
 	}
 }

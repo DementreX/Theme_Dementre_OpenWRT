@@ -11,6 +11,10 @@
 	import { access, open } from 'fs';
 	const boardinfo = ubus.call('system', 'board');
 	const signedIn = !!ctx.authsession;
+	// В пределах шаблона view.ut сохраняем маршрут и штатные права LuCI.
+	const taskManager = signedIn && dispatched?.action?.path == 'status/processes' &&
+		view == 'status/processes' && access('/www/luci-static/resources/view/dementre-processes.js');
+	if (taskManager) view = 'dementre-processes';
 	// На странице входа используем только оформление из разрешённого набора.
 	const theme = cursor().get_all('dementre', 'main');
 	const skin = theme?.skin in ['classic', 'win98', 'mac9', 'xp', 'matrix', 'amber', 'fluent', 'sonoma', 'material', 'paper', 'solarized', 'synthwave', 'nord', 'dracula', 'catppuccin', 'gruvbox', 'andromeda', 'orbit', 'horizon'] ? theme.skin : 'classic';
@@ -64,6 +68,7 @@
 	{% if (signedIn): %}
 	<link id="dm-components" rel="stylesheet" href="{{ media }}/components.css?v={{ pkgs_update_time }}">
 	<link rel="stylesheet" href="{{ media }}/widgets.css?v={{ pkgs_update_time }}">
+	{% if (taskManager): %}<link rel="stylesheet" href="{{ media }}/processes.css?v={{ pkgs_update_time }}">{% endif %}
 	<script defer src="{{ media }}/components.js?v={{ pkgs_update_time }}"></script>
 	{% endif %}
 	{% if (css): %}<style>{{ css }}</style>{% endif %}
@@ -95,6 +100,8 @@
 		<a class="dm-brand" href="{{ dispatcher.build_url('admin') }}"><img src="{{ media }}/logo.svg" alt="">Dementre</a>
 		{% if (signedIn): %}<nav id="topmenu" data-menu="{{ entityencode(theme?.sidebar_menu ?? '', true) }}"
 			data-zm="{{ offerInstall ? 'install' : (zmMenu ? 'present' : '') }}"
+			data-icon-style="{{ theme?.icon_style in ['classic','bold','duo','colors','tiles','neon'] ? theme.icon_style : 'classic' }}"
+			data-icon-motion="{{ theme?.icon_motion == '1' ? '1' : '0' }}"
 			data-icons="{{ theme?.icons == '0' ? '0' : '1' }}"
 			data-indicators="{{ theme?.indicators == '0' ? '0' : '1' }}"
 			data-dashboard="{{ theme?.dashboard == '0' ? '0' : '1' }}"></nav>{% endif %}

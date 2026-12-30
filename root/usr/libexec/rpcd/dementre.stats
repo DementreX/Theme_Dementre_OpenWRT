@@ -1,7 +1,7 @@
 #!/bin/sh
 umask 077
 case "$1" in
-	list) echo '{"clean":{},"prune":{},"read":{},"history":{"before":"String"},"reset":{},"configure":{"seconds":"String","keep":false,"metrics":"String","days":"String"}}'; exit 0;;
+	list) echo '{"clean":{},"prune":{},"read":{},"history":{"before":"String"},"reset":{},"configure":{"seconds":"String","keep":false,"metrics":"String","days":"String","months":"String"}}'; exit 0;;
 	worker)
 		case "$2" in 10|60|300) ;; *) exit 1;; esac
 		while :; do

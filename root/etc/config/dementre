@@ -1,6 +1,8 @@
 config theme 'main'
 	option mode 'dark'
 	option icons '1'
+	option icon_style 'classic'
+	option icon_motion '0'
 	option indicators '1'
 	option dashboard '1'
 	option widget_style 'theme'

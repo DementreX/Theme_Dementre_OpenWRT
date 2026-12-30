@@ -33,7 +33,7 @@ function inspector(svg, title, keys, unit) {
 		});
 		const date = new Date(row.t);
 		tip.textContent = (range>=86400000 ? date.toLocaleDateString('ru-RU')+' ' : '')+
-			(row.step===3600 ? 'Среднее за час · ' : '')+date.toLocaleTimeString('ru-RU') +
+			(row.step===86400 ? 'Среднее за сутки · ' : row.step===3600 ? 'Среднее за час · ' : '')+date.toLocaleTimeString('ru-RU') +
 			(keys[0]==='rx' ? ','+String(date.getMilliseconds()).padStart(3,'0') : '') + ' · '+values.join(' · ');
 	}
 	function point(event) {
