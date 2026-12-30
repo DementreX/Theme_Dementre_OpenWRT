@@ -94,7 +94,8 @@ const withHosts = render(managerPath + '/hosts', { hosts: true });
 assert.equal(withHosts.nav[0].children[2]['data-dm-component'], 'hosts');
 
 const { componentState, components } = new Function(menuSource + 'return { componentState, components };')();
-assert.equal(components.size, 13);
+assert.equal(components.size, 14);
+assert.equal(components.get('podkoplite'), 'podkop');
 assert.equal(components.get('strategy'), 'zapret');
 assert.equal(components.get('forkozz'), 'forkop');
 assert.equal(components.get('tgproxy'), 'tg');

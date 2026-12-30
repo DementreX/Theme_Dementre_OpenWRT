@@ -77,8 +77,107 @@ def route(r):
     return r.fulfill(json={})
 
 
+def check_indicators(browser):
+    # LuCI загружает меню раньше формы. При создании поля выбора профиля
+    # форма заново рисует раздел «Службы», включая закреплённые приложения.
+    menu = """<aside id="dm-side"><a class="dm-brand"><img alt="">Dementre</a>
+    <nav id="topmenu" data-indicators="1" data-icon-style="neon"></nav></aside>
+    <header><button id="dm-toggle">Меню</button><span id="dm-path"></span></header>"""
+    init = """window.dmMountEffects=()=>{};
+    L.require('ui').then(async ui=>{
+        const item=(title,children)=>({title,children,satisfied:true});
+        const zm=item('Zapret Manager',{
+            dashboard:item('Дашборд'),strategy:item('Zapret'),steer:item('Steer'),hosts:item('Hosts'),
+            adblock:item('Блокировка рекламы'),tgproxy:item('TG WS Proxy'),podkoplite:item('PodKapot')
+        });
+        ui.menu.menu=item('LuCI',{admin:item('Admin',{
+            services:item('Службы',{'zapret-manager':zm,dns:item('DNS')}),
+            dementre:item('Dementre',{settings:item('Настройки темы')})
+        })});
+        ui.menu.load=()=>Promise.resolve(ui.menu.menu);
+        await L.require('menu-dementre');
+        await ui.instantiateView('dementre-settings');
+    });"""
+    template = html[:html.index('<nav id="topmenu"')] + menu + html[html.index('</nav>')+6:]
+    template = template.replace("L.require('ui').then(ui => ui.instantiateView('dementre-settings'));",init)
+    calls = []
+    def fixture(r):
+        if r.request.method=='POST':
+            def respond(q):
+                if q.get('params',[])[1:3]==['zapret-manager','health']:
+                    calls.append(q['id'])
+                    dots=dict(zapret=1,steer=1,hosts=0,adblock=4,tg=2,podkop=1)
+                    return dict(jsonrpc='2.0',id=q['id'],result=[0,dict(dots=dots)])
+                if q.get('params',[])[1:3]==['uci','get'] and q['params'][3].get('config')=='dementre':
+                    data={'.name':'main','.type':'theme','.index':0,'icon_style':'neon','indicators':'1'}
+                    return dict(jsonrpc='2.0',id=q['id'],result=[0,{'values':{'main':data}}])
+                return rpc(q)
+            data=r.request.post_data_json
+            return r.fulfill(json=[respond(q) for q in data] if isinstance(data,list) else respond(data))
+        if r.request.resource_type=='document':
+            return r.fulfill(body=template, content_type='text/html')
+        return route(r)
+    p = browser.new_page(viewport=dict(width=390,height=844))
+    p.set_default_timeout(8000)
+    p.route('**/*',fixture)
+    errors=[]
+    p.on('pageerror',lambda e: errors.append(str(e)))
+    p.goto('http://luci.test/cgi-bin/luci/admin/dementre/settings')
+    scope=p.locator('#dm-menu-scope')
+    expect(scope).to_have_count(1)
+    group=p.locator('#dm-zapret-menu')
+    toggle=p.locator('#dm-toggle')
+    toggle.click()
+    group.locator('summary').click()
+    def state(key,expected):
+        link=group.locator(f'[data-dm-component="{key}"]')
+        expect(link).to_have_attribute('data-dm-state',expected,timeout=5000)
+        assert link.evaluate("""e=>{const dot=getComputedStyle(e,'::after');
+            return dot.width==='8px' && dot.backgroundColor!=='rgba(0, 0, 0, 0)' && dot.content!=='none'}""")
+    state('steer','running')
+    state('tg','warning')
+    state('adblock','stopped')
+    state('podkop','running')
+    expect(group.locator('[data-dm-state]')).to_have_count(5)
+    assert len(calls)==1
+    p.keyboard.press('Escape')
+    expect(group.locator('[data-dm-state]')).to_have_count(0)
+    scope.select_option('personal', force=True)
+    toggle.click()
+    group.locator('summary').click()
+    state('zapret','running')
+    p.evaluate("window.dispatchEvent(new CustomEvent('zm:health',{detail:{dots:{steer:4}}}))")
+    state('steer','stopped')
+    p.keyboard.press('Escape')
+    p.set_viewport_size(dict(width=1366,height=850))
+    flag=p.locator('[data-name=indicators] input[type=checkbox]')
+    flag.uncheck()
+    expect(group.locator('[data-dm-state]')).to_have_count(0)
+    count=len(calls)
+    group.locator('summary').click()
+    group.locator('summary').click()
+    p.evaluate("window.dispatchEvent(new CustomEvent('zm:health',{detail:{dots:{steer:1}}}))")
+    expect(group.locator('[data-dm-state]')).to_have_count(0)
+    assert len(calls)==count
+    flag.check()
+    state('steer','running')
+    assert len(calls)==count+1
+    for pin in (False,True):
+        p.locator('#dm-services').evaluate('e=>e.click()')
+        p.locator('.dm-menu-list').get_by_text('Zapret Manager',exact=True).click()
+        p.locator('.dm-menu-actions .cbi-button-apply').click()
+        expect(group).to_have_count(int(pin))
+    group.locator('summary').click()
+    state('steer','running')
+    assert len(calls)==count+2
+    assert not errors,errors
+    p.close()
+    print('Индикаторы ЗМ после открытия настроек, смены профиля и закрепления проверены')
+
+
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=which("chromium"))
+    check_indicators(browser)
     page = browser.new_page(viewport={"width": 320, "height": 844})
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
