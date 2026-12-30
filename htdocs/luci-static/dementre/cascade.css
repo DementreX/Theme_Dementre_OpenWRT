@@ -137,31 +137,31 @@ body.dm-drifts > footer { margin-bottom: min(7vh, 58px); }
 /* Тонкий ползунок с широкой областью захвата. На сенсорном экране и
    в режиме высокой контрастности сохраняем системную прокрутку. */
 @media (hover:hover) and (pointer:fine) and (forced-colors:none) {
-	:root, #dm-side {
+	:root, #dm-side, #dm-processes .dp-scroll {
 		--dm-scroll:var(--muted);
 		--dm-scroll-active:var(--accent);
 		scrollbar-width:thin;
 		scrollbar-color:var(--dm-scroll) transparent;
 	}
 	@supports (color:color-mix(in srgb,white,black)) {
-		:root, #dm-side { --dm-scroll:color-mix(in srgb,var(--dm-scroll-active) 62%,transparent); }
+		:root, #dm-side, #dm-processes .dp-scroll { --dm-scroll:color-mix(in srgb,var(--dm-scroll-active) 62%,transparent); }
 		:root[data-dm-palette=manual] #dm-side { --dm-scroll-active:var(--dm-nav); }
 	}
 	#dm-side:is(:hover,:focus-within) { scrollbar-color:var(--dm-scroll-active) transparent; }
 	@supports selector(::-webkit-scrollbar) {
 		/* В Chromium стандартные свойства имеют приоритет над псевдоэлементами. */
-		:root, #dm-side, #dm-side:is(:hover,:focus-within) { scrollbar-width:auto; scrollbar-color:auto; }
-		:is(:root,#dm-side)::-webkit-scrollbar { width:12px; height:12px; }
-		:is(:root,#dm-side)::-webkit-scrollbar-track,
-		:is(:root,#dm-side)::-webkit-scrollbar-corner { background:transparent; }
-		:is(:root,#dm-side)::-webkit-scrollbar-thumb {
+		:root, #dm-side, #dm-processes .dp-scroll, #dm-side:is(:hover,:focus-within) { scrollbar-width:auto; scrollbar-color:auto; }
+		:is(:root,#dm-side,#dm-processes .dp-scroll)::-webkit-scrollbar { width:12px; height:12px; }
+		:is(:root,#dm-side,#dm-processes .dp-scroll)::-webkit-scrollbar-track,
+		:is(:root,#dm-side,#dm-processes .dp-scroll)::-webkit-scrollbar-corner { background:transparent; }
+		:is(:root,#dm-side,#dm-processes .dp-scroll)::-webkit-scrollbar-thumb {
 			min-height:36px;
 			border:3px solid transparent;
 			border-radius:12px;
 			background:var(--dm-scroll) padding-box;
 		}
-		:is(:root,#dm-side)::-webkit-scrollbar-thumb:hover,
-		:is(:root,#dm-side)::-webkit-scrollbar-thumb:active {
+		:is(:root,#dm-side,#dm-processes .dp-scroll)::-webkit-scrollbar-thumb:hover,
+		:is(:root,#dm-side,#dm-processes .dp-scroll)::-webkit-scrollbar-thumb:active {
 			border-width:2px;
 			background-color:var(--dm-scroll-active);
 		}
@@ -1997,12 +1997,12 @@ body.dm-auth > footer { width: 100%; margin-top: 0; }
 
 /* Сводка памяти, процессов и датчиков. */
 #dm-resources .dm-res-rx > strong { display: grid; gap: 3px; margin: 10px 0; font-size: 15px; }
-.dm-res-rx strong span, .dm-res-foot, .dm-res-meter > div:first-child {
+.dm-res-rx strong span, .dm-res-meter > div:first-child {
 	display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 6px;
 }
 #dm-resources .dm-res-rx strong small { font-weight: 400; margin: 0; }
 #dm-resources progress { width: 100%; margin: 4px 0 12px; accent-color: var(--accent); }
-.dm-res-more small, .dm-res-foot { color: var(--muted); font-size: 13px; }
+.dm-res-more small { color: var(--muted); font-size: 13px; }
 .dm-res-bar, .dm-res-track { display: flex; overflow: hidden; background: var(--dm-track); border-radius: 8px; }
 .dm-res-bar { height: 24px; gap: 2px; margin: 16px 0; }
 .dm-res-legend { display: flex; flex-wrap: wrap; gap: 8px 14px; font-size: 13px; }
@@ -2014,19 +2014,6 @@ body.dm-auth > footer { width: 100%; margin-top: 0; }
 .dm-res-zstats { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
 .dm-res-zstats > div { background: var(--dm-row); border: 1px solid var(--line); padding: 10px; border-radius: 10px; }
 .dm-res-zstats strong { display: block; margin-top: 4px; font-size: 16px; }
-#dm-resources .dm-res-tools button[aria-pressed=true] { background: var(--accent); color: var(--dm-button-text); }
-.dm-res-list { margin: 14px 0; font-size: 13px; font-variant-numeric: tabular-nums; }
-.dm-res-list > div { display: grid; grid-template-columns: minmax(0,1.1fr) minmax(0,1.3fr) minmax(54px,.6fr) minmax(80px,.9fr); align-items: center; gap: 6px; padding: 9px 5px; border-bottom: 1px solid var(--line); }
-.dm-res-list > div:nth-child(even) { background: var(--dm-row); }
-.dm-res-list > div > * { min-width: 0; overflow-wrap: anywhere; }
-.dm-res-list > div > :nth-child(n+3) { text-align: right; }
-.dm-res-badge { border-left: 3px solid var(--group); padding-left: 6px; font-size: 12px; }
-@media (max-width: 540px) {
-	.dm-res-list > div { grid-template-columns: minmax(0,1fr) 56px 83px; }
-	.dm-res-list > div > :nth-child(2) { grid-row: 2; grid-column: 1 / -1; }
-	.dm-res-list > div:first-child > :nth-child(2) { display:none; }
-}
-
 /* Частота обновления мониторинга: подпись и список не сжимают соседние элементы. */
 #dm-resources .dm-res-interval {
 	display: flex; flex-wrap: wrap; align-items: center; gap: 6px;
@@ -2086,9 +2073,6 @@ body.dm-auth > footer { width: 100%; margin-top: 0; }
 	color: var(--ink); background: var(--panel); border: 1px solid var(--line); font: 600 12px/1.45 system-ui;
 }
 #dm-resources .dm-res-summary { font-size: 12px; color: var(--muted); margin-top: 9px; font-variant-numeric: tabular-nums; }
-#dm-resources .dm-res-filter { width: 100%; max-width: 100%; box-sizing: border-box; margin: 12px 0 0; min-height: 42px; font-size: 16px; }
-#dm-resources .dm-res-list span small { display: block; font-size: 11px; }
-#dm-resources .dm-res-list .dm-res-none { display: block; text-align: center; padding: 16px; }
 @media (max-width: 540px) {
 	#dm-resources .dm-res-head > .dm-res-tools { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 8px; }
 	#dm-resources .dm-res-head .dm-res-interval { display: grid; gap: 3px; }
