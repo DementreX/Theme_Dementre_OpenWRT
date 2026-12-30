@@ -352,7 +352,6 @@ input, select, textarea, .cbi-dropdown, .btn, .cbi-button { border-radius: 7px; 
 }
 
 /* Переключатели оформления используют штатные флажки LuCI. */
-#cbi-dementre { max-width: 760px; }
 #cbi-dementre .cbi-map-descr { color: var(--muted); line-height: 1.5; margin-bottom: 18px; }
 #cbi-dementre .cbi-value {
 	display: grid;
@@ -1438,6 +1437,42 @@ body.dm-glass > #dm-side {
 	padding: 9px;
 	border: 1px solid var(--line);
 	box-sizing: border-box;
+}
+/* LuCI добавляет панель действий рядом с формой настроек. */
+#cbi-dementre,
+#cbi-dementre ~ .cbi-page-actions { max-width: 760px; }
+#cbi-dementre ~ .cbi-page-actions:not(.hidden, [hidden]) {
+	display: flex;
+	justify-content: flex-start;
+	gap: 10px;
+	padding: 12px clamp(14px, 2vw, 20px);
+	text-align: left;
+}
+#cbi-dementre ~ .cbi-page-actions::after { display: none; }
+#cbi-dementre ~ .cbi-page-actions > .cbi-button {
+	min-height: 46px;
+	min-width: min(112px, 100%);
+	margin: 0 !important;
+	padding-inline: 20px;
+	font-size: 15px !important;
+	font-weight: 600;
+	line-height: 1.35;
+}
+#cbi-dementre ~ .cbi-page-actions .cbi-dropdown > ul:not(.dropdown) > li {
+	text-align: center;
+	font-size: inherit !important;
+	align-self: stretch;
+	justify-content: center;
+	white-space: normal;
+	overflow-wrap: anywhere;
+}
+#cbi-dementre ~ .cbi-page-actions .cbi-dropdown > .open {
+	min-width: 44px;
+	margin-left: 13px;
+}
+@media (max-width: 700px) {
+	#cbi-dementre ~ .cbi-page-actions:not(.hidden, [hidden]) { gap: 8px; padding: 10px; }
+	#cbi-dementre ~ .cbi-page-actions > button.cbi-button { flex: 1 1 0; padding-inline: 8px; }
 }
 #maincontent .cbi-page-actions > .cbi-button-save:only-child:not(:disabled) {
 	background: var(--accent);

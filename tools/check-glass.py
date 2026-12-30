@@ -26,6 +26,8 @@ html = """<!DOCTYPE html><html lang="ru" data-darkmode="true">
 <div id="maincontent" class="container">
 <script src="/luci-static/resources/luci.js"></script>
 <script>
+TR[sfh('Save & Apply')] = 'Сохранить и применить';
+TR[sfh('Apply unchecked')] = 'Применить без проверки';
 const path = ['admin','dementre','settings'];
 L = new LuCI({scriptname:'/cgi-bin/luci',media:'/luci-static/dementre',
     resource:'/luci-static/resources',requestpath:path,dispatchpath:path,pollinterval:5,
@@ -96,6 +98,32 @@ with sync_playwright() as pw:
             assert cards.evaluate_all("""els => els.every(e =>
                 getComputedStyle(e).backgroundColor !== 'rgba(0, 0, 0, 0)')""")
     check_blocks()
+    # Панель настроек и комбинированная кнопка LuCI с русскими подписями в меню.
+    actions = page.locator('#view > .cbi-page-actions')
+    for width in (320, 390, 701, 1366):
+        page.set_viewport_size({"width":width, "height":844})
+        assert actions.evaluate("""bar => {
+            const rect = el => el.getBoundingClientRect();
+            const card = rect(document.querySelector('.dm-appearance-block:has([data-name=glass])'));
+            const box = rect(bar);
+            const [apply, save, reset] = Array.from(bar.children, rect);
+            const left = box.left + bar.clientLeft + parseFloat(getComputedStyle(bar).paddingLeft);
+            return Math.abs(card.left-box.left) < 1 && Math.abs(card.right-box.right) < 1
+                && Math.abs(apply.left-left) < 1 && rect(bar.querySelector('.open')).width >= 44
+                && [apply, save, reset].every(r => r.height >= 44 && r.right <= box.right)
+                && save.top === reset.top && save.right < reset.left
+                && (innerWidth > 700 ? apply.top === save.top && apply.right < save.left : apply.bottom < save.top);
+        }"""), f"Settings actions at {width}px"
+        actions.locator('.open').click()
+        menu = actions.locator('ul.dropdown')
+        expect(menu).to_be_visible()
+        assert menu.evaluate("""e => {
+            const r = e.getBoundingClientRect();
+            return r.left >= 0 && r.right <= innerWidth && r.top >= 0 && r.bottom <= innerHeight;
+        }"""), width
+        page.keyboard.press('Escape')
+        expect(menu).to_be_hidden()
+    page.set_viewport_size({"width":320, "height":844})
     def tab(name):
         page.locator(f'li[data-tab="{name}"] a').click()
     expect(page.locator('li[data-tab="graphics"] a')).to_have_text('Графика')
