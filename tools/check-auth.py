@@ -73,5 +73,42 @@ with sync_playwright() as pw:
                     wrapper.boxShadow==='none' && wrapper.backdropFilter==='none' &&
                     bg.includes('/styles/'+skin+'.svg') && document.documentElement.scrollWidth<=innerWidth;
             }""",skin), (width,skin)
+    # На странице входа нет #topmenu. Проверяем реальные флаги из шаблона и запуск модулей.
+    header = Path('ucode/template/themes/dementre/header.ut').read_text()
+    aside = re.search(r'<aside id="dm-side"[^>]*>', header)[0]
+    flags = re.findall(r'data-(\w+)="{{ theme\?\.\1 == \'1\' \? \'1\' : \'0\' }}"', aside)
+    assert set(flags) == set('snow snowdrifts aurora stars rain web leaves fireflies flows'.split())
+    modules = {name:(media.parent/'resources'/(name+'.js')).read_text()
+               for name in ['dementre-snow','dementre-effects']}
+    for enabled in ([], ['flows'], ['snow'], flags):
+        guest = browser.new_page(viewport=dict(width=390, height=844))
+        guest.evaluate("""modules=>{
+            window.loaded=[];
+            window.L={require:async name=>{
+                loaded.push(name);
+                return new Function('baseclass',modules[name])({extend:x=>x});
+            }};
+        }""", modules)
+        attrs = ' '.join(f'data-{key}="{int(key in enabled)}"' for key in flags)
+        guest.set_content(f"""<!doctype html><body class="dm-auth">
+            <aside id="dm-side" {attrs}></aside><div id="maincontent">{form}</div></body>""")
+        guest.add_style_tag(path=media/'cascade.css')
+        guest.add_script_tag(path=media/'daylight.js')
+        guest.evaluate("document.dispatchEvent(new Event('DOMContentLoaded'))")
+        expected = []
+        if 'flows' in enabled:
+            expected.append('dementre-effects')
+        if 'snow' in enabled:
+            expected.append('dementre-snow')
+        assert guest.evaluate('loaded') == expected
+        assert guest.locator('#dm-side canvas').count() == 0
+        assert guest.locator('canvas').count() == len(expected) + int('snowdrifts' in enabled)
+        if expected:
+            guest.wait_for_function("""()=>Array.from(document.querySelectorAll('canvas')).every(c=>
+                getComputedStyle(c).pointerEvents==='none' && c.getAttribute('aria-hidden')==='true' &&
+                c.getContext('2d').getImageData(0,0,c.width,c.height).data.some(x=>x))""",timeout=6000)
+        guest.locator('[name=luci_password]').click()
+        assert guest.evaluate("document.activeElement.name==='luci_password'")
+        guest.close()
     browser.close()
 print('Форма входа проверена на экранах от 320 до 1920 пикселей')

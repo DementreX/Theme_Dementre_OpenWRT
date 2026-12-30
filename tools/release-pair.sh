@@ -84,7 +84,7 @@ from pathlib import Path
 old,new,folder,file=(os.environ[k] for k in ("old","new","folder","file"))
 p=Path(folder)
 digest=hashlib.sha256((p/file).read_bytes()).hexdigest()
-notes=["В настройках темы панель сохранения выровнена по ширине блоков во всех стилях. На компьютере кнопки расположены слева.", "Высота кнопок увеличена до 46 пикселей, расширена область нажатия на стрелку меню. На узких экранах кнопки занимают две строки."]
+notes=["В настройках темы панель сохранения выровнена по ширине блоков. Высота кнопок увеличена до 46 пикселей. На ПК они расположены слева, на телефоне занимают две строки.", "Снег, сугробы и другие включённые эффекты видны на странице входа. До авторизации потоки трафика движутся с постоянной скоростью без доступа к статистике.", "В выбранных карточках Steer исправлен контраст текста, списков и меток во всех стилях."]
 (p/f"changes-{new}.json").write_text(json.dumps({"version":new,"changes":notes},ensure_ascii=False,indent=2)+"\n")
 s=Path("install.sh")
 t=s.read_text()
@@ -106,7 +106,7 @@ PY
     if [[ "$branch" == openwrt-25 ]]; then python3 tools/check-package.py; fi
     git add tools/build.py install.sh README.md "$folder/$file" "$folder/SHA256SUMS" "$folder/changes-$new.json"
     git diff --cached --check
-    git commit -m "Dementre $new — панель сохранения в настройках темы"
+    git commit -m "Dementre $new — панель сохранения, эффекты при входе и контраст карточек"
     if [[ "$branch" == openwrt-24 ]]; then git tag v0.7.57 HEAD; else git tag v0.8.55 HEAD; fi
   )
 done
@@ -150,9 +150,11 @@ if [[ "$mode" == --build-only ]]; then
 fi
 # No force: reject concurrent changes. Publish branches and tags together.
 git push --atomic origin "$(git -C "$work/openwrt-24" rev-parse HEAD):refs/heads/openwrt-24" "$(git -C "$work/openwrt-25" rev-parse HEAD):refs/heads/openwrt-25" "$(git -C "$work/main" rev-parse HEAD):refs/heads/main" refs/tags/v0.7.57 refs/tags/v0.8.55
-notes='В настройках темы панель сохранения выровнена по ширине блоков во всех стилях. На компьютере кнопки расположены слева.
+notes='В настройках темы панель сохранения выровнена по ширине блоков. Высота кнопок увеличена до 46 пикселей. На ПК они расположены слева, на телефоне занимают две строки.
 
-Высота кнопок увеличена до 46 пикселей, расширена область нажатия на стрелку меню. На узких экранах кнопки занимают две строки.'
+Снег, сугробы и другие включённые эффекты видны на странице входа. До авторизации потоки трафика движутся с постоянной скоростью без доступа к статистике.
+
+В выбранных карточках Steer исправлен контраст текста, списков и меток во всех стилях.'
 # Important: releases/latest is used by OpenWrt 24; APK must not become latest.
 gh release create v0.8.55 --repo "$repo" --verify-tag --latest=false --title 'Dementre 0.8.55-r1 — OpenWrt 25.12' --notes "$notes" "$work/openwrt-25/packages/apk/luci-theme-dementre-0.8.55-r1.apk"
 gh release create v0.7.57 --repo "$repo" --verify-tag --latest --title 'Dementre 0.7.57-1 — OpenWrt 24.10' --notes "$notes" "$work/openwrt-24/packages/v0.7.57/luci-theme-dementre_0.7.57-1_all.ipk"
