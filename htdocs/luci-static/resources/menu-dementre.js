@@ -614,10 +614,7 @@ return baseclass.extend({
 			if (manager && options.indicators !== '0') watchManager(manager);
 		});
 		watchTabs(L.env.dispatchpath);
-		if (['aurora', 'stars', 'rain', 'web', 'leaves', 'fireflies', 'flows'].some(key => options[key] === '1'))
-			L.require('dementre-effects').then(effects => effects.mount(options,sideLayer));
-		if (options.snow === '1' || options.snowdrifts === '1')
-			L.require('dementre-snow').then(winter => winter.mount(options.snow === '1', options.snowdrifts === '1',sideLayer));
+		window.dmMountEffects(sideLayer);
 		if (options.dashboard !== '0' && L.env.dispatchpath.join('/') === 'admin/status/overview')
 			L.require('dementre').then(dashboard => dashboard.mount());
 	}

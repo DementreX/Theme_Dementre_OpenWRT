@@ -148,8 +148,10 @@ function mount(options,sideLayer) {
 		dot(x,y,17,g);
 	});
 	const ambient=layers.length;
-	let expires=0, speeds=[0,0];
-	if (enabled('flows')) document.addEventListener('dm-traffic',e=>{
+	// На форме входа потоки декоративные, без измерений и запросов к роутеру.
+	const preview = enabled('flows') && document.body.classList.contains('dm-auth');
+	let expires=0, speeds=preview ? [90,65] : [0,0];
+	if (enabled('flows') && !preview) document.addEventListener('dm-traffic',e=>{
 		speeds=e.detail.map(v=>v>0?Math.min(600,45+95*Math.log1p(v)):0);
 		expires=performance.now()+6500;
 		if (!ambient && !speeds.some(Boolean)) { ctx.clearRect(0,0,w,h); paintSide?.(); }
@@ -178,7 +180,7 @@ function mount(options,sideLayer) {
 		last=now;
 		time+=dt;
 		if (pointer && pointer.until<time) pointer=null;
-		if (now>expires) speeds[0]=speeds[1]=0;
+		if (!preview && now>expires) speeds[0]=speeds[1]=0;
 		ctx.clearRect(0,0,w,h);
 		for (const layer of layers) {
 			ctx.globalAlpha=1;

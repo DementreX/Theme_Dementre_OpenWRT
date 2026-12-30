@@ -161,6 +161,20 @@ html[data-dm-embed], html[data-dm-embed] body {
 	outline:2px solid var(--accent) !important; outline-offset:3px;
 }
 
+/* Описания и списки в карточках выбора версии должны читаться на цвете выделения. */
+:is(#maincontent,.modal,.zm-dlg,body[data-dm-embed],:host)
+:is(.zm-dlg-card.zm-active,.zm-dlg-opt.zm-active,.zm-tile.zm-active,[role=radio][aria-checked=true],.tile.selected)
+:is(.zm-dlg-card-head,.zm-dlg-card-title,.zm-dlg-card-list,.zm-dlg-card-badge,
+	.zm-hint,.description,.help-block,.card-title,p,li) {
+	color:var(--dm-choice-ink) !important;
+	opacity:1;
+}
+.zm-dlg .zm-dlg-card.zm-active .zm-dlg-card-badge {
+	background:transparent !important;
+	border:1px solid currentColor;
+}
+.zm-dlg .zm-dlg-card.zm-active .zm-dlg-card-list li::before { opacity:1; }
+
 /* Сохраняем семантику состояний и при загрузке CSS плагина после темы. */
 :is(#maincontent,.modal,.zm-dlg,body[data-dm-embed],:host) :is(
 	.zm-ok,.success,.alert-success,.text-success,.badge-success,.label-success,.btn-success,[data-status=success],[data-status=online]

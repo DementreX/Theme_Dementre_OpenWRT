@@ -374,7 +374,19 @@
 		reduced.addEventListener('change', sync);
 		sync();
 	}
-	document.addEventListener('DOMContentLoaded', initScene);
+	// До входа доступны только флаги оформления. Меню и опрос служб не нужны.
+	window.dmMountEffects = function(sideLayer) {
+		const options = document.getElementById('dm-side')?.dataset;
+		if (!options || !window.L) return;
+		if (['aurora', 'stars', 'rain', 'web', 'leaves', 'fireflies', 'flows'].some(key => options[key] === '1'))
+			L.require('dementre-effects').then(effects => effects.mount(options, sideLayer));
+		if (options.snow === '1' || options.snowdrifts === '1')
+			L.require('dementre-snow').then(winter => winter.mount(options.snow === '1', options.snowdrifts === '1', sideLayer));
+	};
+	document.addEventListener('DOMContentLoaded', () => {
+		if (document.body.classList.contains('dm-auth')) window.dmMountEffects();
+		initScene();
+	});
 	document.addEventListener('visibilitychange', update);
 	window.addEventListener('pageshow', update);
 	update();
