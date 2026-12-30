@@ -7,24 +7,42 @@ const { format, trafficVolume, plot, chartFrame, timeGaps } = graph;
 
 function statistics() {
 	const rpcCall=(method,params=[])=>rpc.declare({object:'dementre.stats',method,params,reject:true,expect:{'':{}}});
-	const read=rpcCall('read'), history=rpcCall('history',['before']), reset=rpcCall('reset'), prune=rpcCall('prune'), purge=rpcCall('clean'), configure=rpcCall('configure',['seconds','keep','metrics','days']);
+	const read=rpcCall('read'), history=rpcCall('history',['before']), reset=rpcCall('reset'), prune=rpcCall('prune'), purge=rpcCall('clean'), configure=rpcCall('configure',['seconds','keep','metrics','days','months']);
 	const panel=E('div',{id:'dm-resources',class:'dm-advanced'});
 	const status=E('span',{role:'status'}), volume=E('strong'), totals=E('span'), month=E('span');
 	const mode=E('select',{'aria-label':'Сбор статистики'},['Выключен','В фоне · 10 с','В фоне · 1 мин','В фоне · 5 мин'].map((s,i)=>E('option',{value:String([-1,10,60,300][i])},[s])));
-	const days=E('select',{'aria-label':'Срок хранения статистики'},[1,3,7,14,30].map(n=>E('option',{value:String(n)},[n+(n===1?' день':n===3?' дня':' дней')])));
+	const amount=E('input',{type:'number',inputmode:'numeric',min:1,max:365,step:1,required:true,'aria-label':'Срок хранения статистики'});
+	const unit=E('select',{'aria-label':'Единица срока хранения'},[
+		E('option',{value:'days'},['Дни']),E('option',{value:'months'},['Месяцы'])
+	]);
+	const keepPeriod=E('button',{class:'btn',type:'button'},['Сохранить срок']);
+	const limit=E('span',{'aria-live':'polite'});
+	const autoClean=E('div',{class:'dm-res-tools dm-retention'},[
+		E('label',{},['Автоочистка',amount]),unit,keepPeriod,limit
+	]);
+	let savedDays=1,savedMonths=0,editing=false;
+	function periodHint() {
+		const monthly=unit.value==='months';
+		amount.max=monthly?'12':'365';
+		limit.textContent='Сейчас '+(savedMonths?savedMonths+' мес.':savedDays+' дн.')+' · '+(monthly?'от 1 до 12 месяцев':'от 1 до 365 дней');
+	}
+	amount.oninput=unit.onchange=()=>{ editing=true; periodHint(); };
+	const windows={60:'1 мин',600:'10 мин',1800:'30 мин',3600:'1 ч',86400:'1 день',604800:'1 неделя',month:'1 месяц'};
 	const scope=E('select',{'aria-label':'Период графиков'},[
-		E('option',{value:'recent'},['Последние замеры']),E('option',{value:'all'},['Вся история'])
+		E('option',{value:'recent'},['Последние замеры']),
+		...Object.entries(windows).map(([value,label])=>E('option',{value},[label])),
+		E('option',{value:'all'},['За весь период'])
 	]);
 	const coverage=E('small'), warning=E('small',{class:'dm-stat-warning',role:'alert',hidden:true});
 	const keep=E('input',{type:'checkbox'}), clear=E('button',{class:'btn',type:'button'},['Сбросить историю и трафик']);
 	const tiles=E('div',{class:'dm-tiles'}), charts=E('div',{class:'dm-res-grid'});
-	const note=E('small',{},['Роутер собирает данные даже при закрытой странице. Последние 240 замеров хранятся подробно, более ранние — как средние за час. При сокращении срока старые точки удаляются сразу. Снимок на диск сохраняется раз в 15 минут, если включено хранение после перезагрузки.']);
+	const note=E('small',{},['Роутер собирает данные даже при закрытой странице. Последние 240 замеров хранятся подробно, затем по часам, после 30 дней — по суткам. Замеры старше выбранного срока удаляются автоматически. Итоги трафика за месяц сохраняются. Снимок на диск сохраняется раз в 15 минут, если включено хранение после перезагрузки.']);
 	const timeControls=E('div',{class:'dm-res-tools dm-stat-controls'},[E('label',{},['Графики ',scope]),coverage]);
 	panel.append(E('section',{class:'dm-stat-head'},[E('h2',{},['Статистика']),
 		E('div',{},[month,volume,totals]),status,
 		E('div',{class:'dm-res-tools dm-stat-controls'},[
-			E('label',{},['Сбор ',mode]),E('label',{},['Хранить ',days]),E('label',{},[keep,' Хранить после перезагрузки'])
-		]),note,warning,timeControls
+			E('label',{},['Сбор ',mode]),E('label',{},[keep,' Хранить после перезагрузки'])
+		]),autoClean,note,warning,timeControls
 	]),tiles,charts);
 	const defaults=['cpu','cputemp','ram','latency'];
 	const groups=[
@@ -126,7 +144,7 @@ function statistics() {
 			if (!bar.hidden) bar.value=Math.min(100,Math.max(0,100*(n-min)/(max-min)));
 			else bar.removeAttribute('value');
 			sub.textContent=values.length?'Сред. '+format(values.reduce((a,b)=>a+b)/values.length)+' · Макс. '+format(Math.max(...values)):'Нет данных';
-			start.textContent=rows.length>1?'−'+duration(range):'';
+			start.textContent=windows[scope.value]?'−'+windows[scope.value]:rows.length>1?'−'+duration(range):'';
 			if (key==='cpu' && !values.length && rows.length===1) sub.textContent='Для расчёта нужны два замера.';
 			end.textContent=now?new Date(now).toLocaleTimeString('ru-RU'):'—';
 			legend.textContent=(key==='latency'?(latest?.dev || 'Аплинк'):group)+' · '+(Number.isFinite(n)?value.textContent:'Нет данных');
@@ -136,36 +154,39 @@ function statistics() {
 			plot(svg,rows,keys,range,now,unit==='%'?100:null,axis,unit,gaps);
 		};
 	});
-	let samples=[], archive=[], seconds=10;
+	let samples=[], archive=[], seconds=10, routerTime=0, cutoff=0;
 	function duration(ms) {
 		return ms<60000 ? format(ms/1000)+' с' : ms<3600000 ? format(ms/60000)+' мин' :
 			ms<86400000 ? format(ms/3600000)+' ч' : format(ms/86400000)+' дн.';
 	}
 	function drawHistory() {
-		const full=scope.value==='all';
-		let rows=(full?archive.concat(samples):samples).map(r=>({
+		const recent=scope.value==='recent';
+		let rows=archive.concat(samples).filter(r=>!cutoff || (r.t>=cutoff && r.t<=routerTime)).map(r=>({
 			...r,t:r.t*1000,maxGap:Math.max(20,(r.step || seconds)*1.6)*1000
 		}));
 		const gaps=timeGaps(rows);
-		if (!full && gaps.length) rows=rows.slice(rows.findIndex(row=>row.t===gaps.at(-1)[1]));
-		const now=rows.at(-1)?.t || 0;
-		const range=rows.length>1 ? now-rows[0].t : (rows[0]?.step || (seconds>0?seconds:10))*1000;
+		if (recent && gaps.length) rows=rows.slice(rows.findIndex(row=>row.t===gaps.at(-1)[1]));
+		const now=cutoff?routerTime*1000:rows.at(-1)?.t || 0;
+		const range=cutoff?now-cutoff*1000:rows.length>1 ? now-rows[0].t : (rows[0]?.step || (seconds>0?seconds:10))*1000;
 		const highlights=[...defaults,'signal','rsrp','temp',...selected].filter((k,i,list)=>k!=='volume' && selected.includes(k) && list.indexOf(k)===i).slice(0,4);
 		tiles.hidden=charts.hidden=timeControls.hidden=!highlights.length;
-		coverage.textContent=full ? 'Подробных замеров — '+samples.length+' · Почасовых — '+archive.length+
-			(gaps.length?' · Затенённые участки — паузы в сборе.':'') :
-			'Замеров — '+rows.length+(gaps.length?' · После паузы. Предыдущие замеры доступны в полной истории.':'');
-		for (const draw of metrics) draw(rows,now,range,highlights,full?gaps:[]);
+		const hourly=rows.filter(r=>r.step===3600).length, daily=rows.filter(r=>r.step===86400).length;
+		coverage.textContent=!rows.length ? 'Нет замеров за выбранный период.' : recent ?
+			'Замеров — '+rows.length+(gaps.length?' · После паузы. Предыдущие замеры доступны в полной истории.':'') :
+			'Подробных замеров — '+(rows.length-hourly-daily)+' · Почасовых — '+hourly+(daily?' · Суточных — '+daily:'')+
+			(gaps.length?' · Затенённые участки — паузы в сборе.':'');
+		for (const draw of metrics) draw(rows,now,range,highlights,recent?[]:gaps);
 	}
 	// В кэше только завершённые часы. Последний час меняется при каждом замере.
 	let cached=[], cacheKey='';
 	async function loadArchive(s) {
 		const latest=s.hours || [];
+		if (latest[0]?.t<cutoff) return [];
 		if (!(s.hourCount>1)) { cached=[]; cacheKey=''; return latest; }
-		const key=[s.oldest,s.hourCount,latest[0].first].join('/');
+		const key=[scope.value,s.oldest,s.hourCount,latest[0].first].join('/');
 		if (key!==cacheKey) {
 			let earlier=[], before=latest[0].t;
-			while (earlier.length+1<s.hourCount) {
+			while (before>cutoff && earlier.length+1<s.hourCount) {
 				const page=await history(String(before));
 				if (!page.hours?.length || page.hours[0].t>=before) break;
 				before=page.hours[0].t;
@@ -181,7 +202,7 @@ function statistics() {
 	async function refresh(action) {
 		if (busy) return;
 		clearTimeout(timer);
-		busy=scope.disabled=mode.disabled=days.disabled=keep.disabled=clear.disabled=discard.disabled=apply.disabled=clean.disabled=true;
+		busy=scope.disabled=mode.disabled=keepPeriod.disabled=keep.disabled=clear.disabled=discard.disabled=apply.disabled=clean.disabled=true;
 		let received=false;
 		try {
 			const data=await action();
@@ -208,8 +229,17 @@ function statistics() {
 			warning.hidden=!warning.textContent;
 			samples=s.rows;
 			if (action!==read) cacheKey='';
-			archive=scope.value==='all' ? await loadArchive(s) : [];
-			days.value=String(data.days || 1);
+			savedMonths=data.months || 0;
+			savedDays=savedMonths?0:data.days || 1;
+			if (!editing || action===savePeriod) {
+				editing=false;
+				unit.value=savedMonths?'months':'days';
+				amount.value=String(savedMonths || savedDays);
+			}
+			periodHint();
+			routerTime=data.now || samples.at(-1)?.t || Math.floor(Date.now()/1000);
+			cutoff=scope.value==='month'?data.monthCutoff:windows[scope.value]?routerTime-Number(scope.value):0;
+			archive=scope.value==='recent' ? [] : await loadArchive(s);
 			const age=data.now-samples.at(-1)?.t;
 			status.textContent=seconds<0?'Сбор выключен':data.pressure==='ram'||data.pressure==='tmp'?'Пауза':
 				!samples.length?'Ожидание первого замера':age<0?'Ожидание синхронизации часов':
@@ -224,13 +254,25 @@ function statistics() {
 				action===read ? 'Не удалось получить данные роутера. Повтор через 10 секунд.' :
 				'Не удалось выполнить действие. Повторите попытку.';
 		} finally {
-			busy=scope.disabled=mode.disabled=days.disabled=keep.disabled=clear.disabled=discard.disabled=apply.disabled=false;
+			busy=scope.disabled=mode.disabled=keepPeriod.disabled=keep.disabled=clear.disabled=discard.disabled=apply.disabled=false;
 			clean.disabled=!trash;
 			if (!document.hidden && panel.isConnected)
 				timer=setTimeout(()=>refresh(read),10000);
 		}
 	}
-	function save() { return configure(mode.value,keep.checked,selection().join(','),days.value); }
+	function save() { return configure(mode.value,keep.checked,selection().join(','),String(savedDays),String(savedMonths)); }
+	function savePeriod() {
+		const monthly=unit.value==='months';
+		return configure(mode.value,keep.checked,selected.join(','),monthly?'0':amount.value,monthly?amount.value:'0');
+	}
+	keepPeriod.onclick=()=>{
+		if (!amount.reportValidity()) return;
+		const monthly=unit.value==='months', n=Number(amount.value);
+		if ((savedMonths?savedMonths*31:savedDays)>(monthly?n*28:n) &&
+			!(monthly && n===savedMonths) && !confirm('При сокращении срока старые замеры будут удалены сразу. Сохранить срок?')) return;
+		amount.value=String(n);
+		refresh(savePeriod);
+	};
 	apply.onclick=()=>{
 		if (!selection().length) {
 			feedback.textContent='Выберите хотя бы один показатель. Чтобы остановить опрос, выключите сбор.';
@@ -244,14 +286,14 @@ function statistics() {
 		if (dirty) { controls.open=true; feedback.textContent='Сначала примените или отмените выбор.'; return; }
 		if (confirm('Удалить историю всех отключённых показателей, включая месячный итог, если он отключён?')) refresh(prune);
 	};
-	mode.onchange=keep.onchange=days.onchange=()=>refresh(()=>configure(mode.value,keep.checked,selected.join(','),days.value));
+	mode.onchange=keep.onchange=()=>refresh(()=>configure(mode.value,keep.checked,selected.join(','),String(savedDays),String(savedMonths)));
 	clear.onclick=()=>{ if (confirm('Удалить историю расширенного мониторинга и обнулить трафик за месяц?')) refresh(reset); };
 	function resume() {
 		clearTimeout(timer);
 		if (!document.hidden && panel.isConnected) refresh(read);
 	}
 	setTimeout(()=>refresh(read),0);
-	scope.disabled=mode.disabled=days.disabled=keep.disabled=clear.disabled=discard.disabled=apply.disabled=clean.disabled=true;
+	scope.disabled=mode.disabled=keepPeriod.disabled=keep.disabled=clear.disabled=discard.disabled=apply.disabled=clean.disabled=true;
 	document.addEventListener('visibilitychange',resume);
 	return panel;
 }

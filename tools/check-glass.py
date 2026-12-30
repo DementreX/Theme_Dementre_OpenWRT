@@ -23,6 +23,9 @@ html = """<!DOCTYPE html><html lang="ru" data-darkmode="true">
 <script>window.TR = {};</script>
 <script src="/luci-static/resources/cbi.js"></script>
 <body class="dm-admin" data-page="admin-dementre-settings">
+<nav id="topmenu" style="position:fixed;left:-500px">
+<details open><summary><svg data-dm-tone="1"></svg>Система</summary>
+<a aria-current="page"><svg data-dm-tone="1"></svg>Обзор</a></details></nav>
 <div id="maincontent" class="container">
 <script src="/luci-static/resources/luci.js"></script>
 <script>
@@ -92,7 +95,7 @@ with sync_playwright() as pw:
             return css.backgroundColor === 'rgba(0, 0, 0, 0)' && css.backgroundImage === 'none'
                 && css.boxShadow === 'none' && css.borderTopWidth === '0px';
         }""")
-        for tab, count in [('appearance', 4), ('graphics', 5), ('sidebar', 3)]:
+        for tab, count in [('appearance', 4), ('graphics', 5), ('sidebar', 5)]:
             cards = page.locator(f'#cbi-dementre-main > [data-tab="{tab}"] > :is(.dm-appearance-block, .cbi-value)')
             assert cards.count() == count
             assert cards.evaluate_all("""els => els.every(e =>
@@ -126,6 +129,38 @@ with sync_playwright() as pw:
     page.set_viewport_size({"width":320, "height":844})
     def tab(name):
         page.locator(f'li[data-tab="{name}"] a').click()
+    # Общие стили, анимация, корректное отображение раскрытого раздела.
+    tab('sidebar')
+    nav = page.locator('#topmenu')
+    motion = page.locator('[data-name="icon_motion"] input[type=checkbox]')
+    expect(nav).to_have_attribute('data-icon-style','classic')
+    expect(motion).not_to_be_checked()
+    expect(page.locator('.dm-icon-demo svg')).to_have_count(18)
+    for width in (320,390,1366):
+        page.set_viewport_size({"width":width, "height":844})
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+        assert page.locator('.dm-icon-demo').evaluate_all('els => els.every(e => e.clientWidth > 0 && e.scrollWidth <= e.clientWidth)')
+    assert page.locator('.dm-icon-styles').evaluate("e => getComputedStyle(e).gridTemplateColumns.split(' ').length === 3")
+    for style in ('bold','duo','colors','neon','tiles'):
+        page.locator(f'[data-name="icon_style"] input[value="{style}"]').check()
+        expect(nav).to_have_attribute('data-icon-style',style)
+        sample = page.locator(f'.dm-icon-demo[data-icon-style="{style}"] svg').nth(1)
+        prop = 'strokeWidth' if style == 'bold' else 'color'
+        assert nav.locator('summary svg').evaluate('e=>getComputedStyle(e).'+prop) == sample.evaluate('e=>getComputedStyle(e).'+prop), style
+    motion.check()
+    expect(nav.locator('a svg')).to_have_css('animation-name','dm-icon-pulse')
+    page.emulate_media(reduced_motion="reduce")
+    expect(nav.locator('a svg')).to_have_css('animation-name','none')
+    page.emulate_media(reduced_motion="no-preference")
+    previous = motion.element_handle()
+    page.get_by_role('button',name='Save',exact=True).click()
+    page.wait_for_function('e => !e.isConnected',arg=previous)
+    assert values['icon_style']=='tiles' and values['icon_motion']=='1'
+    page.reload()
+    tab('sidebar')
+    expect(nav).to_have_attribute('data-icon-style','tiles')
+    expect(motion).to_be_checked()
+    page.set_viewport_size({"width":320,"height":844})
     expect(page.locator('li[data-tab="graphics"] a')).to_have_text('Графика')
     assert page.locator('#cbi-dementre-main > [data-tab="graphics"] .dm-appearance-block h3').all_text_contents() == ['Фоны','Цветовая гамма','Кнопки','Тумблеры','Переключатели вариантов']
     assert page.locator('#cbi-dementre-main > [data-tab="appearance"] [data-name="wallpaper"]').count() == 0
@@ -505,5 +540,19 @@ with sync_playwright() as pw:
     assert palette(60) == morning
     assert palette(60) == night
     assert palette(180) == night
+    # Меню на ПК использует акцент стиля и оставляет место для захвата мышью.
+    assert clock.evaluate("""() => {
+        const side=document.createElement('aside');
+        side.id='dm-side';
+        document.body.append(side);
+        const colors=new Set();
+        for (const skin of Object.keys(window.dmStyles)) {
+            document.dispatchEvent(new CustomEvent('dm-skin',{detail:skin}));
+            const thumb=getComputedStyle(side,'::-webkit-scrollbar-thumb');
+            if (thumb.borderWidth!=='3px' || getComputedStyle(side,'::-webkit-scrollbar').width!=='12px') return false;
+            colors.add(thumb.backgroundColor);
+        }
+        return colors.size>1;
+    }""")
     browser.close()
 print("Режимы темы, смена времени суток, фоны, карточки плагинов, предпросмотр, крайние значения, сброс и сохранение прозрачности проверены")

@@ -1,4 +1,4 @@
-// Храним 240 подробных замеров и почасовую историю. Счётчики месяца независимы от окна графиков.
+// Храним 240 подробных замеров и архив по часам и дням. Счётчики месяца независимы от окна графиков.
 const live='/var/run/dementre-stats.json', disk='/etc/dementre-stats.json', period='/etc/dementre-period';
 function parse(s) {
 	try { return json(s); } catch (e) { return {}; }
@@ -180,9 +180,26 @@ function modem(row) {
 	}
 }
 const retention='/etc/dementre-retention';
-const periods=['1','3','7','14','30'];
-let days=fs.readfile(retention) || '1';
-if (index(periods,days)<0) days='1';
+// Число без суффикса совместимо с ранее сохранённым сроком в днях.
+function validPeriod(value) {
+	return type(value)=='string' && (match(value,/^[1-9][0-9]{0,2}$/) && int(value)<=365 ||
+		match(value,/^([1-9]|1[0-2])m$/));
+}
+let lifetime=fs.readfile(retention);
+if (!validPeriod(lifetime)) lifetime='1';
+
+function oldestTime(now,days,months) {
+	if (!months) return now-days*86400;
+	// Сохраняем время UTC. Для 31 марта месяц назад — последний день февраля.
+	let date=gmtime(now), day=date.mday;
+	date.mon-=months;
+	if (date.mon<1) { date.mon+=12; date.year--; }
+	date.mon++;
+	date.mday=0;
+	let last=gmtime(timegm(date));
+	last.mday=min(day,last.mday);
+	return timegm(last);
+}
 const logs=[live,disk,period,selection,retention];
 
 function cleanTemp() {
@@ -206,28 +223,50 @@ function lowSpace(dir) {
 
 // Старые замеры усредняем по часам. У каждого показателя свой счётчик
 // наблюдений, поэтому пропущенные значения не превращаются в нули.
-function archive(state,row) {
-	let point=state.hours[-1];
-	if (!point || int(point.t/3600)!=int(row.t/3600)) {
-		point={t:row.t, first:row.t, step:3600};
-		push(state.hours,point);
-		state.bucket={};
-	}
+function accumulate(point,row,bucket) {
 	point.t=row.t;
 	for (let k,v in row) {
-		if (k=='t' || k=='step') continue;
+		if (k=='t' || k=='first' || k=='step') continue;
 		if (k=='dev' || k=='other') {
 			if (!point[k]) point[k]=v;
 			else if (point[k]!=v) point[k]='Разные аплинки';
 			continue;
 		}
 		if (v==null) continue;
-		let b=state.bucket[k] ??= {sum:0,count:0};
+		let b=bucket[k] ??= {sum:0,count:0};
 		b.sum+=v;
 		b.count++;
 		let avg=b.sum*1.0/b.count;
 		point[k]=int(avg*100+(avg<0?-0.5:0.5))/100.0;
 	}
+}
+
+function archive(state,row) {
+	let point=state.hours[-1];
+	if (!point || point.step!=3600 || int(point.t/3600)!=int(row.t/3600)) {
+		point={t:row.t, first:row.t, step:3600};
+		push(state.hours,point);
+		state.bucket={};
+	}
+	accumulate(point,row,state.bucket);
+}
+
+// Объединяем только завершённые сутки, чтобы архив за год оставался небольшим.
+function compact(hours,now) {
+	let end=(int(now/86400)-30)*86400, offset=0;
+	while (hours[offset]?.step==86400) offset++;
+	if (!hours[offset] || hours[offset].t>=end) return hours;
+	let result=slice(hours,0,offset), point, bucket;
+	for (; offset<length(hours) && hours[offset].t<end; offset++) {
+		let row=hours[offset];
+		if (!point || int(row.t/86400)!=int(point.t/86400)) {
+			point={t:row.t, first:row.first ?? row.t, step:86400};
+			push(result,point);
+			bucket={};
+		}
+		accumulate(point,row,bucket);
+	}
+	return [...result,...slice(hours,offset)];
 }
 
 let now=time(), mode=ARGV[0], keep=!!fs.stat(disk);
@@ -268,8 +307,15 @@ if (mode=='prune') {
 if (mode=='clean') { cleanTemp(); mode='read'; }
 if (mode=='configure') {
 	let cfg=json(fs.stdin.read('all'));
-	let nextDays=cfg.days ?? days;
-	if (index(periods,nextDays)<0) exit(1);
+	let nextPeriod=lifetime;
+	if (cfg.months!=null && cfg.months!='0') {
+		if (type(cfg.months)!='string' || (cfg.days!=null && cfg.days!='0')) exit(1);
+		nextPeriod=cfg.months+'m';
+	} else if (cfg.days!=null) {
+		if (type(cfg.days)!='string' || !match(cfg.days,/^[0-9]+$/)) exit(1);
+		nextPeriod=cfg.days;
+	}
+	if (!validPeriod(nextPeriod)) exit(1);
 	if (index(['-1','0','10','60','300'],cfg.seconds)<0 || type(cfg.keep)!='bool') exit(1);
 	if (cfg.metrics!=null) {
 		if (type(cfg.metrics)!='string' || length(cfg.metrics)>512) exit(1);
@@ -290,20 +336,26 @@ if (mode=='configure') {
 	}
 	if (seconds>0) for (let row in state.rows) row.step ??= seconds;
 	seconds=cfg.seconds=='0' ? 10 : int(cfg.seconds);
-	if (days!=nextDays) { days=nextDays; write(retention,days); }
+	if (lifetime!=nextPeriod) { lifetime=nextPeriod; write(retention,lifetime); }
 	if (fs.readfile(period)!=''+seconds) write(period,''+seconds);
 	if (keep && !cfg.keep && !fs.unlink(disk)) exit(1);
 	keep=cfg.keep;
 }
 // Проверяем срок при каждом просмотре, после смены настроек и в фоне.
-let cutoff=now-int(days)*86400;
+let months=match(lifetime,/m$/) ? int(substr(lifetime,0,-1)) : 0;
+let days=months ? 0 : int(lifetime);
+let cutoff=oldestTime(now,days,months);
 let expired=false;
 for (let name in ['rows','hours']) {
 	let data=state[name], n=0;
 	while (n<length(data) && (data[n].first ?? data[n].t)<cutoff) n++;
 	if (n) { state[name]=slice(data,n); expired=true; }
 }
-// Не передаём весь месяц каждый раз при обновлении страницы.
+if (mode!='read' && mode!='history' && (months>0 || days>30)) {
+	let compacted=compact(state.hours,now);
+	if (compacted!==state.hours) { state.hours=compacted; expired=true; }
+}
+// Не передаём весь архив каждый раз при обновлении страницы.
 // Листаем от последней точки назад, независимо от сдвига начала истории.
 if (mode=='history') {
 	let before=json(fs.stdin.read('all')).before;
@@ -314,7 +366,7 @@ if (mode=='history') {
 	print(sprintf('%J',{hours:slice(state.hours,start,end)}));
 	exit(0);
 }
-if (!length(state.hours)) delete state.bucket;
+if (!length(state.hours) || state.hours[-1].step==86400) delete state.bucket;
 let paused=false, diskLow=false, tmpLow=false;
 if (mode!='read') {
 	tmpLow=lowSpace('/tmp');
@@ -414,4 +466,4 @@ let trash=0;
 for (let file in logs) trash+=fs.stat(file+'.new')?.size || 0;
 const stats={rows:state.rows,hours:length(state.hours)?[state.hours[-1]]:[],
 	hourCount:length(state.hours),oldest:state.hours[0]?.t,month:state.month,rx:state.rx,tx:state.tx};
-print(sprintf('%J',{seconds,days:int(days),keep,stats,now,pressure:state.pressure,enabled,trash,ramBytes:fs.stat(live)?.size || 0,diskBytes:fs.stat(disk)?.size || 0}));
+print(sprintf('%J',{seconds,days,months,keep,stats,now,monthCutoff:oldestTime(now,0,1),pressure:state.pressure,enabled,trash,ramBytes:fs.stat(live)?.size || 0,diskBytes:fs.stat(disk)?.size || 0}));

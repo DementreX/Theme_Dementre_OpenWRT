@@ -145,11 +145,13 @@ no_modem=False
 interrupted=False
 interval=60
 retention_days=1
+retention_months=0
+clock_offset=0
 methods=[]
 fail_save = False
 
 def rpc(request):
-    global router_layout,selected_stats,trash,interval,retention_days
+    global router_layout,selected_stats,trash,interval,retention_days,retention_months
     params = request.get('params',[])
     result = {}
     if len(params)>=4:
@@ -160,6 +162,7 @@ def rpc(request):
                 selected_stats=params[3]['metrics'].split(',')
                 interval=int(params[3]['seconds'])
                 retention_days=int(params[3]['days'])
+                retention_months=int(params[3]['months'])
             if method == 'clean':
                 trash=0
             rows = [dict(t=1798100000+i*60,dev='wan',other='wwan',secondary=30+i%7,latency=50+i%12,cpu=30,ram=75,cputemp=59,signal=65+i%8,
@@ -172,7 +175,8 @@ def rpc(request):
                 rows=[dict(t=1798100000,step=10,ram=77,cpu=5)]+[
                     dict(t=1798105476+i*10,step=10,dev='wan' if i==0 else 'wwan',ram=80+i,cpu=None if not i else 5+i)
                     for i in range(3)]
-            result = dict(enabled=selected_stats,trash=trash,seconds=interval,days=retention_days,keep=False,stats=dict(hours=hours,hourCount=2 if interrupted else 0,month='2026-12',rx=90000000000,tx=31000000000,rows=rows))
+            result = dict(enabled=selected_stats,trash=trash,seconds=interval,days=retention_days,months=retention_months,
+                          now=rows[-1]['t']+clock_offset,monthCutoff=rows[-1]['t']+clock_offset-30*86400,keep=False,stats=dict(hours=hours,hourCount=2 if interrupted else 0,month='2026-12',rx=90000000000,tx=31000000000,rows=rows))
             if method=='history':
                 assert params[3]['before']==str(1798100000-7200)
                 result={'hours':[dict(t=1798100000-10800,step=3600,ram=67,cpu=5)]}
@@ -229,6 +233,14 @@ def route(r):
             if file.is_file():
                 return r.fulfill(path=file)
     return r.fulfill(json={})
+
+
+def check_full_width(page):
+    assert page.locator('#dm-resources').evaluate("""panel => {
+        const widgets = panel.querySelectorAll('.dm-res-overview, .dm-res-grid, .dm-res-more');
+        return [...widgets].every(group => [...group.children].every(card =>
+            card.hidden || Math.abs(card.getBoundingClientRect().width - panel.clientWidth) <= 1));
+    }""")
 
 
 with sync_playwright() as pw:
@@ -293,6 +305,7 @@ with sync_playwright() as pw:
     for width in [320,390,768,1366]:
         page.set_viewport_size(dict(width=width,height=900))
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), width
+        check_full_width(page)
     delay=page.get_by_label('Интервал замера трафика')
     motion=page.get_by_label('Анимация скорости')
     expect(delay).to_have_value('250')
@@ -340,6 +353,7 @@ with sync_playwright() as pw:
     expect(page.locator('[data-dm-widget="combined"] svg path')).to_have_count(3)
     page.locator('.dm-res-combined .dm-probe').press('End')
     expect(page.locator('.dm-res-combined output')).to_contain_text('RAM 75 %')
+    check_full_width(page)
     expect(page.locator('[data-dm-widget="core-panel"]')).to_contain_text('Ядро 1')
     expect(page.locator('[data-dm-widget="ring-flash"]')).to_contain_text('1 / 2 GiB')
     expect(page.locator('[data-dm-widget="ring-ram"]')).to_contain_text('192 MiB / 256 MiB')
@@ -369,6 +383,7 @@ with sync_playwright() as pw:
     for width in [320,390,768,1366]:
         page.set_viewport_size(dict(width=width,height=900))
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), width
+        check_full_width(page)
     widgets.click()
     page.get_by_role('button',name='Отключить все',exact=True).click()
     page.get_by_role('button',name='Сохранить',exact=True).click()
@@ -479,7 +494,7 @@ with sync_playwright() as pw:
     expect(cpu.locator('.dm-sample-gap')).to_have_count(0)
     # Смена способа отрисовки не затрагивает сохранённые значения.
     assert 'history' not in methods
-    graphs.select_option('all')
+    graphs.select_option(label='За весь период')
     expect(cpu.locator('.dm-sample-gap')).to_have_count(2)
     expect(ram.locator('path.dm-isolated')).to_have_count(1)
     expect(advanced.locator('.dm-stat-controls small')).to_contain_text('Почасовых — 2')
@@ -490,7 +505,7 @@ with sync_playwright() as pw:
         shape=ram.locator('path.dm-res-in').first.get_attribute('d')
         assert ('H' in shape) == (kind=='steps'), (kind,shape)
         expect(ram.locator('linearGradient')).to_have_count(int(kind in ['area','theme']))
-        graphs.select_option('all')
+        graphs.select_option(label='За весь период')
         expect(cpu.locator('.dm-sample-gap')).to_have_count(2)
         expect(ram.locator('path.dm-isolated')).to_have_count(1)
         assert stats.evaluate('document.documentElement.scrollWidth <= innerWidth'), (card,kind)
@@ -508,18 +523,45 @@ with sync_playwright() as pw:
         assert stats.evaluate('document.documentElement.scrollWidth <= innerWidth'), width
         if os.getenv('DM_PREVIEW'):
             ram.screenshot(path=f'/tmp/resumed{width}.png')
-    retention=advanced.get_by_role('combobox',name='Срок хранения статистики')
-    retention.select_option('30')
-    expect(retention).to_be_enabled()
+    for value, label in [('60','1 мин'),('600','10 мин'),('1800','30 мин'),('3600','1 ч'),
+                         ('86400','1 день'),('604800','1 неделя'),('month','1 месяц')]:
+        graphs.select_option(value)
+        expect(cpu.locator('.dm-res-axis span').first).to_have_text('−'+label)
+        expect(cpu.locator('.dm-sample-gap')).to_have_count(0 if value in ('60','600','1800','3600') else 2)
+        assert stats.evaluate('document.documentElement.scrollWidth <= innerWidth')
+    clock_offset=90
+    graphs.select_option('60')
+    expect(advanced.get_by_text('Нет замеров за выбранный период.')).to_be_visible()
+    expect(cpu.locator('path.dm-res-in')).to_have_attribute('d','')
+    clock_offset=0
+    graphs.select_option('recent')
+    retention=advanced.get_by_role('spinbutton',name='Срок хранения статистики')
+    unit=advanced.get_by_role('combobox',name='Единица срока хранения')
+    save_time=advanced.get_by_role('button',name='Сохранить срок')
+    expect(save_time).to_be_enabled()
+    retention.fill('30')
+    save_time.click()
+    expect(save_time).to_be_enabled()
     assert retention_days==30
     stats.reload()
     expect(retention).to_have_value('30')
+    unit.select_option('months')
+    retention.fill('13')
+    save_time.click()
+    assert not retention.evaluate('el=>el.validity.valid') and retention_months==0
+    retention.fill('12')
+    save_time.click()
+    expect(save_time).to_be_enabled()
+    assert retention_months==12
+    stats.reload()
+    expect(retention).to_have_value('12')
+    expect(unit).to_have_value('months')
     mode=advanced.get_by_role('combobox',name='Сбор статистики')
     mode.select_option('-1')
     expect(advanced.locator('.dm-stat-head [role=status]')).to_have_text('Сбор выключен')
     mode.select_option('10')
     expect(advanced.locator('.dm-stat-head [role=status]')).to_have_text('Фоновый сбор')
-    assert interval==10 and 'sample' not in methods
+    assert interval==10 and 'sample' not in methods and retention_months==12
     stats.close()
     assert not errors, errors
     browser.close()

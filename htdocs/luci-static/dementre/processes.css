@@ -1,0 +1,148 @@
+/* Список процессов LuCI. Высота строки не зависит от длины команды. */
+#maincontent #dm-processes {
+	padding: 0;
+	overflow: hidden;
+	container-type: inline-size;
+	color: var(--dm-text);
+	font-variant-numeric: tabular-nums;
+}
+#dm-processes .dp-tools, #dm-processes .dp-actions {
+	display: flex;
+	align-items: center;
+	gap: 8px;
+	flex-wrap: wrap;
+}
+#dm-processes .dp-tools { padding: 14px 16px; }
+#dm-processes .dp-tools h2 {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	margin: 0 auto 0 0;
+	font-size: 20px;
+}
+#dm-processes .dp-count {
+	color: var(--accent);
+	background: var(--dm-selected);
+	font-size: 13px;
+	font-weight: 600;
+	line-height: 1.5;
+	padding: 2px 9px;
+	border-radius: 12px;
+}
+#dm-processes .dp-tools input { width: min(295px,100%); min-height: 36px; margin: 0; }
+#dm-processes .btn { min-height: 36px; margin: 0; padding: 6px 12px; }
+#dm-processes .dp-scroll {
+	max-height: 58vh;
+	max-height: clamp(210px, 100dvh - 345px, 75dvh);
+	overflow: auto;
+	border-block: 1px solid var(--line);
+	overscroll-behavior: contain;
+}
+#dm-processes table {
+	width: 100%;
+	table-layout: fixed;
+	border-spacing: 0;
+	border-collapse: separate;
+	margin: 0;
+}
+#dm-processes th, #dm-processes td {
+	box-sizing: border-box;
+	font-size: 14px;
+	padding: 8px 12px;
+	line-height: 1.4;
+	text-align: left;
+	border: 0;
+	border-bottom: 1px solid var(--line);
+	color: inherit;
+	white-space: nowrap;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+#dm-processes th {
+	position: sticky;
+	top: 0;
+	z-index: 1;
+	padding: 0;
+	vertical-align: bottom;
+	background: var(--dm-row);
+	color: var(--ink);
+}
+#dm-processes .dp-pid { width: 10%; }
+#dm-processes .dp-owner { width: 17%; }
+#dm-processes .dp-state { width: 19%; }
+#dm-processes .dp-cpu { width: 12%; }
+#dm-processes .dp-ram { width: 15%; }
+#maincontent #dm-processes th button.dp-sort {
+	display: block;
+	width: 100%;
+	height: auto;
+	text-align: inherit;
+	font: inherit;
+	font-size: 13px;
+	font-weight: 600;
+	line-height: 1.35;
+	color: inherit !important;
+	margin: 0;
+	padding: 8px 12px;
+	background: transparent !important;
+	border: 0 !important;
+	border-radius: 0 !important;
+	box-shadow: none !important;
+}
+#maincontent #dm-processes th button.dp-sort:hover { background: var(--dm-hover) !important; }
+#dm-processes th strong { display: block; font-size: 18px; font-weight: 600; }
+#dm-processes th[aria-sort=ascending] button::after { content: ' ↑'; }
+#dm-processes th[aria-sort=descending] button::after { content: ' ↓'; }
+#dm-processes th:not([aria-sort=none]) { color: var(--accent); box-shadow: inset 0 -2px var(--accent); }
+#dm-processes :is(.dp-cpu, .dp-ram, .dp-metric) {
+	text-align: right;
+	border-inline-start: 1px solid var(--line);
+}
+#dm-processes td.dp-metric { background: color-mix(in srgb, var(--accent) var(--heat,0%), transparent); }
+#dm-processes tbody tr[data-pid] { cursor: pointer; }
+#dm-processes tbody tr[data-pid]:hover { background: var(--dm-hover); }
+#maincontent #dm-processes tbody tr[aria-selected=true] {
+	background: var(--dm-selected) !important;
+	color: var(--ink) !important;
+	box-shadow: none !important;
+	border-radius: 0 !important;
+}
+#dm-processes tr[aria-selected=true] .dp-active { color: inherit; }
+#dm-processes tr[aria-selected=true] td:first-child { box-shadow: inset 3px 0 var(--accent); font-weight: 650; }
+#dm-processes tr:focus-visible, #dm-processes .dp-sort:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+#dm-processes .dp-active { color: var(--dm-ok,var(--accent)); }
+#dm-processes .dp-detail, #dm-processes .dp-message:not(:empty) {
+	padding: 12px 16px;
+	font-size: 13px;
+	line-height: 1.45;
+	color: var(--dm-label);
+}
+#dm-processes .dp-summary { overflow-wrap: anywhere; max-height: 6em; overflow-y: auto; }
+#dm-processes .dp-summary strong { color: var(--ink); }
+#dm-processes .dp-actions:not(:empty) { margin-top: 10px; }
+@container (max-width: 760px) {
+	#dm-processes .dp-tools input { order: 2; width: 100%; }
+	#dm-processes tr > :nth-child(4) { display: none; }
+	#dm-processes .dp-owner { width: 19%; }
+	#dm-processes .dp-pid { width: 14%; }
+	#dm-processes .dp-cpu { width: 15%; }
+	#dm-processes .dp-ram { width: 20%; }
+}
+@container (max-width: 550px) {
+	#dm-processes tr > :nth-child(3) { display: none; }
+	#dm-processes .dp-tools, #dm-processes .dp-detail { padding: 10px; }
+	#dm-processes .dp-tools h2 { font-size: 17px; gap: 6px; }
+	#dm-processes .dp-tools .btn { font-size: 13px; padding: 5px 8px; }
+	#dm-processes .dp-tools input { font-size: 16px; }
+	#dm-processes .dp-actions button { flex: 1 1 auto; }
+	#dm-processes .dp-pid { width: 18%; }
+	#dm-processes .dp-cpu { width: 18%; }
+	#dm-processes .dp-ram { width: 28%; }
+	#maincontent #dm-processes th button.dp-sort, #dm-processes td { font-size: 12px; padding: 10px 5px; }
+	#dm-processes th strong { font-size: 15px; }
+}
+@container (max-width: 335px) {
+	#dm-processes .dp-tools h2 { width: 100%; }
+	#dm-processes .dp-tools .btn { flex: 1; }
+	#dm-processes .dp-ram { width: 30%; }
+}

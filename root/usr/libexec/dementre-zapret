@@ -2,8 +2,9 @@
 # Только установка панели для LuCI. Клиент не передаёт адрес, путь или команду.
 umask 077
 export LC_ALL=C
-url='https://raw.githubusercontent.com/StressOzz/Zapret-Manager/08d415d4ba1aaa57d139b20f0977a2f452ef706d/ZapretManager_LuCI.sh'
-digest='ff79bbfbc178d1c5f4dc782c019909fbb47cc888acb2b7e6a8df19c05f9a549e'
+repo=StressOzz/Zapret-Manager
+api=https://api.github.com/repos/$repo
+script=ZapretManager_LuCI.sh
 menu=/usr/share/luci/menu.d/luci-app-zapret-manager.json
 backend=/opt/zapret-manager-luci/backend.sh
 plugin=/usr/libexec/rpcd/zapret-manager
@@ -34,18 +35,55 @@ free_kb() {
 	df -kP "$1" 2>/dev/null | awk 'NR == 2 {print $4+0}'
 }
 
+make_work() {
+	work=$(mktemp -d /tmp/dementre-zm.XXXXXX) || "$1" space
+	trap 'rm -rf "$work"' EXIT
+}
+
+# Releases содержит установщик для Windows. Автор публикует LuCI в main.
+# Берём только последнее изменение этого файла с подтверждённой GitHub подписью.
+find_latest() {
+	meta="$work/commit.json"
+	(ulimit -f 128 && uclient-fetch -q -T 10 -U Dementre-LuCI -O "$meta" \
+		"$api/commits?sha=main&path=$script&per_page=1") 2>/dev/null || "$1" network
+	rev=$(jsonfilter -i "$meta" -e '@[0].sha' 2>/dev/null)
+	case "$rev" in *[!0-9a-f]*) "$1" unverified ;; esac
+	[ "${#rev}" = 40 ] &&
+		[ "$(jsonfilter -i "$meta" -e '@[0].author.id' 2>/dev/null)" = 131419324 ] &&
+		[ "$(jsonfilter -i "$meta" -e '@[0].commit.verification.verified' 2>/dev/null)" = true ] ||
+		"$1" unverified
+	# Обычно заголовок коммита — vX.Y. При ином формате покажем идентификатор.
+	version=$(jsonfilter -i "$meta" -e '@[0].commit.message' 2>/dev/null |
+		sed -n '1s/^v\{0,1\}\([0-9][0-9]*\(\.[0-9][0-9]*\)\{1,3\}\)$/\1/p')
+}
+
+# Автор не публикует отдельную сумму. Сверяем содержимое из двух точек GitHub
+# для одной и той же ревизии, используя место только под одну копию.
+download_panel() {
+	file="$work/install.sh"
+	(ulimit -f 16384 && uclient-fetch -q -T 45 -U Dementre-LuCI -O "$file" \
+		--header='Accept: application/vnd.github.raw+json' "$api/contents/$script?ref=$rev") || finish network
+	digest=$(sha256sum "$file") || finish checksum
+	rm -f "$file" || finish space
+	(ulimit -f 16384 && uclient-fetch -q -T 45 -U Dementre-LuCI -O "$file" \
+		"https://raw.githubusercontent.com/$repo/$rev/$script") || finish network
+	sum=$(sha256sum "$file") || finish checksum
+	[ "$sum" = "$digest" ] || finish checksum
+	actual=$(head -c 512 "$file" | sed -n '3s/^# Version: \([0-9][0-9]*\(\.[0-9][0-9]*\)\{1,3\}\)$/\1/p')
+	[ -n "$actual" ] && [ "${version:-$actual}" = "$actual" ] &&
+		[ "$(head -n 1 "$file")" = '#!/bin/sh' ] && sh -n "$file" || finish unverified
+}
+
 install_panel() {
 	# Дескрипторы блокировок передаются из родительского процесса.
 	flock -n 9 && flock -n 8 || exit 1
 	present && finish existing
 	[ "$(free_kb /tmp)" -ge 10240 ] && [ "$(free_kb /)" -ge 7168 ] || finish space
-	work=$(mktemp -d /tmp/dementre-zm.XXXXXX) || finish space
-	trap 'rm -rf "$work"' EXIT
+	make_work finish
 	trap 'finish failed' INT TERM
-	file="$work/install.sh"
-	(ulimit -f 12288 && uclient-fetch -q -T 45 -O "$file" "$url") || finish network
-	sum=$(sha256sum "$file") || finish checksum
-	[ "${sum%% *}" = "$digest" ] || finish checksum
+	find_latest finish
+	[ -z "$expected" ] || [ "$rev" = "$expected" ] || finish changed
+	download_panel
 	present && finish existing
 
 	# Штатный параметр установщика отключает отдельный сервер Web UI.
@@ -59,40 +97,47 @@ install_panel() {
 	fi
 	# Отключаем отправку статистики на время установки.
 	(umask 022; ZM_NO_STATS=1 sh "$file" flash) 8>&- 9>&- || finish failed
-	ready || finish incomplete
+	ready && grep -Fqx "ZM_VERSION=\"$actual\"" "$backend" || finish incomplete
 	finish installed
 }
 
 [ "$#" = 1 ] || reply invalid
 case "$1" in
-	worker) install_panel; exit 1 ;;
-	status|install) ;;
+	worker) read -r _ expected < "$state" || exit 1; install_panel; exit 1 ;;
+	status|latest|install) ;;
 	*) reply invalid ;;
 esac
 exec 9>>/var/lock/dementre-zapret.lock
 flock -n 9 || reply running
-if [ "$1" = status ]; then
-	result=$(cat "$state" 2>/dev/null)
-	case "$result" in
-		space|network|checksum|conflict|failed|incomplete) reply "$result" ;;
-		running) reply failed ;;
-	esac
-	if present; then
-		ready && reply installed
-		reply existing
-	fi
-	reply absent
-fi
-
 if present; then
+	[ "$1" = status ] && [ "$(cat "$state" 2>/dev/null)" = incomplete ] && reply incomplete
 	ready && reply installed
 	reply existing
 fi
+if [ "$1" = status ]; then
+	read -r result _ 2>/dev/null < "$state"
+	case "$result" in
+		space|network|checksum|unverified|changed|conflict|failed|incomplete) reply "$result" ;;
+		running) reply failed ;;
+	esac
+	reply absent
+fi
+if [ "$1" = latest ]; then
+	make_work reply
+	find_latest reply
+	echo "available $rev" > "$state" || reply space
+	printf '{"status":"available","revision":"%s","version":"%s"}\n' "$rev" "$version"
+	exit 0
+fi
+
 # Запрещаем параллельную установку темы и панели.
 exec 8>>/var/lock/dementre-update.lock
 flock -n 8 || reply busy
 command -v setsid >/dev/null || reply unsupported
-echo running > "$state" || reply space
+if ! read -r result expected 2>/dev/null < "$state" || [ "$result" != available ]; then
+	expected=
+fi
+echo "running $expected" > "$state" || reply space
 # Установщик перезапускает rpcd и uhttpd. Запрос LuCI не должен ждать их перезапуска.
 setsid /bin/sh "$0" worker </dev/null >/dev/null 2>&1 &
 reply running

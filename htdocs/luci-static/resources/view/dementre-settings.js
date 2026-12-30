@@ -30,6 +30,39 @@ async function replaceWallpaper(image, color) {
 const removeWallpaper = rpc.declare({ object: 'dementre.wallpaper', method: 'remove', expect: { '': {} } });
 
 const styles=window.dmStyles || {};
+const iconStyles = { classic:'Контур', bold:'Жирный', duo:'Двухтонный', colors:'Разноцветный', tiles:'Плитки', neon:'Неон' };
+
+function iconPreviews(element) {
+	const nav = document.getElementById('topmenu');
+	const motion = element.querySelector('[data-name="icon_motion"] input[type=checkbox]');
+	const samples = [
+		'M3 12h4l3-9 4 18 3-9h4',
+		'M4 6h7m4 0h5M4 12h3m4 0h9M4 18h10m4 0h2M11 4v4h4V4zM7 10v4h4v-4zM14 16v4h4v-4z',
+		'M9 3h6v5H9zM3 16h6v5H3zM15 16h6v5h-6zM12 8v4M6 16v-4h12v4'
+	];
+	for (const radio of element.querySelectorAll('[data-name="icon_style"] input[type=radio]')) {
+		const tile = radio.closest('.cbi-radio');
+		if (!tile) continue;
+		tile.parentElement.classList.add('dm-styles','dm-icon-styles');
+		const label = iconStyles[radio.value];
+		radio.setAttribute('aria-label',label);
+		const preview = E('span',{class:'dm-icon-demo','aria-hidden':'true','data-icon-style':radio.value});
+		preview.innerHTML = samples.map((path,i) =>
+			'<svg data-dm-tone="'+i+'" viewBox="0 0 24 24"><path d="'+path+'"/></svg>').join('');
+		tile.append(preview,E('span',{class:'dm-style-name'},[label]));
+		const apply = () => { if (radio.checked && nav) nav.dataset.iconStyle=radio.value; };
+		radio.addEventListener('change',apply);
+		apply();
+	}
+	function animate() {
+		const mode = motion.checked ? '1' : '0';
+		if (nav) nav.dataset.iconMotion = mode;
+		for (const group of element.querySelectorAll('.dm-icon-styles')) group.dataset.iconMotion=mode;
+	}
+	motion.addEventListener('change',animate);
+	animate();
+}
+
 const widgetStyles = { theme:'Как в панели', mist:'Пастель', slate:'Графит', paper:'Минимализм', oled:'AMOLED', console:'Терминал' };
 const chartStyles = { theme:'Как в панели', line:'Линии', area:'С заливкой', steps:'Ступени', contrast:'Высокий контраст' };
 
@@ -137,6 +170,7 @@ const SettingsMap = form.Map.extend({
 			previewMode();
 		}
 		widgetPreviews(element);
+		iconPreviews(element);
 		// В старых конфигурациях wallpaper остаётся фоном обычного Dementre.
 		const gallery = element.querySelector('[data-name="wallpaper"]');
 		const motionRow = element.querySelector('[data-name="wallpaper_motion"]');
@@ -378,6 +412,13 @@ return view.extend({
 		if (styles.classic) choices(section,'styles','skin','Стиль панели',
 			'Выберите стиль для предпросмотра. Изменить его фон можно в разделе «Графика → Фоны». Чтобы сохранить выбор, нажмите «Сохранить и применить».',
 			Object.fromEntries(Object.entries(styles).map(([id,item])=>[id,item.name])),'classic');
+		choices(section,'sidebar','icon_style','Стиль значков',
+			'Выберите оформление для всех устройств. Результат сразу виден в меню. Для сохранения нажмите «Сохранить и применить».',
+			iconStyles,'classic');
+		const iconMotion = section.taboption('sidebar', form.Flag, 'icon_motion', 'Анимация значков',
+			'При наведении значки слегка покачиваются, а активный плавно пульсирует. Учитывается настройка уменьшения движения на устройстве.');
+		iconMotion.default=iconMotion.disabled;
+		iconMotion.rmempty=false;
 		const scope = section.taboption('sidebar', form.DummyValue, '_scope', 'Применять настройки меню',
 			'Общий список сохранится после нажатия «Сохранить и применить». Личный список хранится в этом браузере и имеет приоритет над общим.');
 		scope.renderWidget = function() {
