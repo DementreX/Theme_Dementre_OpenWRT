@@ -1,4 +1,4 @@
-name: Диспетчер процессов в мониторинге ресурсов — Dementre 0.7.60 и 0.8.58
+name: Исправление индикаторов Zapret Manager в боковом меню — Dementre 0.7.61 и 0.8.59
 on:
   workflow_dispatch:
   push:
