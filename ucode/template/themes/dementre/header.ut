@@ -67,7 +67,7 @@
 	{% if (signedIn): %}
 	<link id="dm-components" rel="stylesheet" href="{{ media }}/components.css?v={{ pkgs_update_time }}">
 	<link rel="stylesheet" href="{{ media }}/widgets.css?v={{ pkgs_update_time }}">
-	{% if (taskManager): %}<link rel="stylesheet" href="{{ media }}/processes.css?v={{ pkgs_update_time }}">{% endif %}
+	{% if (taskManager || dispatched?.action?.path == 'dementre-resources'): %}<link rel="stylesheet" href="{{ media }}/processes.css?v={{ pkgs_update_time }}">{% endif %}
 	<script defer src="{{ media }}/components.js?v={{ pkgs_update_time }}"></script>
 	{% endif %}
 	{% if (css): %}<style>{{ css }}</style>{% endif %}

@@ -5,6 +5,7 @@
 'require dementre as dm';
 'require dementre-charts as charts';
 'require dementre-counters as counters';
+'require dementre-taskmanager as manager';
 
 const { processes, snapshot, usage } = counters;
 
@@ -33,10 +34,8 @@ function details(root) {
 	const chart = E('div',{class:'dm-res-bar'}), legend = E('div',{class:'dm-res-legend'});
 	const zram = E('div',{class:'dm-res-zram'});
 	memory.append(E('small',{},['Оценка по RSS. Общие библиотеки могут учитываться в нескольких процессах.']),chart,legend,zram);
-	const tasks = block('Нагрузка на роутер','dm-res-tasks');
-	const buttons = E('div',{class:'dm-res-tools'}), list = E('div',{class:'dm-res-list'});
-	const count = E('span');
-	tasks.append(buttons,list,E('div',{class:'dm-res-foot'},[count,E('a',{class:'btn',href:L.url('admin','status','processes')},['Все процессы →'])]));
+	const tasks = manager.create();
+	root.append(tasks.root);
 	const sensors = block('Температура','dm-res-sensors');
 	const gauges = E('div');
 	sensors.append(gauges);
@@ -70,42 +69,15 @@ function details(root) {
 		}
 		if (!sensorRows.size) gauges.textContent='Нет доступных датчиков температуры';
 	}
-	const search = E('input',{type:'search',class:'dm-res-filter',placeholder:'Имя, компонент или PID',
-		'aria-label':'Поиск процессов',autocomplete:'off'});
-	buttons.after(search);
-	search.oninput = renderList;
-	let sort = 'cpu', entries = [];
-	function renderList() {
-		const query = search.value.trim().toLowerCase();
-		const rows = entries.filter(item=>!query || item.id.split(':')[0]===query ||
-			item.name.toLowerCase().includes(query) || item.label.toLowerCase().includes(query)).sort((a,b)=>(b[sort]??-1)-(a[sort]??-1) || b.rss-a.rss);
-		count.textContent = query ? 'Найдено · '+rows.length+' из '+entries.length : 'Всего процессов · '+rows.length;
-		list.replaceChildren(E('div',{},['Программа','Компонент','ЦП','Память'].map(text=>E('b',{},[text]))));
-		if (!rows.length) list.append(E('div',{class:'dm-res-none'},[query?'Совпадений нет':'Нет данных']));
-		for (const item of rows.slice(0,10)) {
-			list.append(E('div',{},[
-				E('span',{},[item.name,E('small',{},['PID '+item.id.split(':')[0]])]),
-				E('span',{class:'dm-res-badge',style:'--group:'+item.color},[item.label]),
-				E('span',{},[item.cpu == null ? '—' : format(item.cpu)+' %']),
-				E('span',{},[mib(item.rss)])
-			]));
-		}
-		for (const btn of buttons.children) btn.setAttribute('aria-pressed',String(btn.value===sort));
-	}
-	for (const [id,label] of [['cpu','По процессору'],['rss','По памяти']]) {
-		const button = E('button',{type:'button',class:'btn',value:id},[label]);
-		button.onclick = () => { sort=id; renderList(); };
-		buttons.append(button);
-	}
 	function meter(label, value, percent) {
 		const bar = E('div',{class:'dm-res-meter'});
 		bar.append(E('div',{},[E('span',{},[label]),E('strong',{},[value])]),
 			E('div',{class:'dm-res-track'},[E('i',{style:'width:'+Math.min(100,Math.max(0,percent))+'%;--scale:'+(10000/Math.max(1,percent))+'%'})]));
 		return bar;
 	}
-	return (data, previous, mem) => {
-		entries = processes(data,previous);
-		renderList();
+	return (data, previous, mem, cpu) => {
+		const entries = processes(data,previous);
+		tasks.feed(data,entries,mem,cpu);
 		const sums = new Map();
 		let sum = 0;
 		for (const item of entries) {
@@ -658,7 +630,7 @@ return view.extend({
 					dhcp.textContent = 'Устройств в сети (DHCPv4) · '+(Array.isArray(clients.dhcp_leases)?ids.size:'—');
 					leaseTime = t;
 				}
-				updateDetails(data,previous,mem);
+				updateDetails(data,previous,mem,row.cpu);
 				storage.replaceChildren();
 				disk('Хранилище',sys.root?.used,sys.root?.total,1024);
 				disk('Временное хранилище',sys.tmp?.used,sys.tmp?.total,1024);

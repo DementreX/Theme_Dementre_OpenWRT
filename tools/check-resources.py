@@ -20,6 +20,7 @@ html = """<!DOCTYPE html><html lang="ru" data-darkmode="true">
 <link rel="stylesheet" href="/luci-static/dementre/cascade.css">
 <link id="dm-components" rel="stylesheet" href="/luci-static/dementre/components.css">
 <link rel="stylesheet" href="/luci-static/dementre/widgets.css">
+<link rel="stylesheet" href="/luci-static/dementre/processes.css">
 <script src="/luci-static/dementre/daylight.js"></script>
 <script defer src="/luci-static/dementre/components.js"></script>
 <script>window.TR = {};</script>
@@ -149,6 +150,17 @@ retention_months=0
 clock_offset=0
 methods=[]
 fail_save = False
+process_read = process_write = True
+process_calls = []
+process_start = 30
+extra_processes = [
+    (1,'root','procd',1024), (37,'root','[kworker]',0),
+    (40,'root','rpcd',900), (42,'network','netifd',712), (49,'root','ubusd',400),
+    (56,'root','hostapd',1456), (64,'root','wpa_supplicant',1100), (89,'root','dropbear',1200),
+    (98,'root','nfqws',800), (101,'root','logd',612), (123,'root','ntpd',400),
+    (152,'root','odhcpd',360), (166,'root','steer',720), (188,'root','steerd',650),
+    (220,'root','tg-ws-proxy',3890), (224,'root','watchdog',628)
+]
 
 def rpc(request):
     global router_layout,selected_stats,trash,interval,retention_days,retention_months
@@ -185,7 +197,17 @@ def rpc(request):
                 router_layout = params[3]['widgets']
             result = {'widgets':router_layout}
         if method == 'access':
-            result = {'access': True}
+            target = params[3].get('object')
+            result = {'access': process_write if target == '/bin/kill' else process_read if target == 'luci' else True}
+        if method == 'getProcessList':
+            process_calls.append(method)
+            assert process_read
+            items=[(12,'root','uhttpd -f -p 80',1024),(23,'dnsmasq','dnsmasq -C /etc/dnsmasq.conf',5120),*extra_processes]
+            result={'result':[dict(PID=str(pid),USER=user,STAT='R' if pid==12 else 'S',
+                     COMMAND=cmd if cmd.startswith('[') else '/usr/sbin/'+cmd) for pid,user,cmd,_ in items]}
+        if method == 'exec' and params[3].get('command')=='/bin/kill':
+            process_calls.append(params[3])
+            result={'code':0}
         if method == 'getDHCPLeases':
             result = {'dhcp_leases':[{'ipaddr':'192.168.1.5','expires':300}]}
         if method == 'board':
@@ -209,7 +231,9 @@ def route(r):
             return r.fulfill(body=f"time {n*0.25}\nnet wan {1250000000+n*31250} {2500000000+n*62500}\nnet lan {125000000+n*93750} 0\n",content_type='text/plain')
         tick += 1
         data = f"time {tick*3}\ncpu {tick*30} 0 0 {tick*70} 0 0 0 0\ncpu0 {tick*30} 0 0 {tick*70} 0 0 0 0\nnet wan {tick*375000} {tick*750000}\nnet lan {tick*1125000} 0\ncount 213\nmax 16384\n"
-        data += f'proc 12 20 {tick*10} 1024 0 uhttpd\nproc 23 30 {tick*2} 5120 0 dnsmasq\nzram 167772160 31457280 12582912 15728640\n'
+        data += f'proc 12 20 {tick*10} 1024 0 uhttpd\nproc 23 {process_start} {tick*2} 5120 0 dnsmasq\nzram 167772160 31457280 12582912 15728640\n'
+        for pid,_,name,rss in extra_processes:
+            data += f'proc {pid} 2 {tick if pid==40 else 0} {rss} {int(pid==37)} {name}\n'
         if sensor_case is not None:
             for sensor_id, value, label in sensor_case:
                 data += f'tempid {sensor_id} {value} {label}\n'
@@ -269,11 +293,19 @@ with sync_playwright() as pw:
     expect(page.locator('.dm-res-zstats')).to_contain_text('30 MiB')
     expect(page.locator('.dm-res-zstats')).to_contain_text('2,5×')
     expect(page.locator('.dm-res-sensors')).to_contain_text('Wi-Fi 5 GHz')
-    first = page.locator('.dm-res-list > div').nth(1)
+    tasks = page.locator('#dm-processes.dm-res-tasks')
+    rows = tasks.locator('tbody tr[data-pid]')
+    first = rows.first
+    expect(rows).to_have_count(2+len(extra_processes))
+    expect(tasks.locator('.dp-cpu strong')).to_have_text('30%')
+    expect(tasks.locator('.dp-ram strong')).to_have_text('75%')
     expect(first).to_contain_text('uhttpd')
-    expect(first).to_contain_text('10 %')
-    page.get_by_text('По памяти',exact=True).click()
+    expect(first).to_contain_text('10%')
+    expect(first.locator('.dp-owner')).to_have_text('root')
+    expect(first.locator('.dp-component')).to_contain_text('Панель и LuCI')
+    tasks.locator('.dp-ram button').click()
     expect(first).to_contain_text('dnsmasq')
+    expect(tasks.locator('th.dp-ram')).to_have_attribute('aria-sort','descending')
     picker=page.get_by_role('combobox',name='Сетевой интерфейс')
     assert picker.bounding_box()['height'] >= 44
     picker.select_option('lan')
@@ -294,18 +326,39 @@ with sync_playwright() as pw:
     expect(probe.locator('output')).to_be_hidden()
     expect(page.locator('.dm-res-ram .dm-res-summary')).to_contain_text('Сред. 75')
     search = page.get_by_role('searchbox',name='Поиск процессов')
-    for query in ('12','uHTTP','панель'):
+    for query in ('12','uHTTP','панель','-f -p 80'):
         search.fill(query)
         expect(first).to_contain_text('uhttpd')
-        expect(page.locator('.dm-res-list')).not_to_contain_text('dnsmasq')
+        expect(rows).to_have_count(2 if query=='панель' else 1)
+    search.fill('network')
+    expect(rows).to_have_count(1)
+    expect(first).to_contain_text('netifd')
     search.fill('нет-такой-программы')
-    expect(page.locator('.dm-res-none')).to_be_visible()
+    expect(tasks.locator('tbody')).to_have_text('Нет процессов')
     search.fill('')
     expect(first).to_contain_text('dnsmasq')
+    first.press('Enter')
+    expect(first).to_have_attribute('aria-selected','true')
+    expect(tasks.locator('.dp-summary')).to_contain_text('/etc/dnsmasq.conf')
+    expect(tasks.locator('.dp-actions button')).to_have_count(3)
     for width in [320,390,768,1366]:
         page.set_viewport_size(dict(width=width,height=900))
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth'), width
         check_full_width(page)
+        assert tasks.locator('.dp-scroll').evaluate('e=>e.scrollWidth<=e.clientWidth+1 && e.scrollHeight>e.clientHeight'),width
+        assert tasks.locator('th.dp-ram').evaluate("e=>getComputedStyle(e).position==='sticky'")
+    tasks.locator('.dp-component button').click()
+    expect(tasks.locator('th.dp-component')).to_have_attribute('aria-sort','ascending')
+    tasks.get_by_text('Завершить',exact=True).click()
+    process_start = 99
+    page.locator('.modal').get_by_text('Завершить',exact=True).click()
+    expect(tasks.locator('.dp-actions button')).to_have_count(0)
+    assert all(c=='getProcessList' for c in process_calls)
+    for pid in (1,37):
+        tasks.locator(f'tr[data-pid="{pid}"]').click()
+        expect(tasks.locator('.dp-actions button')).to_have_count(0)
+    tasks.get_by_role('button',name='Пауза списка процессов').click()
+    last_calls = len(process_calls)
     delay=page.get_by_label('Интервал замера трафика')
     motion=page.get_by_label('Анимация скорости')
     expect(delay).to_have_value('250')
@@ -327,6 +380,10 @@ with sync_playwright() as pw:
     before=tick
     page.wait_for_timeout(2200)
     assert tick>=before+2, (before,tick)
+    assert len(process_calls) == last_calls
+    tasks.get_by_role('button',name='Продолжить обновление списка').click()
+    expect(tasks.locator('button[aria-label="Обновить список процессов"]')).to_be_enabled()
+    assert len(process_calls)>last_calls
     frequency.select_option('1000')
     expect(page.locator('.dm-res-head > span')).to_contain_text('1 сек')
     frequency.select_option('2000')
@@ -369,13 +426,26 @@ with sync_playwright() as pw:
     before=traffic_tick
     page.wait_for_timeout(1200)
     assert traffic_tick==before
+    tasks.get_by_role('button',name='Пауза списка процессов').click()
+    process_write=False
     other = browser.new_page()
     other.route("**/*",route)
     other.goto(page.url)
     expect(other.locator('[data-dm-widget="ring-cpu"]')).to_be_visible()
     expect(other.locator('[data-dm-widget="cpu"]')).to_be_visible()
     expect(other.locator('[data-dm-widget="rx"]')).to_be_hidden()
+    restricted = other.locator('#dm-processes')
+    expect(restricted.locator('tr[data-pid="12"] .dp-owner')).to_have_text('root')
+    restricted.locator('tr[data-pid="12"]').click()
+    expect(restricted.locator('.dp-actions button')).to_have_count(0)
+    process_read=False
+    other.reload()
+    expect(restricted.locator('tr[data-pid="12"] .dp-owner')).to_have_text('—')
+    restricted.locator('tr[data-pid="12"]').click()
+    expect(restricted.locator('.dp-actions button')).to_have_count(0)
+    expect(restricted.locator('.dp-link')).to_be_hidden()
     other.close()
+    process_read=process_write=True
     page.reload()
     expect(page.locator('[data-dm-widget="cpu"]')).to_be_visible()
     expect(page.locator('[data-dm-widget="ring-cpu"]')).to_be_visible()
