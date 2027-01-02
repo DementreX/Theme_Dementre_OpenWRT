@@ -57,13 +57,18 @@ resources|temperature)
 		while read -r dev rx packets errors drop fifo frame compressed multicast tx rest; do
 			case "$dev" in *:) echo "net ${dev%:} $rx $tx" ;; esac
 		done < /proc/net/dev
-		for field in count max; do
-			file="/proc/sys/net/netfilter/nf_conntrack_$field"
-			[ -r "$file" ] && read -r value < "$file" && echo "$field $value"
-		done
 		# Читаем только имя, время запуска, тики ЦП и резидентную память.
 		# Процессы могут завершиться между обходом каталога и чтением файла.
+		# В /proc/sys нужен буферизованный ввод. При побайтовом read в ash
+		# ядро может вернуть конец файла уже после первой цифры.
 		awk 'BEGIN {
+			for (i=0; i<2; i++) {
+				key=i ? "max" : "count"
+				file="/proc/sys/net/netfilter/nf_conntrack_" key
+				if ((getline value < file)>0 && value ~ /^[0-9]+$/)
+					print key, value
+				close(file)
+			}
 			for (i=1; i<ARGC; i++) {
 				file=ARGV[i]
 				if ((getline line < file) <= 0) { close(file); continue }
@@ -117,7 +122,7 @@ resources|temperature)
 			*/temp*_input)
 				file=$zone
 				read -r driver < "${zone%/*}/name" || driver=
-				read -r name < "${zone%_input}_label" || name=$driver
+				[ -r "${zone%_input}_label" ] && read -r name < "${zone%_input}_label" || name=$driver
 				[ -n "$name" ] || name="${zone##*/}"
 				[ -e "$file" ] || continue
 				path=$(readlink -f "$file") || continue

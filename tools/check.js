@@ -65,6 +65,31 @@ assert.equal(layout({ order: ['wifi'], hidden: [] }).order[0], 'wifi');
 assert.equal(sensor('58000 wifi\n60400 cpu-thermal').value, 60.4);
 assert.equal(sensor('200000 cpu'), null);
 assert.equal(sensor(''), null);
+
+const counters = new Function('baseclass', fs.readFileSync(path.join(__dirname,
+	'../htdocs/luci-static/resources/dementre-counters.js'), 'utf8'))({ extend: module => module });
+for (const [source, label] of [
+	['mdio_bus:01','Чип Ethernet'], ['mdio-bus:1f','Чип Ethernet'],
+	['cpu-thermal','Процессор'], ['coretemp Package id 0','Процессор'],
+	['coretemp Core 0','Ядро процессора 1'], ['k10temp Tdie','Процессор · кристалл'],
+	['soc_thermal','Системный чип'], ['board-sensor','Системная плата'],
+	['gpu_thermal','Графический процессор'], ['ddr-thermal','Оперативная память'],
+	['nvme','Накопитель SSD'], ['pmic_temp','Питание'],
+	['Wi-Fi phy0','Wi-Fi'], ['Wi-Fi 2.4/5/6 GHz','Wi-Fi 2,4/5/6 ГГц'],
+	['mt76','Wi-Fi'], ['temp3_input','Дополнительный датчик'], ['Корпус','Корпус']
+]) {
+	assert.equal(counters.describeSensor(source).label, label, source);
+}
+assert.equal(counters.snapshot('count 0\nmax 16384').count,0);
+assert.equal(counters.snapshot('count 325\nmax 16384').max,16384);
+assert.equal(counters.snapshot('count -1\ncount 2a\ncount').count,undefined);
+assert.equal(counters.snapshot('max 0').max,undefined);
+const ports = counters.snapshot('60500 mdio_bus:01\n61000 mdio_bus:02\n52000 Wi-Fi phy1');
+assert.equal(ports.sensor, null);
+assert.deepEqual([...ports.temps.keys()], [...counters.snapshot('52000 Wi-Fi phy1\n61000 mdio_bus:02\n60500 mdio_bus:01').temps.keys()].reverse());
+assert.equal(counters.snapshot('60500 mdio_bus:01\n60000 soc-thermal\n63400 cpu-thermal').sensor.value,63.4);
+assert.equal(counters.snapshot('60500 mdio_bus:01\n60000 soc-thermal').sensor.name,'Системный чип');
+
 const sample = { [mac]: { ip6addrs: ['fd00::1/128', 'fd00::1', 'fd00::/62'] } };
 assert.equal(clients(sample, null, [], 'own ' + mac).length, 0);
 const host = clients(sample, null, [], 'port br-lan 2 lan2\nfdb ' + mac + ' br-lan 2 3')[0];

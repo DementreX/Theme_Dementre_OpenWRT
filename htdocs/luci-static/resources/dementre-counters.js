@@ -23,16 +23,48 @@ function processes(data, previous) {
 	});
 }
 
+// Показываем назначение датчика. Адрес MDIO не равен номеру порта,
+// а номер беспроводного PHY не определяет рабочую частоту.
+function describeSensor(source, path = '') {
+	const key = source.trim().toLowerCase().replace(/[-_ ]+/g,' ');
+	const band = /^wi fi (\d+(?:\.\d+)?(?:\/\d+(?:\.\d+)?)*) ghz$/.exec(key);
+	if (band) return { kind:'wifi', label:'Wi-Fi '+band[1].replace(/\./g,',')+' ГГц' };
+	if (/^(?:wi ?fi|wlan|mt76|mt79(?:15|16|25|96)|ath(?:9k|10k|11k|12k)|iwlwifi)(?: |$|\d)/.test(key) ||
+		/\/ieee80211\/phy\d+\//.test(path))
+		return { kind:'wifi', label:'Wi-Fi' };
+
+	const cpu = key.replace(/^(?:coretemp|k10temp|zenpower) /,'');
+	const core = /^core (\d+)$/.exec(cpu);
+	if (core) return { kind:'cpu', label:'Ядро процессора '+(Number(core[1])+1) };
+	if (cpu==='tctl') return { kind:'cpu', label:'Процессор · контроль охлаждения' };
+	if (cpu==='tdie') return { kind:'cpu', label:'Процессор · кристалл' };
+	const chip = /^t?ccd\s*(\d+)$/.exec(cpu);
+	if (chip) return { kind:'cpu', label:'Процессор · чиплет '+chip[1] };
+	if (/^(?:cpu(?: ?(?:temp|thermal)(?: zone)?)?|x86 pkg temp|package(?: id \d+)?|coretemp|k10temp|zenpower)$/.test(key) ||
+		/^(?:coretemp|k10temp|zenpower) /.test(key))
+		return { kind:'cpu', label:'Процессор' };
+	if (/^(?:soc(?: ?(?:temp|thermal)(?: zone)?)?|mtk thermal)$/.test(key))
+		return { kind:'soc', label:'Системный чип' };
+
+	let label;
+	if (/^(?:mdio(?: bus)?|ethernet|eth phy|gphy)(?:[ :.]|$|\d)/.test(key) || /\/mdio[_-]bus[\/:]/i.test(path))
+		label='Чип Ethernet';
+	else if (/^(?:switch|mt753[01])\b/.test(key)) label='Сетевой коммутатор';
+	else if (/^(?:board|mainboard|motherboard|mb|pcb)\b/.test(key)) label='Системная плата';
+	else if (/^gpu\b/.test(key)) label='Графический процессор';
+	else if (/^(?:ddr\d*|dram|memory|ram)\b/.test(key)) label='Оперативная память';
+	else if (/^(?:modem|lte|wwan|[45]g)\b/.test(key)) label='Модем';
+	else if (/^(?:pmic|vrm|regulator)\b/.test(key)) label='Питание';
+	else if (/^(?:nvme|composite|ssd)\b/.test(key) || /\/nvme\d+\//.test(path)) label='Накопитель SSD';
+	else if (/^(?:drivetemp|hdd)\b/.test(key)) label='Накопитель';
+	else if (/^(?:ambient|air)\b/.test(key)) label='Окружающий воздух';
+	else if (/^[А-Яа-яЁё]/.test(source)) label=source.trim();
+	else label='Дополнительный датчик';
+	return { kind:'other', label };
+}
+
 function temperatureReadings(raw) {
 	const stable=new Map(), legacy=new Map(), occurrences=new Map();
-	const normalize=name=>{
-		if (/^cpu(?:[-_ ]?thermal|[-_ ]?temp)?$/i.test(name)) return 'CPU';
-		if (/^soc(?:[-_ ]?thermal|[-_ ]?temp)?$/i.test(name)) return 'SoC';
-		if (/^(?:x86_pkg_temp|cpu-thermal-zone)$/i.test(name)) return 'CPU';
-		if (/^(?:coretemp|k10temp|zenpower)(?:\s|$)/i.test(name))
-			return name.replace(/^(?:coretemp|k10temp|zenpower)\s*/i,'CPU ').trim();
-		return name.trim();
-	};
 	const parse=value=>{
 		if (!/^-?\d+$/.test(value)) return null;
 		const n=Number(value)/1000;
@@ -41,26 +73,26 @@ function temperatureReadings(raw) {
 	for (const line of raw.split('\n')) {
 		const tagged=/^tempid\s+(\S+)\s+(\S+)\s+(.+)$/.exec(line);
 		if (tagged) {
-			const [,id,value,label]=tagged;
-			stable.set(id,{label:normalize(label),value:parse(value)});
+			const [,id,value,source]=tagged;
+			stable.set(id,{...describeSensor(source,id),source,value:parse(value)});
 			continue;
 		}
 		// Совместимость с более ранней серверной частью: отдельная запись на каждое вхождение имени.
 		const old=/^(-?\d+)\s+(.+)$/.exec(line);
-		if (!old) continue;
+		if (!old || stable.size) continue;
 		const value=parse(old[1]);
 		if (value===null) continue;
-		const label=normalize(old[2]), n=(occurrences.get(label)||0)+1;
-		occurrences.set(label,n);
-		legacy.set('legacy:'+label+':'+n,{label,value});
+		const source=old[2].trim(), n=(occurrences.get(source)||0)+1;
+		occurrences.set(source,n);
+		legacy.set('legacy:'+source+':'+n,{...describeSensor(source),source,value});
 	}
 	return stable.size?stable:legacy;
 }
 
 function primaryTemperature(readings) {
 	const available=[...readings.values()].filter(r=>Number.isFinite(r.value));
-	const cpu=available.find(r=>/^CPU(?:\s|$)/i.test(r.label));
-	const soc=available.find(r=>/^SoC(?:\s|$)/i.test(r.label));
+	const cpu=available.find(r=>r.kind==='cpu');
+	const soc=available.find(r=>r.kind==='soc');
 	const chosen=cpu||soc;
 	return chosen?{name:chosen.label,value:chosen.value}:null;
 }
@@ -81,7 +113,11 @@ function snapshot(raw) {
 		if (key === 'zram' && fields.length === 4)
 			data.zram = data.zram.map((n,i)=>n+Number(fields[i]));
 		if (key === 'net') data.net[fields[0]] = fields.slice(1).map(Number);
-		if (['time','count','max'].includes(key)) data[key] = Number(fields[0]);
+		if (key === 'time') data.time = Number(fields[0]);
+		if ((key === 'count' || key === 'max') && fields.length === 1 && /^\d+$/.test(fields[0])) {
+			const n = Number(fields[0]);
+			if (Number.isSafeInteger(n) && (key === 'count' || n > 0)) data[key] = n;
+		}
 	}
 	return data;
 }
@@ -93,4 +129,4 @@ function usage(a, b) {
 	return total > 0 && idle >= 0 && idle <= total ? 100*(total-idle)/total : null;
 }
 
-return baseclass.extend({ processes, snapshot, usage });
+return baseclass.extend({ processes, snapshot, usage, describeSensor });
