@@ -96,20 +96,32 @@ function plot(svg, rows, keys, range, now, fixed, axis, unit='', gaps=[]) {
 	const peak=fixed || (signed && points.length ? Math.ceil(Math.max(...points)+2) : Math.max(.01,...points)*1.1);
 	const kind = document.documentElement.dataset.dmCharts || 'theme';
 	const filled = kind === 'area' || (kind === 'theme' && axis);
-	const nodes=[];
-	function shape(tag,attrs) {
-		const el=document.createElementNS(svg.namespaceURI,tag);
-		for (const [k,v] of Object.entries(attrs)) el.setAttribute(k,v);
+	// При частом опросе обновляем координаты на месте, сохраняя слои графика и шкалу.
+	let used = 0;
+	function shape(tag, attrs, parent = svg, index = used++) {
+		let el = parent.children[index];
+		if (el?.localName !== tag || el.getAttribute('class') !== (attrs.class ?? null)) {
+			const next = document.createElementNS(svg.namespaceURI,tag);
+			if (el) el.replaceWith(next);
+			else parent.append(next);
+			el = next;
+		}
+		for (const [key,value] of Object.entries(attrs))
+			if (el.getAttribute(key) !== String(value)) el.setAttribute(key,value);
 		return el;
 	}
 	if (axis) {
 		const digits=peak-low<.1?3:peak-low<5?2:1;
-		axis.replaceChildren(...(points.length ? [4,3,2,1,0].map(i=>E('span',{},[
-			format(low+(peak-low)*i/4,digits)+(unit?' '+unit:'')])) : []));
+		if (!points.length) axis.replaceChildren();
+		else for (let i=0;i<5;i++) {
+			if (!axis.children[i]) axis.append(E('span'));
+			const text=format(low+(peak-low)*(4-i)/4,digits)+(unit?' '+unit:'');
+			if (axis.children[i].textContent!==text) axis.children[i].textContent=text;
+		}
 	}
 	for (const [a,b] of gaps) {
-		nodes.push(shape('rect',{class:'dm-sample-gap',x:400*(1-(now-a)/range),y:0,
-			width:400*(b-a)/range,height:100,fill:'var(--muted)',opacity:0.14}));
+		shape('rect',{class:'dm-sample-gap',x:400*(1-(now-a)/range),y:0,
+			width:400*(b-a)/range,height:100,fill:'var(--muted)',opacity:0.14});
 	}
 	keys.forEach((key,index)=>{
 		let d='', area='', first, end, last, single='', dots='';
@@ -137,21 +149,19 @@ function plot(svg, rows, keys, range, now, fixed, axis, unit='', gaps=[]) {
 			const id=(svg.dataset.chart || 'dm-combined')+'-'+key;
 			const gradient=shape('linearGradient',{id,x1:0,x2:0,y1:0,y2:100,gradientUnits:'userSpaceOnUse',class:cls});
 			for (const [offset,opacity] of (kind==='area' ? [[0,.55],[1,.1]] : [[0,.33],[1,.015]]))
-				gradient.append(shape('stop',{offset,'stop-opacity':opacity,'stop-color':'var(--series)'}));
+				shape('stop',{offset,'stop-opacity':opacity,'stop-color':'var(--series)'},gradient,offset);
 			const fill=shape('path',{d:area});
 			fill.style.fill='url(#'+id+')';
 			fill.style.stroke='none';
-			nodes.push(gradient,fill);
 		}
-		nodes.push(shape('path',{d,class:cls}));
+		shape('path',{d,class:cls});
 		// Отдельный замер без соседей иначе невидим в SVG.
 		if (dots) {
 			const marks=shape('path',{d:dots,class:cls+' dm-isolated','stroke-linecap':'round'});
 			marks.style.strokeWidth='6px';
-			nodes.push(marks);
 		}
 	});
-	svg.replaceChildren(...nodes);
+	while (svg.childElementCount > used) svg.lastElementChild.remove();
 	return points.length;
 }
 

@@ -20,6 +20,8 @@
 	const skin = theme?.skin in ['classic', 'win98', 'mac9', 'xp', 'matrix', 'amber', 'fluent', 'sonoma', 'material', 'paper', 'solarized', 'synthwave', 'nord', 'dracula', 'catppuccin', 'gruvbox', 'andromeda', 'orbit', 'horizon'] ? theme.skin : 'classic';
 	const widgets = theme?.widget_style in ['mist','slate','paper','oled','console'] ? theme.widget_style : 'theme';
 	const charts = theme?.chart_style in ['line','area','steps','contrast'] ? theme.chart_style : 'theme';
+	const desktopMenu = signedIn && theme?.menu_position == 'top' ? 'top' : 'side';
+	const mobileMenu = signedIn && theme?.menu_position_mobile in ['side','top'] ? theme.menu_position_mobile : desktopMenu;
 	const mode = theme?.mode in ['light', 'auto'] ? theme.mode : 'dark';
 	const selected_wallpaper = theme?.[skin == 'classic' ? 'wallpaper' : 'wallpaper_' + skin];
 	const wallpaper = selected_wallpaper in ['aurora','peaks','eclipse','forest','waves','sunset','ocean','desert','sakura','nebula','cyber','glacier','graphite','emerald','abstract','custom'] ? selected_wallpaper : 'default';
@@ -85,7 +87,7 @@
 	</script>
 	{% endif %}
 </head>
-<body data-dm-menu="{{ signedIn && theme?.menu_position == 'top' ? 'top' : 'side' }}" data-dm-motion="{{ theme?.wallpaper_motion == '1' ? '1' : '0' }}" data-dm-footer="{{ theme?.footer == '0' ? '0' : '1' }}" data-dm-wallpaper="{{ wallpaper }}" class="lang_{{ dispatcher.lang }} {{ signedIn ? 'dm-admin' : 'dm-auth' }} {{ blank_page ? 'dm-blank' : '' }}{{ glass ? ' dm-glass' : '' }}"{% if (glass): %} style="--dm-transparency: {{ transparency }}%; --dm-sidebar-transparency: {{ sidebar_transparency }}%"{% endif %} data-page="{{ entityencode(join('-', ctx.request_path), true) }}">
+<body data-dm-menu="{{ desktopMenu }}" data-dm-menu-mobile="{{ mobileMenu }}" data-dm-motion="{{ theme?.wallpaper_motion == '1' ? '1' : '0' }}" data-dm-footer="{{ theme?.footer == '0' ? '0' : '1' }}" data-dm-wallpaper="{{ wallpaper }}" class="lang_{{ dispatcher.lang }} {{ signedIn ? 'dm-admin' : 'dm-auth' }} {{ blank_page ? 'dm-blank' : '' }}{{ glass ? ' dm-glass' : '' }}"{% if (glass): %} style="--dm-transparency: {{ transparency }}%; --dm-sidebar-transparency: {{ sidebar_transparency }}%"{% endif %} data-page="{{ entityencode(join('-', ctx.request_path), true) }}">
 	{% if (!blank_page): %}
 	<aside id="dm-side"
 			data-aurora="{{ theme?.aurora == '1' ? '1' : '0' }}"

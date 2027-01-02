@@ -98,7 +98,7 @@ function details(root) {
 		for (const part of parts) {
 			const label = part.label+' · '+mib(part.rss);
 			chart.append(E('i',{title:label,style:'background:'+part.color+';flex:'+part.rss+' 1 0'}));
-			legend.append(E('span',{},[E('i',{style:'background:'+part.color}),label]));
+			legend.append(E('span',{},[E('i',{style:'background:'+part.color}),part.label,E('b',{},[mib(part.rss)])]));
 		}
 		zram.replaceChildren();
 		const [size,original,compressed,physical] = data.zram;
@@ -359,14 +359,22 @@ return view.extend({
 		let timer = null, stopped = false, immediate = false, lastStarted = 0;
 		// Network counters have their own lightweight 250 ms sampling loop.
 		let networkInterval=Number(delay.value);
-		let animation=0, shown={}, target={}, rateNodes={};
+		let animation=0, shown={}, target={};
+		// Сохраняем обе строки при замерах и смене интерфейса.
+		const rateNodes={}, peakNodes={};
+		for (const name of ['rx','tx']) {
+			rateNodes[name]=document.createTextNode('—');
+			peakNodes[name]=E('small',{},['пик —']);
+			cards.rx.value.append(E('span',{class:name==='tx'?'dm-res-out':'dm-res-in'},[
+				rateNodes[name], peakNodes[name]]));
+		}
 		const reduced=matchMedia('(prefers-reduced-motion: reduce)');
 		function stopAnimation() {
 			cancelAnimationFrame(animation);
 			animation=0;
 			for (const name of ['rx','tx']) {
 				shown[name]=target[name];
-				if (rateNodes[name]) rateNodes[name].nodeValue=(name==='rx'?'↓ ':'↑ ')+rate(target[name]);
+				rateNodes[name].nodeValue=(name==='rx'?'↓ ':'↑ ')+rate(target[name]);
 			}
 		}
 		function animateRates(latest) {
@@ -421,9 +429,12 @@ return view.extend({
 			if (dev === networkDevice) return;
 			cancelNetwork();
 			networkDevice = dev;
-			shown={}; target={}; rateNodes={};
+			shown={}; target={};
 			networkRows = [];
-			cards.rx.value.textContent = '—';
+			for (const name of ['rx','tx']) {
+				rateNodes[name].nodeValue='—';
+				peakNodes[name].textContent='пик —';
+			}
 			volume.textContent='Трафик · ↓ — / ↑ —';
 			cards.rx.svg.replaceChildren();
 			cards.rx.axis.replaceChildren();
@@ -443,16 +454,13 @@ return view.extend({
 			const peak=plot(c.svg,visible,c.keys,range,now,c.fixed,c.axis,c.unit);
 			c.start.textContent='−'+period.value+' мин';
 			c.scale.textContent=peak?'':'Нет замеров';
-			c.value.replaceChildren();
 			const averages = [];
 			for (const name of ['rx','tx']) {
 				const samples=visible.map(r=>r[name]).filter(Number.isFinite);
 				const max=samples.length?Math.max(...samples):null;
 				const average = samples.length ? samples.reduce((a,b)=>a+b,0)/samples.length : null;
 				averages.push((name==='rx'?'↓ ':'↑ ')+rate(average));
-				rateNodes[name]=document.createTextNode('');
-				c.value.append(E('span',{class:name==='tx'?'dm-res-out':'dm-res-in'},[
-					rateNodes[name], E('small',{},['пик '+rate(max)])]));
+				peakNodes[name].textContent='пик '+rate(max);
 			}
 			animateRates(latest);
 			c.stats.textContent = 'Сред. '+averages.join(' · ');
@@ -593,6 +601,7 @@ return view.extend({
 				E('span', {}, [storageCapacity(used,total,factor,binaryGiB)]),
 				E('progress', { max:String(total), value:String(used), 'aria-label':label })]));
 		}
+		let hasSnapshot = false;
 		async function refresh() {
 			if (stopped || paused || busy || document.hidden || !activeWidgets.size) return;
 			busy = true;
@@ -603,6 +612,12 @@ return view.extend({
 					L.resolveDefault(interfaces(),[]), dm.telemetry('resources'),
 					Date.now()-leaseTime>=30000 ? L.resolveDefault(leases(),{}) : null]);
 				if (ticket !== epoch) return;
+				// При сбое опроса сохраняем последнюю сводку и отмечаем разрыв в истории.
+				if (hasSnapshot && (!raw || !sys.memory)) {
+					previous = null;
+					state.textContent = 'Нет ответа · показан последний замер';
+					return;
+				}
 				const data = snapshot(raw), mem = sys.memory || {}, t = Date.now();
 				if (previous && data.time <= previous.time) rows = [];
 				if (!rows.length || t-rows.at(-1).t > 10000) previous = null;
@@ -616,11 +631,13 @@ return view.extend({
 					temp:data.sensor?.value, load:sys.load?.[0]/65536, count:data.count };
 				rows.push(row);
 				rows = rows.filter(r=>t-r.t<=900000).slice(-1805);
-				cores.replaceChildren();
-				for (const key of Object.keys(data.cpu).filter(k=>k!=='cpu')) {
+				const coreKeys = Object.keys(data.cpu).filter(k=>k!=='cpu');
+				while (cores.childElementCount > coreKeys.length) cores.lastElementChild.remove();
+				coreKeys.forEach((key,i) => {
+					if (!cores.children[i]) cores.append(E('span'));
 					const percent = usage(previous?.cpu[key], data.cpu[key]);
-					cores.append(E('span', {}, ['Ядро '+(Number(key.slice(3))+1)+' · '+format(percent,0)+' %']));
-				}
+					cores.children[i].textContent = 'Ядро '+(Number(key.slice(3))+1)+' · '+format(percent,0)+' %';
+				});
 				cards.cpu.detail.textContent = row.cpu == null ? (data.cpu.cpu ? 'Ожидание второго замера' : 'Нет данных') : 'Все ядра';
 				cards.ram.detail.textContent = 'Занято '+format((mem.total-mem.free)/1048576)+' из '+format(mem.total/1048576)+' MiB';
 				cards.temp.detail.textContent = data.sensor?.name || 'Датчик недоступен';
@@ -644,6 +661,7 @@ return view.extend({
 				updateCompact(data,previous,sys,mem,row);
 				runtime.textContent = ' · Время работы '+dm.duration(sys.uptime);
 				state.textContent = (!raw || !sys.memory ? 'Часть данных недоступна' : 'Обновлено')+' · '+new Date(t).toLocaleTimeString('ru-RU')+' · каждые '+intervals[String(intervalMs)];
+				hasSnapshot = !!(raw && sys.memory);
 				previous = data;
 				draw();
 			} catch (error) {

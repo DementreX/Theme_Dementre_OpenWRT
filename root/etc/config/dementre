@@ -1,6 +1,7 @@
 config theme 'main'
 	option mode 'dark'
 	option menu_position 'side'
+	option menu_position_mobile 'side'
 	option icons '1'
 	option icon_style 'classic'
 	option icon_motion '0'
