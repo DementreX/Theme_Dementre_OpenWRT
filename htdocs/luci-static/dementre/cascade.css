@@ -1980,6 +1980,7 @@ body.dm-auth > footer { width: 100%; margin-top: 0; }
 .dm-res-temp { --series: var(--dm-palette-temp,#e48154); }
 .dm-res-load { --series: var(--dm-palette-load,#589ee7); }
 .dm-res-count { --series: var(--dm-palette-tx,#9584eb); }
+#dm-resources .dm-res-count.dm-no-samples > :is(.dm-plot,.dm-res-axis,.dm-key,.dm-res-summary) { display:none !important; }
 #dm-resources .dm-res-card > strong {
 	display: flex; flex-wrap: wrap; gap: 12px; color: var(--ink);
 	font-size: clamp(21px,2vw,28px); font-variant-numeric: tabular-nums; line-height: 1.5;
@@ -2017,6 +2018,10 @@ body.dm-auth > footer { width: 100%; margin-top: 0; }
 .dm-res-legend { display: flex; flex-wrap: wrap; gap: 8px 14px; font-size: 13px; }
 .dm-res-legend i { display: inline-block; vertical-align: middle; margin-right: 6px; width: 11px; height: 11px; border-radius: 3px; }
 .dm-res-meter { margin: 16px 0; }
+.dm-res-sensors .dm-res-meter > div:first-child {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr) max-content;
+}
 .dm-res-track { height: 9px; margin-top: 6px; }
 .dm-res-track i { background: var(--accent); border-radius: inherit; }
 .dm-res-sensors .dm-res-track i { background: linear-gradient(90deg,#22bc76,#c2bf35 70%,#df5353) 0 0 / var(--scale,100%) 100%; }

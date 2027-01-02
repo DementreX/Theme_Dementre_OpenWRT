@@ -4,6 +4,7 @@
 'require rpc';
 'require fs';
 'require ui';
+'require dementre-counters as counters';
 
 const systemInfo = rpc.declare({ object: 'system', method: 'info', expect: { '': {} } });
 const boardInfo = rpc.declare({ object: 'system', method: 'board', expect: { '': {} } });
@@ -230,7 +231,8 @@ function temperature(card) {
 			recordTemperature(samples, reading, performance.now());
 			chart.hidden = !reading;
 			drawTemperature(chart, samples);
-			label.textContent = reading ? reading.name : 'Нет данных датчика';
+			label.textContent = reading ? counters.describeSensor(reading.name).label : 'Нет данных датчика';
+			label.title = reading?.name || '';
 		} finally { busy = false; }
 	};
 }

@@ -133,11 +133,42 @@ esac
     print("Проверены канонические источники температуры, дубли thermal/hwmon и диапазоны Wi-Fi")
 
 
+def check_connection_sources():
+    source = (htdocs.parent / "root/usr/libexec/dementre-monitor").read_text()
+    with tempfile.TemporaryDirectory() as work:
+        base = Path(work)
+        netfilter = base / "proc/sys/net/netfilter"
+        netfilter.mkdir(parents=True)
+        count = netfilter / "nf_conntrack_count"
+        limit = netfilter / "nf_conntrack_max"
+        # Отдельно подменяем корень sysfs, не меняя /proc/sys.
+        script = source.replace("/sys/class/", work+"/sys/class/").replace("/proc/", work+"/proc/")
+        def read():
+            raw = subprocess.check_output(["sh","-c",script,"monitor-test","resources"],text=True)
+            return [line for line in raw.splitlines() if line.startswith(("count ","max "))]
+        count.write_text("0\n")
+        limit.write_text("16384\n")
+        assert read()==["count 0","max 16384"]
+        count.write_text("1234")
+        limit.unlink()
+        assert read()==["count 1234"]
+        count.write_text("-1\n")
+        assert read()==[]
+        # Файлы sysctl могут отдавать EOF при повторном read(2) с ненулевой позиции.
+        real = Path("/proc/sys/net/netfilter/nf_conntrack_max")
+        if os.access(real,os.R_OK):
+            limit.symlink_to(real)
+            assert read()==["max "+real.read_text().strip()]
+    print("Проверены счётчики соединений и чтение sysctl")
+
+
+check_connection_sources()
 check_sensor_sources()
 
 tick = 0
 traffic_tick = 0
 sensor_case = None
+connection_lines = "count 213\nmax 16384\n"
 
 router_layout = ''
 selected_stats = ['volume','latency','signal','rsrp','sinr','temp']
@@ -230,7 +261,7 @@ def route(r):
             n = traffic_tick
             return r.fulfill(body=f"time {n*0.25}\nnet wan {1250000000+n*31250} {2500000000+n*62500}\nnet lan {125000000+n*93750} 0\n",content_type='text/plain')
         tick += 1
-        data = f"time {tick*3}\ncpu {tick*30} 0 0 {tick*70} 0 0 0 0\ncpu0 {tick*30} 0 0 {tick*70} 0 0 0 0\nnet wan {tick*375000} {tick*750000}\nnet lan {tick*1125000} 0\ncount 213\nmax 16384\n"
+        data = f"time {tick*3}\ncpu {tick*30} 0 0 {tick*70} 0 0 0 0\ncpu0 {tick*30} 0 0 {tick*70} 0 0 0 0\nnet wan {tick*375000} {tick*750000}\nnet lan {tick*1125000} 0\n{connection_lines}"
         data += f'proc 12 20 {tick*10} 1024 0 uhttpd\nproc 23 {process_start} {tick*2} 5120 0 dnsmasq\nzram 167772160 31457280 12582912 15728640\n'
         for pid,_,name,rss in extra_processes:
             data += f'proc {pid} 2 {tick if pid==40 else 0} {rss} {int(pid==37)} {name}\n'
@@ -287,12 +318,16 @@ with sync_playwright() as pw:
     before=traffic_tick
     page.wait_for_timeout(1100)
     assert traffic_tick>=before+2, (before,traffic_tick)
-    expect(page.locator('.dm-res-count')).to_contain_text('DHCPv4) · 1')
+    connections = page.locator('.dm-res-count')
+    expect(connections).to_contain_text('DHCPv4) · 1')
+    expect(connections).to_contain_text('Сейчас · 213 из 16 384')
+    expect(connections.locator('progress')).to_have_js_property('value',213)
+    expect(connections.locator('progress')).to_have_js_property('max',16384)
     expect(page.locator('.dm-res-rx')).to_contain_text('пик 2 Mbps')
     expect(page.get_by_label('Объём трафика по счётчикам интерфейса')).to_contain_text('↓ 1,25 GB / ↑ 2,5 GB')
     expect(page.locator('.dm-res-zstats')).to_contain_text('30 MiB')
     expect(page.locator('.dm-res-zstats')).to_contain_text('2,5×')
-    expect(page.locator('.dm-res-sensors')).to_contain_text('Wi-Fi 5 GHz')
+    expect(page.locator('.dm-res-sensors')).to_contain_text('Wi-Fi 5 ГГц')
     tasks = page.locator('#dm-processes.dm-res-tasks')
     rows = tasks.locator('tbody tr[data-pid]')
     first = rows.first
@@ -478,15 +513,15 @@ with sync_playwright() as pw:
     sensor1=page.locator(f'[data-sensor-id="{id1}"]')
     sensor2=page.locator(f'[data-sensor-id="{id2}"]')
     expect(sensor1.locator('strong')).to_have_text('61,6 °C')
-    expect(sensor1.locator('span').first).to_have_text('CPU')
+    expect(sensor1.locator('span').first).to_have_text('Процессор')
     expect(sensor2.locator('strong')).to_have_text('61,3 °C')
-    expect(sensor2.locator('span').first).to_have_text('SoC')
+    expect(sensor2.locator('span').first).to_have_text('Системный чип')
     handle=sensor2.element_handle()
     sensor_case=[(id2,61600,'soc-thermal'),(id1,61600,'cpu-thermal')]
     expect(sensor2.locator('strong')).to_have_text('61,6 °C')
     expect(page.locator('.dm-res-sensors .dm-res-meter')).to_have_count(2)
     assert handle.evaluate('e=>e.isConnected')
-    expect(sensor2.locator('span').first).to_have_text('SoC')
+    expect(sensor2.locator('span').first).to_have_text('Системный чип')
     sensor_case=[(id1,61700,'cpu-thermal'),(id2,'-','soc-thermal')]
     expect(sensor2.locator('strong')).to_have_text('—')
     expect(sensor1.locator('strong')).to_have_text('61,7 °C')
@@ -496,7 +531,7 @@ with sync_playwright() as pw:
     assert handle.evaluate('e=>e.isConnected')
     sensor_case=[(id2,61400,'soc-thermal'),(id1,61900,'cpu-thermal')]
     expect(sensor2.locator('strong')).to_have_text('61,4 °C')
-    expect(sensor2.locator('span').first).to_have_text('SoC')
+    expect(sensor2.locator('span').first).to_have_text('Системный чип')
     expect(page.locator('.dm-res-sensors .dm-res-meter')).to_have_count(2)
     assert handle.evaluate('e=>e.isConnected')
     # Одинаковые названия разных физических каналов тоже сохраняются.
@@ -505,11 +540,60 @@ with sync_playwright() as pw:
     sensor_case=[(id1,61900,'cpu-thermal'),(id2,61400,'soc-thermal'),(id3,61900,'cpu-thermal'),(wifi,48000,'Wi-Fi phy0')]
     third=page.locator(f'[data-sensor-id="{id3}"]')
     radio=page.locator(f'[data-sensor-id="{wifi}"]')
-    expect(third.locator('span').first).to_have_text('CPU 2')
-    expect(radio.locator('span').first).to_have_text('Wi-Fi phy0')
+    expect(third.locator('span').first).to_have_text('Процессор (2)')
+    expect(radio.locator('span').first).to_have_text('Wi-Fi')
     sensor_case=[(id1,61900,'cpu-thermal'),(id2,61400,'soc-thermal'),(id3,61900,'cpu-thermal'),(wifi,48000,'Wi-Fi 5 GHz')]
-    expect(radio.locator('span').first).to_have_text('Wi-Fi 5 GHz')
+    expect(radio.locator('span').first).to_have_text('Wi-Fi 5 ГГц')
     expect(page.locator('.dm-res-sensors .dm-res-meter')).to_have_count(4)
+    # Адрес MDIO не обозначает номер порта. Равные показания разных радиомодулей сохраняются.
+    mdio='/sys/devices/platform/ethernet/mdio_bus/mdio_bus:01/hwmon/hwmon1/temp1_input'
+    wifi5='/sys/devices/platform/radio/ieee80211/phy1/hwmon1/temp1_input'
+    sensor_case=[(id1,63400,'cpu-thermal'),(mdio,60500,'mdio_bus:01'),
+                 (wifi,52000,'Wi-Fi 2.4 GHz'),(wifi5,52000,'Wi-Fi 5 GHz')]
+    page.set_viewport_size(dict(width=390,height=844))
+    page.reload()
+    gauges=page.locator('.dm-res-sensors')
+    labels=gauges.locator('.dm-res-meter > div:first-child > span')
+    expect(labels).to_have_text(['Процессор','Чип Ethernet','Wi-Fi 2,4 ГГц','Wi-Fi 5 ГГц'])
+    expect(gauges.locator('strong')).to_have_text(['63,4 °C','60,5 °C','52 °C','52 °C'])
+    expect(gauges.locator('[data-sensor-id="'+mdio+'"]')).to_have_attribute('title','mdio_bus:01\n'+mdio)
+    expect(page.locator('.dm-res-temp small')).to_have_text('Процессор')
+    if os.getenv('DM_SENSOR_PREVIEW'):
+        gauges.screenshot(path=os.environ['DM_SENSOR_PREVIEW'])
+    page.set_viewport_size(dict(width=320,height=844))
+    frequency.select_option('500')
+    sensor_case.extend([('/sys/extra/a',45600,'temp1_input'),('/sys/extra/b',44500,'unknown_chip')])
+    expect(labels.last).to_have_text('Дополнительный датчик (2)')
+    assert gauges.evaluate('''card=>[...card.querySelectorAll('.dm-res-meter')].every(row=>{
+        const text=row.querySelector('span').getBoundingClientRect(), value=row.querySelector('strong').getBoundingClientRect();
+        return text.right<=value.left && value.right<=card.getBoundingClientRect().right && row.scrollWidth<=row.clientWidth;
+    })''')
+
+    # При отсутствии счётчика сохраняем DHCP. Возобновление замеров не требует перезагрузки.
+    connection_lines = ''
+    page.set_viewport_size(dict(width=390,height=844))
+    page.reload()
+    frequency.select_option('500')
+    expect(connections).to_contain_text('Счётчик соединений недоступен')
+    expect(connections).to_contain_text('DHCPv4) · 1')
+    expect(connections.locator('.dm-plot')).to_be_hidden()
+    expect(connections.locator('.dm-res-axis')).to_be_hidden()
+    expect(connections.locator('.dm-key')).to_be_hidden()
+    connection_lines = 'count 0\n'
+    expect(connections).to_contain_text('Сейчас · 0')
+    expect(connections.locator('progress')).to_be_hidden()
+    expect(connections.locator('.dm-plot')).to_be_visible()
+    expect(connections.locator('.dm-key')).to_have_text('0')
+    connection_lines = 'count 444\nmax 15360\n'
+    expect(connections).to_contain_text('Сейчас · 444 из 15 360')
+    expect(connections.locator('progress')).to_be_visible()
+    expect(connections.locator('.dm-plot svg path').first).to_be_visible()
+    connection_lines = 'max 15360\n'
+    expect(connections).to_contain_text('Счётчик соединений недоступен · Лимит 15 360')
+    expect(connections.locator('progress')).to_be_hidden()
+    expect(connections.locator('.dm-plot')).to_be_visible()
+    expect(connections.locator('.dm-res-summary')).to_contain_text('Макс. 444')
+
     stats = browser.new_page(viewport={"width":1366,"height":900})
     stats.route("**/*",route)
     stats.goto("http://luci.test/cgi-bin/luci/admin/dementre-stats")

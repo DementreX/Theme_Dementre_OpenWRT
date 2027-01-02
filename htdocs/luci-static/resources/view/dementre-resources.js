@@ -46,7 +46,6 @@ function details(root) {
 			if (sensorRows.has(id)) continue;
 			const node=meter(reading.label,'—',0);
 			node.dataset.sensorId=id;
-			node.title=id.startsWith('legacy:')?reading.label:id;
 			sensorRows.set(id,{node,label:node.querySelector('span'),base:reading.label,value:node.querySelector('strong'),fill:node.querySelector('.dm-res-track i')});
 			if (sensorRows.size===1) gauges.replaceChildren();
 			gauges.append(node);
@@ -54,9 +53,12 @@ function details(root) {
 		const names=new Set();
 		for (const [id,row] of sensorRows) {
 			const reading=readings.get(id);
-			if (reading) row.base=reading.label;
+			if (reading) {
+				row.base=reading.label;
+				row.node.title=id.startsWith('legacy:') ? reading.source : reading.source+'\n'+id;
+			}
 			let name=row.base,index=1;
-			while (names.has(name)) name=row.base+' '+(++index);
+			while (names.has(name)) name=row.base+' ('+(++index)+')';
 			names.add(name);
 			row.label.textContent=name;
 			const value=reading?.value;
@@ -529,6 +531,7 @@ return view.extend({
 				c.inspect(visible,now,range);
 				c.stats.textContent = summary(visible,key,c.unit);
 				const peak = plot(c.svg,visible,c.keys,range,now,c.fixed,c.axis,c.unit);
+				if (key === 'count') c.node.classList.toggle('dm-no-samples', !peak);
 				c.start.textContent = '−' + period.value + ' мин';
 				c.scale.textContent = peak ? '' : 'Нет замеров';
 				c.value.textContent = Number.isFinite(latest[key]) ? format(latest[key],2) + ' ' + c.unit : '—';
@@ -555,7 +558,7 @@ return view.extend({
 				keys.length?keys.length+' ядр.':'Нет данных','Нагрузка · '+format(row.load,2));
 			setRing('ring-temp',row.temp,Number.isFinite(row.temp)?format(row.temp,0)+'°':'—',
 				Number.isFinite(row.temp)?format(row.temp)+' °C':'Нет данных',
-				[...data.temps.values()].filter(r=>r.label.startsWith('Wi-Fi')&&Number.isFinite(r.value)).map(r=>r.label+' '+format(r.value,0)+'°').join(' / ') || data.sensor?.name || 'Датчик недоступен');
+				[...data.temps.values()].filter(r=>r.kind==='wifi'&&Number.isFinite(r.value)).map(r=>r.label+' '+format(r.value,0)+'°').join(' / ') || data.sensor?.name || 'Датчик недоступен');
 			setRing('ring-ram',row.ram,Number.isFinite(row.ram)?format(row.ram,0)+'%':'—',
 				mib(mem.total-mem.free)+' / '+mib(mem.total),
 				'Свободно '+mib(mem.free));
@@ -622,8 +625,10 @@ return view.extend({
 				cards.ram.detail.textContent = 'Занято '+format((mem.total-mem.free)/1048576)+' из '+format(mem.total/1048576)+' MiB';
 				cards.temp.detail.textContent = data.sensor?.name || 'Датчик недоступен';
 				cards.load.detail.textContent = 'За 5 и 15 мин · '+format(sys.load?.[1]/65536,2)+' / '+format(sys.load?.[2]/65536,2);
-				cards.count.detail.textContent = data.max ? 'Из '+format(data.max)+' доступных' : 'Лимит недоступен';
-				limit.hidden = !data.max || !Number.isFinite(data.count);
+				const hasCount = Number.isFinite(data.count);
+				cards.count.detail.textContent = (hasCount ? 'Сейчас · '+format(data.count) : 'Счётчик соединений недоступен')
+					+ (data.max ? (hasCount ? ' из ' : ' · Лимит ') + format(data.max) : '');
+				limit.hidden = !data.max || !hasCount;
 				if (!limit.hidden) { limit.max=data.max; limit.value=data.count; }
 				if (clients) {
 					const ids = new Set((clients.dhcp_leases || []).filter(l=>l.expires!==0).map(l=>l.macaddr || l.ipaddr).filter(Boolean));
