@@ -1,4 +1,4 @@
-name: Исправление индикаторов Zapret Manager в боковом меню — Dementre 0.7.61 и 0.8.59
+name: Верхнее меню, значки LuCI и режимы стилей — Dementre 0.7.62 и 0.8.60
 on:
   workflow_dispatch:
   push:
