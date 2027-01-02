@@ -4,6 +4,7 @@
 'require uci';
 'require form';
 'require rpc';
+'require dementre-icons as navicons';
 
 // Не превышаем лимит HTTP ubus (64 КиБ) даже на штатном uhttpd.
 const beginWallpaper = rpc.declare({ object: 'dementre.wallpaper', method: 'begin', expect: { '': {} } });
@@ -30,16 +31,11 @@ async function replaceWallpaper(image, color) {
 const removeWallpaper = rpc.declare({ object: 'dementre.wallpaper', method: 'remove', expect: { '': {} } });
 
 const styles=window.dmStyles || {};
-const iconStyles = { classic:'Контур', bold:'Жирный', duo:'Двухтонный', colors:'Разноцветный', tiles:'Плитки', neon:'Неон' };
+const iconStyles = navicons.styles;
 
 function iconPreviews(element) {
 	const nav = document.getElementById('topmenu');
 	const motion = element.querySelector('[data-name="icon_motion"] input[type=checkbox]');
-	const samples = [
-		'M3 12h4l3-9 4 18 3-9h4',
-		'M4 6h7m4 0h5M4 12h3m4 0h9M4 18h10m4 0h2M11 4v4h4V4zM7 10v4h4v-4zM14 16v4h4v-4z',
-		'M9 3h6v5H9zM3 16h6v5H3zM15 16h6v5h-6zM12 8v4M6 16v-4h12v4'
-	];
 	for (const radio of element.querySelectorAll('[data-name="icon_style"] input[type=radio]')) {
 		const tile = radio.closest('.cbi-radio');
 		if (!tile) continue;
@@ -47,8 +43,7 @@ function iconPreviews(element) {
 		const label = iconStyles[radio.value];
 		radio.setAttribute('aria-label',label);
 		const preview = E('span',{class:'dm-icon-demo','aria-hidden':'true','data-icon-style':radio.value});
-		preview.innerHTML = samples.map((path,i) =>
-			'<svg data-dm-tone="'+i+'" viewBox="0 0 24 24"><path d="'+path+'"/></svg>').join('');
+		for (const name of ['status','system','network']) preview.append(navicons.create(name));
 		tile.append(preview,E('span',{class:'dm-style-name'},[label]));
 		const apply = () => { if (radio.checked && nav) nav.dataset.iconStyle=radio.value; };
 		radio.addEventListener('change',apply);
@@ -107,6 +102,7 @@ function widgetPreviews(element) {
 	render();
 }
 
+const positions = { side:'Слева', top:'Сверху' };
 const modes = { light: 'Светлая', dark: 'Тёмная', auto: 'Время суток' };
 const wallpaperKey = id => id==='classic' ? 'wallpaper' : 'wallpaper_'+id;
 const wallpapers = {
@@ -169,6 +165,17 @@ const SettingsMap = form.Map.extend({
 			radio.addEventListener('change', previewMode);
 			previewMode();
 		}
+		for (const radio of element.querySelectorAll('[data-name="menu_position"] input[type=radio]')) {
+			const tile = radio.closest('.cbi-radio');
+			tile.parentElement.classList.add('dm-positions','dm-modes');
+			radio.setAttribute('aria-label',positions[radio.value]);
+			tile.dataset.position = radio.value;
+			const apply = () => {
+				if (radio.checked) document.body.dataset.dmMenu = radio.value;
+			};
+			radio.addEventListener('change',apply);
+			apply();
+		}
 		widgetPreviews(element);
 		iconPreviews(element);
 		const nav = document.getElementById('topmenu');
@@ -223,8 +230,6 @@ const SettingsMap = form.Map.extend({
 			}
 			tile.dataset.skin=radio.value;
 			radio.setAttribute('aria-label',style.name);
-			for (const key of ['page','panel','sidebar','accent','ink','muted','tx','row'])
-				tile.style.setProperty('--mini-'+key,style[key]);
 			tile.style.setProperty('--mini-radius',Math.round(style.radius/2)+'px');
 			const mini=E('span',{class:'dm-mini','aria-hidden':'true'});
 			// Миниатюра состоит из элементов интерфейса и двух графиков.
@@ -232,7 +237,7 @@ const SettingsMap = form.Map.extend({
 				'<strong>OpenWrt</strong><small>CPU 32%</small><small>RAM 58%</small>'+
 				'<svg viewBox="0 0 120 34" preserveAspectRatio="none"><path d="M0 26L12 21 21 24 30 9 39 15 47 7 55 18 67 21 76 9 83 11 96 4 106 18 120 9"/>'+
 				'<path d="M0 30L15 25 24 27 36 20 46 28 59 23 73 25 82 18 93 23 110 17 120 23"/></svg><b></b>';
-			mini.querySelector('b').append(E('img',{src:window.dmLogo(radio.value),alt:''}));
+			mini.querySelector('b').append(E('img',{alt:''}));
 			tile.append(mini,E('span',{class:'dm-style-name'},[style.name]));
 			minis.set(radio.value,mini);
 			setBackground(radio.value,pictures[radio.value]);
@@ -247,6 +252,31 @@ const SettingsMap = form.Map.extend({
 			}
 			radio.addEventListener('change',selectStyle);
 			selectStyle();
+		}
+		// В обеих вкладках меняется одно поле UCI. Не создаём вторую настройку режима.
+		if (minis.size) {
+			const bar=E('div',{class:'dm-skin-modes',role:'group','aria-label':'Режим стилей'});
+			const radios=element.querySelectorAll('[data-name="mode"] input[type=radio]');
+			const sync=()=>radios.forEach((radio,i)=>bar.children[i].setAttribute('aria-pressed',String(radio.checked)));
+			for (const radio of radios) {
+				const button=E('button',{type:'button',class:'btn',click:()=>radio.click()},[modes[radio.value]]);
+				button.disabled=radio.disabled;
+				bar.append(button);
+				radio.addEventListener('change',sync);
+			}
+			sync();
+			element.querySelector('[data-name="skin"] .dm-styles').before(bar);
+			function refreshMinis() {
+				for (const [id,mini] of minis) {
+					for (const key of ['page','panel','sidebar','accent','ink','muted','tx','row'])
+						mini.parentElement.style.setProperty('--mini-'+key,styles[id][key]);
+					mini.querySelector('img').src=window.dmLogo(id);
+				}
+			}
+			this.stopMiniPreview?.();
+			document.addEventListener('dm-mode-changed',refreshMinis);
+			this.stopMiniPreview=()=>document.removeEventListener('dm-mode-changed',refreshMinis);
+			refreshMinis();
 		}
 		for (const radio of gallery.querySelectorAll('input[type="radio"]')) {
 			const tile = radio.closest('.cbi-radio');
@@ -403,7 +433,7 @@ return view.extend({
 			}
 		});
 		const map = new SettingsMap('dementre', 'Настройки Dementre',
-			'Оформление сохраняется на роутере. Для бокового меню можно выбрать персональный режим.');
+			'Оформление сохраняется на роутере. Для меню можно выбрать персональный режим.');
 		const section = map.section(form.NamedSection, 'main', 'theme');
 		section.tab('appearance', 'Оформление');
 		if (styles.classic) section.tab('styles','Стили');
@@ -415,7 +445,10 @@ return view.extend({
 		choices(section,'widgets','chart_style','Графики',
 			'Выберите вид линий независимо от карточек. На миниатюрах показаны примеры данных. Выбор сохраняется на роутере.',
 			chartStyles,'theme');
-		section.tab('sidebar', 'Боковое меню');
+		section.tab('sidebar', 'Меню');
+		choices(section,'sidebar','menu_position','Расположение меню',
+			'На телефоне верхнее меню раскрывается под шапкой. Выбор сохраняется на роутере.',
+			positions,'side');
 		if (styles.classic) choices(section,'styles','skin','Стиль панели',
 			'Выберите стиль для предпросмотра. Изменить его фон можно в разделе «Графика → Фоны». Чтобы сохранить выбор, нажмите «Сохранить и применить».',
 			Object.fromEntries(Object.entries(styles).map(([id,item])=>[id,item.name])),'classic');
@@ -455,14 +488,14 @@ return view.extend({
 			sync();
 			return select;
 		};
-		const services = section.taboption('sidebar', form.DummyValue, '_services', 'Службы в боковом меню',
+		const services = section.taboption('sidebar', form.DummyValue, '_services', 'Службы в меню',
 			'Вынесите установленные службы с интерфейсом LuCI в отдельные пункты.');
 		services.renderWidget = function() {
 			const button = E('button', { type: 'button', class: 'btn', id: 'dm-services', 'aria-haspopup': 'dialog' }, ['Выбрать службы']);
 			button.addEventListener('click', () => {
 				const nav = document.getElementById('topmenu');
 				if (nav.dispatchEvent(new Event('dm-pin-services', { cancelable: true })))
-					ui.showModal('Службы в боковом меню', [
+					ui.showModal('Службы в меню', [
 						E('p', {}, ['Нет доступных служб с интерфейсом LuCI.']),
 						E('button', { type: 'button', class: 'btn', click: () => ui.hideModal() }, ['Закрыть'])
 					]);
@@ -488,7 +521,7 @@ return view.extend({
 			modes, 'dark');
 		for (const [key, title, description, enabled = true] of [
 			['icons', 'Значки подменю', 'Показывать значки слева от названий страниц.'],
-			['indicators', 'Индикаторы Zapret Manager', 'Показывать состояние компонентов в боковом меню.'],
+			['indicators', 'Индикаторы Zapret Manager', 'Показывать состояние компонентов в меню.'],
 			['dashboard', 'Панель мониторинга', 'Показывать графики и показатели сети на странице «Статус → Обзор».'],
 			['footer', 'Нижний бар', 'Показывать версии OpenWrt и LuCI внизу страниц, включая экран входа.'],
 			['aurora', 'Северное сияние', 'Мягкие переливы зелёного, синего и фиолетового света.', false],
@@ -514,7 +547,7 @@ return view.extend({
 		amount.default = '55';
 		amount.datatype = 'range(0,85)';
 		amount.rmempty = false;
-		const sidebar = section.taboption('appearance', form.Value, 'sidebar_transparency', 'Прозрачность бокового меню',
+		const sidebar = section.taboption('appearance', form.Value, 'sidebar_transparency', 'Прозрачность меню',
 			'Откройте меню, чтобы увидеть результат. На телефоне подложка плотнее для читаемости.');
 		sidebar.default = '55';
 		sidebar.datatype = 'range(0,85)';
@@ -620,7 +653,7 @@ return view.extend({
 		for (const [key,label,value] of [
 			['palette_accent','Общий акцент: ссылки и выделение','#40bfa5'],
 			['palette_surface','Панели, поля, таблицы и текст','#526b8b'],
-			['palette_sidebar','Боковое меню и шапка','#526b8b']
+			['palette_sidebar','Меню и шапка','#526b8b']
 		]) {
 			const field=section.taboption('graphics',form.Value,key,label,'В ручном режиме используется точный цвет #RRGGBB.');
 			field.default=value;field.rmempty=false;

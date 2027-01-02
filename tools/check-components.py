@@ -152,33 +152,35 @@ with sync_playwright() as pw:
     p.wait_for_function("""()=>document.querySelector('iframe').contentDocument?.querySelector('#dm-components')?.sheet &&
         document.querySelector('dm-test').shadowRoot.querySelector('#dm-components')?.sheet""")
     styles = p.evaluate('Object.keys(dmStyles)')
-    logos = set()
+    logos = {mode:set() for mode in ['light','dark']}
     for width in [390,1366]:
         p.set_viewport_size(dict(width=width,height=900))
-        for skin in styles:
-            p.evaluate("""async id=>{
+        for mode,skin in [(m,s) for m in logos for s in styles]:
+            p.evaluate("""async ([mode,id])=>{
+                document.dispatchEvent(new CustomEvent('dm-mode',{detail:mode}));
                 document.dispatchEvent(new CustomEvent('dm-skin',{detail:id}));
                 await document.querySelector('.dm-brand img').decode();
-            }""",skin)
+            }""",[mode,skin])
             logo=p.locator('.dm-brand img').get_attribute('src')
-            logos.add(logo)
+            assert p.evaluate('document.documentElement.dataset.darkmode')==str(mode=='dark').lower()
+            logos[mode].add(logo)
             assert logo == p.locator('link[rel=icon]').get_attribute('href')
             assert p.evaluate("document.documentElement.classList.contains('zm-theme-dark') === (document.documentElement.dataset.darkmode==='true')")
             colors = p.evaluate(measure)
             active = colors['.zm-tile.zm-active']
             for name in ['[role=tab]','.zm-node span','.zm-dlg-card.zm-active li','.zm-dlg-card.zm-active b','shadow','frame']:
                 if colors[name]['bg']!=active['bg'] or colors[name]['fg']!=active['fg']:
-                    errors.append((width,skin,name,colors[name],active))
+                    errors.append((width,mode,skin,name,colors[name],active))
             for name,item in colors.items():
                 if item['ratio']<4.5 or item['bg'][3]!=255 or float(item['opacity'])<1:
-                    errors.append((width,skin,name,item))
+                    errors.append((width,mode,skin,name,item))
             if width==390:
-                print(skin, round(min(c['ratio'] for c in colors.values()),2),round(active['ratio'],2))
+                print(mode,skin, round(min(c['ratio'] for c in colors.values()),2),round(active['ratio'],2))
                 if args.screens:
-                    p.locator('.zm-wrap').screenshot(path=args.screens/(skin+'-manager.png'))
+                    p.locator('.zm-wrap').screenshot(path=args.screens/(skin+'-'+mode+'-manager.png'))
             if not p.evaluate('document.documentElement.scrollWidth <= innerWidth'):
-                errors.append((width,skin,'overflow'))
-    assert len(logos)==len(styles)
+                errors.append((width,mode,skin,'overflow'))
+    assert all(len(items)==len(styles) for items in logos.values())
     browser.close()
     assert not errors, (len(errors), errors[:6])
 print('Стили LuCI, логотипы и контраст проверены')

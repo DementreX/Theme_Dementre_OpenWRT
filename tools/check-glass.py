@@ -91,6 +91,11 @@ def check_indicators(browser):
             adblock:item('Блокировка рекламы'),tgproxy:item('TG WS Proxy'),podkoplite:item('PodKapot')
         });
         ui.menu.menu=item('LuCI',{admin:item('Admin',{
+            status:item('Статус',{overview:item('Обзор'),logs:item('Системный журнал')}),
+            system:item('Система',{admin:item('Администрирование')}),
+            network:item('Сеть',{network:item('Интерфейсы'),wireless:item('Беспроводная сеть')}),
+            vpn:item('VPN',{openvpn:item('OpenVPN')}),'dementre-resources':item('Мониторинг ресурсов'),
+            'dementre-stats':item('Статистика'),logout:item('Выйти'),
             services:item('Службы',{'zapret-manager':zm,dns:item('DNS')}),
             dementre:item('Dementre',{settings:item('Настройки темы')})
         })});
@@ -170,6 +175,37 @@ def check_indicators(browser):
     group.locator('summary').click()
     state('steer','running')
     assert len(calls)==count+2
+    # Те же ссылки и права, без повторного построения дерева навигации.
+    p.locator('li[data-tab="sidebar"] a').click()
+    top=p.get_by_role('radio',name='Сверху')
+    side=p.get_by_role('radio',name='Слева')
+    top.check()
+    expect(group).not_to_have_attribute('open','')
+    group.locator('summary').click()
+    state('steer','running')
+    def in_view(item):
+        return item.evaluate('''e=>{
+            const b=e.getBoundingClientRect();
+            return b.width>0 && b.height>0 && b.left>=0 && b.right<=innerWidth &&
+                b.top>=0 && b.bottom<=innerHeight && e.contains(document.elementFromPoint(b.x+b.width/2,b.y+b.height/2));
+        }''')
+    assert in_view(group.locator('[data-dm-component=steer]'))
+    p.keyboard.press('Escape')
+    expect(group.locator('summary')).to_be_focused()
+    p.keyboard.press('ArrowDown')
+    expect(group.locator('.dm-submenu a').first).to_be_focused()
+    p.locator('#dm-path').click()
+    expect(group.locator('.dm-submenu')).to_be_hidden()
+    p.set_viewport_size(dict(width=390,height=844))
+    toggle.click()
+    group.locator('summary').click()
+    state('steer','running')
+    assert in_view(group.locator('[data-dm-component=steer]'))
+    assert p.locator('#dm-side').evaluate("e=>e.getBoundingClientRect().top>=document.querySelector('header').offsetHeight && e.offsetWidth===innerWidth")
+    p.keyboard.press('Escape')
+    side.check()
+    toggle.click()
+    assert p.locator('#dm-side').evaluate('e=>e.offsetWidth<innerWidth')
     assert not errors,errors
     p.close()
     print('Индикаторы ЗМ после открытия настроек, смены профиля и закрепления проверены')
@@ -194,7 +230,7 @@ with sync_playwright() as pw:
             return css.backgroundColor === 'rgba(0, 0, 0, 0)' && css.backgroundImage === 'none'
                 && css.boxShadow === 'none' && css.borderTopWidth === '0px';
         }""")
-        for tab, count in [('appearance', 4), ('graphics', 5), ('sidebar', 5)]:
+        for tab, count in [('appearance', 4), ('graphics', 5), ('sidebar', 6)]:
             cards = page.locator(f'#cbi-dementre-main > [data-tab="{tab}"] > :is(.dm-appearance-block, .cbi-value)')
             assert cards.count() == count
             assert cards.evaluate_all("""els => els.every(e =>
@@ -234,13 +270,16 @@ with sync_playwright() as pw:
     motion = page.locator('[data-name="icon_motion"] input[type=checkbox]')
     expect(nav).to_have_attribute('data-icon-style','classic')
     expect(motion).not_to_be_checked()
-    expect(page.locator('.dm-icon-demo svg')).to_have_count(18)
+    expect(page.get_by_role('radio',name='Слева')).to_be_checked()
+    page.get_by_role('radio',name='Сверху').check()
+    expect(page.locator('body')).to_have_attribute('data-dm-menu','top')
+    expect(page.locator('.dm-icon-demo svg')).to_have_count(36)
     for width in (320,390,1366):
         page.set_viewport_size({"width":width, "height":844})
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
         assert page.locator('.dm-icon-demo').evaluate_all('els => els.every(e => e.clientWidth > 0 && e.scrollWidth <= e.clientWidth)')
     assert page.locator('.dm-icon-styles').evaluate("e => getComputedStyle(e).gridTemplateColumns.split(' ').length === 3")
-    for style in ('bold','duo','colors','neon','tiles'):
+    for style in ('bold','duo','colors','neon','frames','retro','circles','stickers','glass','gradient','tiles'):
         page.locator(f'[data-name="icon_style"] input[value="{style}"]').check()
         expect(nav).to_have_attribute('data-icon-style',style)
         sample = page.locator(f'.dm-icon-demo[data-icon-style="{style}"] svg').nth(1)
@@ -254,6 +293,7 @@ with sync_playwright() as pw:
     previous = motion.element_handle()
     page.get_by_role('button',name='Save',exact=True).click()
     page.wait_for_function('e => !e.isConnected',arg=previous)
+    assert values['menu_position']=='top'
     assert values['icon_style']=='tiles' and values['icon_motion']=='1'
     page.reload()
     tab('sidebar')
@@ -307,9 +347,24 @@ with sync_playwright() as pw:
     assert 'H' in page.locator('[data-name=widget_style] .dm-sample-rx').first.get_attribute('d')
     tab("styles")
     expect(page.locator(".dm-mini")).to_have_count(19)
+    for label,mode,dark in [('Светлая','light','false'),('Время суток','auto',None),('Тёмная','dark','true')]:
+        page.locator('.dm-skin-modes').get_by_role('button',name=label).click()
+        expect(root).to_have_attribute('data-dm-mode',mode)
+        if dark: expect(root).to_have_attribute('data-darkmode',dark)
+        assert page.evaluate('''() => Object.entries(dmStyles).every(([id,s])=>{
+            const tile=document.querySelector('[data-skin="'+id+'"] .dm-mini');
+            const css=getComputedStyle(tile);
+            return ['sidebar','panel','ink','accent','row'].every(k=>css.getPropertyValue('--mini-'+k).trim()===s[k]);
+        })''')
     for skin in "win98 mac9 xp matrix amber fluent sonoma material paper solarized synthwave nord dracula catppuccin gruvbox andromeda orbit horizon classic".split():
         page.locator(f'[data-name=skin] input[value="{skin}"]').check(timeout=2500)
         expect(root).to_have_attribute("data-dm-skin",skin)
+        assert page.evaluate("""() => {
+            const buttons=document.querySelectorAll('.dm-skin-modes button');
+            const selected=[...buttons].filter(b=>b.ariaPressed==='true');
+            return selected.length===1 && [...buttons].every(b=>b===selected[0] ||
+                getComputedStyle(b).backgroundColor!==getComputedStyle(selected[0]).backgroundColor);
+        }"""),skin
         expect(bar).to_be_hidden()
         assert page.evaluate("""async id=>{
             const file='/luci-static/dementre/wallpapers/styles/'+id+'.svg';
@@ -334,7 +389,7 @@ with sync_playwright() as pw:
             }""",skin),skin
         assert page.evaluate("document.documentElement.scrollWidth <= innerWidth"),skin
     tab("appearance")
-    mode = page.locator(".dm-modes input:checked")
+    mode = page.locator('[data-name="mode"] input:checked' )
     expect(mode).to_have_value("dark")
     page.get_by_role("radio", name="Светлая").check()
     expect(root).to_have_attribute("data-darkmode", "false")
@@ -483,7 +538,7 @@ with sync_playwright() as pw:
     expect(slider).to_have_value("55")
     toggle.check()
     check_blocks()
-    side = page.get_by_role("slider", name="Прозрачность бокового меню")
+    side = page.get_by_role("slider", name="Прозрачность меню")
     page.evaluate("document.body.insertAdjacentHTML('afterbegin','<aside id=dm-side></aside>')")
     def tint():
         return page.locator("#dm-side").evaluate("e => getComputedStyle(e).backgroundColor")
@@ -628,17 +683,33 @@ with sync_playwright() as pw:
         return clock.evaluate("""() => [document.documentElement.dataset.darkmode,
             getComputedStyle(document.body).backgroundColor]""")
 
+    # Автоматический режим остаётся включённым при смене стиля.
+    def check_modes(dark):
+        assert clock.evaluate("""dark => {
+            const root = document.documentElement;
+            for (const [id,style] of Object.entries(window.dmStyles)) {
+                document.dispatchEvent(new CustomEvent('dm-skin',{detail:id}));
+                if (root.dataset.darkmode !== String(dark) || root.dataset.dmMode !== 'auto') return false;
+                if (id !== 'classic' && getComputedStyle(root).getPropertyValue('--dm-palette-panel').trim() !== style.panel) return false;
+            }
+            document.dispatchEvent(new CustomEvent('dm-skin',{detail:'classic'}));
+            return true;
+        }""",dark)
+
+    check_modes(True)
     night = palette(0)
     morning = palette(61)
     late_morning = palette(60)
     noon = palette(60)
     assert night[0] == morning[0] == 'true' and late_morning[0] == noon[0] == 'false'
     assert len({night[1], morning[1], late_morning[1], noon[1]}) == 4
+    check_modes(False)
     assert palette(540) == noon
     assert palette(60) == late_morning
     assert palette(60) == morning
     assert palette(60) == night
     assert palette(180) == night
+    check_modes(True)
     # Меню на ПК использует акцент стиля и оставляет место для захвата мышью.
     assert clock.evaluate("""() => {
         const side=document.createElement('aside');
