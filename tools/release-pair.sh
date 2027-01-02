@@ -16,7 +16,7 @@ for branch in openwrt-24 openwrt-25 main; do git worktree add --detach "$work/$b
 export STAGING_DIR_HOST
 test -x "$STAGING_DIR_HOST/bin/apk"
 test -x "$STAGING_DIR_HOST/bin/fakeroot"
-for tag in v0.7.64 v0.8.62; do
+for tag in v0.7.65 v0.8.63; do
   if git rev-parse --verify "refs/tags/$tag" >/dev/null 2>&1; then echo "Tag $tag already exists; refusing to overwrite"; exit 1; fi
 done
 # Both builds and tests must finish before changing any public download link.
@@ -24,9 +24,9 @@ for branch in openwrt-24 openwrt-25; do
   (
     cd "$work/$branch"
     if [[ "$branch" == openwrt-24 ]]; then
-      old=0.7.63-1; new=0.7.64-1; folder=packages/v0.7.64; file=luci-theme-dementre_0.7.64-1_all.ipk
+      old=0.7.64-1; new=0.7.65-1; folder=packages/v0.7.65; file=luci-theme-dementre_0.7.65-1_all.ipk
     else
-      old=0.8.61-r1; new=0.8.62-r1; folder=packages/apk; file=luci-theme-dementre-0.8.62-r1.apk
+      old=0.8.62-r1; new=0.8.63-r1; folder=packages/apk; file=luci-theme-dementre-0.8.63-r1.apk
     fi
     export old new folder file
     python3 - <<'PY'
@@ -68,6 +68,7 @@ PY
     python3 tools/check-effects.py
     python3 tools/check-components.py "$firmware/www"
     python3 tools/check-snow.py
+    python3 tools/check-sidebar.py "$firmware/lib/ld-musl-x86_64.so.1" --library-path "$firmware/lib:$firmware/usr/lib" "$firmware/usr/bin/ucode" -L "$firmware/usr/lib/ucode/"
     python3 tools/check-glass.py "$firmware/www"
     python3 -m json.tool root/usr/share/rpcd/acl.d/luci-theme-dementre.json >/dev/null
     node tools/check.js
@@ -87,18 +88,18 @@ from pathlib import Path
 old,new,folder,file=(os.environ[k] for k in ("old","new","folder","file"))
 p=Path(folder)
 digest=hashlib.sha256((p/file).read_bytes()).hexdigest()
-notes=["В обзоре и мониторинге датчики получили понятные названия. Например, mdio_bus:01 отображается как «Чип Ethernet». Исходные имена доступны в подсказках.", "Исправлено чтение числа соединений и лимита из ядра OpenWrt. Карточка показывает текущую нагрузку и строит график даже при нуле соединений.", "Если счётчик недоступен, карточка сохраняет сведения о DHCP и предыдущие замеры. График появляется автоматически при возобновлении измерений."]
+notes=["В настройках темы на вкладке «Меню» теперь можно выбрать расположение отдельно для ПК и телефона. Оба значения сохраняются на роутере. При обновлении сохраняется прежний выбор.", "Верхнее меню на телефоне занимает не больше половины экрана. Длинный список прокручивается внутри меню. Чтобы закрыть его, коснитесь страницы за пределами списка.", "При обновлении мониторинга ресурсов графики и показания сохраняют своё положение. Если роутер не ответил на запрос, на странице остаются последние данные с предупреждением."]
 (p/f"changes-{new}.json").write_text(json.dumps({"version":new,"changes":notes},ensure_ascii=False,indent=2)+"\n")
 s=Path("install.sh")
 t=s.read_text()
 assert f"version={old}\n" in t
 t=t.replace(old,new)
-if old=="0.7.63-1": t=t.replace("v0.7.63","v0.7.64")
+if old=="0.7.64-1": t=t.replace("v0.7.64","v0.7.65")
 t,n=re.subn(r"(?m)^digest=[0-9a-f]{64}$",f"digest={digest}",t)
 assert n==1
 s.write_text(t)
 s=Path("README.md");t=s.read_text().replace(old,new).replace(old.replace("-","--"),new.replace("-","--"))
-if old=="0.7.63-1": t=t.replace("v0.7.63","v0.7.64")
+if old=="0.7.64-1": t=t.replace("v0.7.64","v0.7.65")
 t=t.replace("## В разработке — три схемы цветов кнопок","## Три схемы цветов кнопок")
 t=t.replace("Эти изменения пока доступны только в исходниках, не в опубликованных пакетах. ","").replace(" Изменения ещё не выпущены в пакетах.","").replace(" Изменения пока не опубликованы.","")
 t=re.sub(r"Доступны пять тёмных фонов — [^.]+", "Доступны 15 встроенных фонов и собственное изображение.", t)
@@ -109,8 +110,8 @@ PY
     if [[ "$branch" == openwrt-25 ]]; then python3 tools/check-package.py; fi
     git add tools/build.py install.sh README.md "$folder/$file" "$folder/SHA256SUMS" "$folder/changes-$new.json"
     git diff --cached --check
-    git commit -m "Dementre $new — Понятные имена датчиков и мониторинг соединений"
-    if [[ "$branch" == openwrt-24 ]]; then git tag v0.7.64 HEAD; else git tag v0.8.62 HEAD; fi
+    git commit -m "Dementre $new — Раздельные настройки меню для ПК и телефона, плавное обновление мониторинга"
+    if [[ "$branch" == openwrt-24 ]]; then git tag v0.7.65 HEAD; else git tag v0.8.63 HEAD; fi
   )
 done
 (
@@ -118,7 +119,7 @@ done
   python3 - <<'PY'
 from pathlib import Path
 p=Path("README.md")
-s=p.read_text().replace("0.7.63-1","0.7.64-1").replace("v0.7.63","v0.7.64").replace("0.8.61-r1","0.8.62-r1")
+s=p.read_text().replace("0.7.64-1","0.7.65-1").replace("v0.7.64","v0.7.65").replace("0.8.62-r1","0.8.63-r1")
 s=s.replace("Пять встроенных фонов","Пятнадцать встроенных фонов")
 s=s.replace("Тёмные фоны |","Фоны и палитра |")
 if "Независимые цвета элементов управления |" not in s:
@@ -142,12 +143,12 @@ p.write_text(s)
 PY
   git add README.md
   git diff --cached --check
-  git commit -m "Обновить ссылки на Dementre 0.7.64 и 0.8.62"
+  git commit -m "Обновить ссылки на Dementre 0.7.65 и 0.8.63"
 )
 if [[ "$mode" == --build-only ]]; then
   mkdir -p "$PWD/dist"
   cp "$work/openwrt-24/dist/"*.ipk "$work/openwrt-25/dist/"*.apk "$PWD/dist/"
-  git tag -d v0.7.64 v0.8.62
+  git tag -d v0.7.65 v0.8.63
   echo "Packages built; nothing published."
   exit 0
 fi
@@ -167,10 +168,10 @@ publish_release() {
   return 1
 }
 # No force: reject concurrent changes. Publish branches and tags together.
-git push --atomic origin "$(git -C "$work/openwrt-24" rev-parse HEAD):refs/heads/openwrt-24" "$(git -C "$work/openwrt-25" rev-parse HEAD):refs/heads/openwrt-25" "$(git -C "$work/main" rev-parse HEAD):refs/heads/main" refs/tags/v0.7.64 refs/tags/v0.8.62
-notes='- В обзоре и мониторинге датчики получили понятные названия. Например, mdio_bus:01 отображается как «Чип Ethernet». Исходные имена доступны в подсказках.
-- Исправлено чтение числа соединений и лимита из ядра OpenWrt. Карточка показывает текущую нагрузку и строит график даже при нуле соединений.
-- Если счётчик недоступен, карточка сохраняет сведения о DHCP и предыдущие замеры. График появляется автоматически при возобновлении измерений.'
+git push --atomic origin "$(git -C "$work/openwrt-24" rev-parse HEAD):refs/heads/openwrt-24" "$(git -C "$work/openwrt-25" rev-parse HEAD):refs/heads/openwrt-25" "$(git -C "$work/main" rev-parse HEAD):refs/heads/main" refs/tags/v0.7.65 refs/tags/v0.8.63
+notes='- В настройках темы на вкладке «Меню» теперь можно выбрать расположение отдельно для ПК и телефона. Оба значения сохраняются на роутере. При обновлении сохраняется прежний выбор.
+- Верхнее меню на телефоне занимает не больше половины экрана. Длинный список прокручивается внутри меню. Чтобы закрыть его, коснитесь страницы за пределами списка.
+- При обновлении мониторинга ресурсов графики и показания сохраняют своё положение. Если роутер не ответил на запрос, на странице остаются последние данные с предупреждением.'
 # Important: releases/latest is used by OpenWrt 24; APK must not become latest.
-publish_release v0.8.62 false 'Dementre 0.8.62-r1 — OpenWrt 25.12' "$notes" "$work/openwrt-25/packages/apk/luci-theme-dementre-0.8.62-r1.apk"
-publish_release v0.7.64 true 'Dementre 0.7.64-1 — OpenWrt 24.10' "$notes" "$work/openwrt-24/packages/v0.7.64/luci-theme-dementre_0.7.64-1_all.ipk"
+publish_release v0.8.63 false 'Dementre 0.8.63-r1 — OpenWrt 25.12' "$notes" "$work/openwrt-25/packages/apk/luci-theme-dementre-0.8.63-r1.apk"
+publish_release v0.7.65 true 'Dementre 0.7.65-1 — OpenWrt 24.10' "$notes" "$work/openwrt-24/packages/v0.7.65/luci-theme-dementre_0.7.65-1_all.ipk"
