@@ -167,6 +167,8 @@ check_sensor_sources()
 
 tick = 0
 traffic_tick = 0
+traffic_burst = None
+missing_snapshot = False
 sensor_case = None
 connection_lines = "count 213\nmax 16384\n"
 
@@ -259,8 +261,14 @@ def route(r):
         if command.endswith(' traffic'):
             traffic_tick += 1
             n = traffic_tick
+            if traffic_burst is not None:
+                rx=1250000000+traffic_burst*31250+(n-traffic_burst)*12345000
+                tx=2500000000+traffic_burst*62500+(n-traffic_burst)*18923000
+                return r.fulfill(body=f"time {n*0.25}\nnet wan {rx} {tx}\n",content_type='text/plain')
             return r.fulfill(body=f"time {n*0.25}\nnet wan {1250000000+n*31250} {2500000000+n*62500}\nnet lan {125000000+n*93750} 0\n",content_type='text/plain')
         tick += 1
+        if missing_snapshot:
+            return r.fulfill(body='',content_type='text/plain')
         data = f"time {tick*3}\ncpu {tick*30} 0 0 {tick*70} 0 0 0 0\ncpu0 {tick*30} 0 0 {tick*70} 0 0 0 0\nnet wan {tick*375000} {tick*750000}\nnet lan {tick*1125000} 0\n{connection_lines}"
         data += f'proc 12 20 {tick*10} 1024 0 uhttpd\nproc 23 {process_start} {tick*2} 5120 0 dnsmasq\nzram 167772160 31457280 12582912 15728640\n'
         for pid,_,name,rss in extra_processes:
@@ -593,6 +601,33 @@ with sync_playwright() as pw:
     expect(connections.locator('progress')).to_be_hidden()
     expect(connections.locator('.dm-plot')).to_be_visible()
     expect(connections.locator('.dm-res-summary')).to_contain_text('Макс. 444')
+
+    # Смена разрядности шкалы и сбой основного опроса не должны сдвигать страницу.
+    connection_lines = 'count 444\nmax 15360\n'
+    expect(connections.locator('progress')).to_be_visible()
+    page.get_by_label('Интервал замера трафика').select_option('250')
+    chart = page.locator('.dm-res-rx')
+    page.wait_for_function("() => document.querySelector('.dm-res-rx svg path.dm-res-in')?.getAttribute('d').includes('L')")
+    chart.evaluate("e => e.scrollIntoView()")
+    page.evaluate("""() => {
+        const card=document.querySelector('.dm-res-rx');
+        const plot=card.querySelector('.dm-probe'), speed=card.querySelector('.dm-key > span'),
+            line=plot.querySelector('path.dm-res-in'), table=document.querySelector('.dm-res-tasks');
+        window.sampleLayout=()=>[scrollY,card.offsetHeight,plot.clientWidth,table.offsetTop,
+            line.isConnected,speed.isConnected];
+    }""")
+    before = page.evaluate('sampleLayout()')
+    traffic_burst=traffic_tick
+    expect(chart.locator('.dm-key')).to_contain_text('пик 395,04 Mbps')
+    assert page.evaluate('sampleLayout()')==before
+    missing_snapshot=True
+    expect(page.locator('.dm-res-head')).to_contain_text('показан последний замер')
+    expect(connections.locator('progress')).to_be_visible()
+    assert page.evaluate('sampleLayout()')==before
+    missing_snapshot=False
+    expect(page.locator('.dm-res-head')).to_contain_text('Обновлено')
+    assert page.evaluate('sampleLayout()')==before
+    page.close()
 
     stats = browser.new_page(viewport={"width":1366,"height":900})
     stats.route("**/*",route)

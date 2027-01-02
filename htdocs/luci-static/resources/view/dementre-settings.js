@@ -165,16 +165,20 @@ const SettingsMap = form.Map.extend({
 			radio.addEventListener('change', previewMode);
 			previewMode();
 		}
-		for (const radio of element.querySelectorAll('[data-name="menu_position"] input[type=radio]')) {
-			const tile = radio.closest('.cbi-radio');
-			tile.parentElement.classList.add('dm-positions','dm-modes');
-			radio.setAttribute('aria-label',positions[radio.value]);
-			tile.dataset.position = radio.value;
-			const apply = () => {
-				if (radio.checked) document.body.dataset.dmMenu = radio.value;
-			};
-			radio.addEventListener('change',apply);
-			apply();
+		for (const [option, attribute] of [['menu_position','dmMenu'], ['menu_position_mobile','dmMenuMobile']]) {
+			const row = element.querySelector('[data-name="' + option + '"]');
+			const device = row.querySelector('.cbi-value-title').textContent.trim();
+			for (const radio of row.querySelectorAll('input[type=radio]')) {
+				const tile = radio.closest('.cbi-radio');
+				tile.parentElement.classList.add('dm-positions','dm-modes');
+				radio.setAttribute('aria-label', device + ' — ' + positions[radio.value]);
+				tile.dataset.position = radio.value;
+				const apply = () => {
+					if (radio.checked) document.body.dataset[attribute] = radio.value;
+				};
+				radio.addEventListener('change',apply);
+				apply();
+			}
 		}
 		widgetPreviews(element);
 		iconPreviews(element);
@@ -371,6 +375,7 @@ const SettingsMap = form.Map.extend({
 		}
 		footer.addEventListener('change', previewFooter);
 		previewFooter();
+		block('Расположение меню', ['menu_position', 'menu_position_mobile']);
 		block('Визуальные эффекты', ['snow', 'snowdrifts', 'aurora', 'stars', 'rain', 'web', 'leaves', 'fireflies', 'flows']);
 		const glass = block('Жидкое стекло', ['glass', 'transparency', 'sidebar_transparency']);
 		block('Фоны', ['wallpaper_motion', 'wallpaper', '_own_wallpaper']);
@@ -433,7 +438,7 @@ return view.extend({
 			}
 		});
 		const map = new SettingsMap('dementre', 'Настройки Dementre',
-			'Оформление сохраняется на роутере. Для меню можно выбрать персональный режим.');
+			'Оформление и расположение меню сохраняются на роутере. Список пунктов можно настроить для отдельного браузера.');
 		const section = map.section(form.NamedSection, 'main', 'theme');
 		section.tab('appearance', 'Оформление');
 		if (styles.classic) section.tab('styles','Стили');
@@ -446,9 +451,17 @@ return view.extend({
 			'Выберите вид линий независимо от карточек. На миниатюрах показаны примеры данных. Выбор сохраняется на роутере.',
 			chartStyles,'theme');
 		section.tab('sidebar', 'Меню');
-		choices(section,'sidebar','menu_position','Расположение меню',
-			'На телефоне верхнее меню раскрывается под шапкой. Выбор сохраняется на роутере.',
-			positions,'side');
+		const desktopMenu = choices(section,'sidebar','menu_position','На ПК',
+			'Ширина окна от 1021 пикселя.', positions,'side');
+		const mobileMenu = choices(section,'sidebar','menu_position_mobile','На телефоне',
+			'До 1020 пикселей. Кнопка меню открывает список слева или под шапкой.', positions,'side');
+		mobileMenu.load = function(sectionId) {
+			// До разделения настроек обе раскладки определял menu_position.
+			// При первой записи закрепляем прежний выбор и при смене только меню ПК.
+			const stored = uci.get('dementre', sectionId, this.option);
+			this.forcewrite = !Object.hasOwn(positions, stored);
+			return this.forcewrite ? desktopMenu.load(sectionId) : stored;
+		};
 		if (styles.classic) choices(section,'styles','skin','Стиль панели',
 			'Выберите стиль для предпросмотра. Изменить его фон можно в разделе «Графика → Фоны». Чтобы сохранить выбор, нажмите «Сохранить и применить».',
 			Object.fromEntries(Object.entries(styles).map(([id,item])=>[id,item.name])),'classic');
@@ -459,12 +472,12 @@ return view.extend({
 			'При наведении значки слегка покачиваются, а активный плавно пульсирует. Учитывается настройка уменьшения движения на устройстве.');
 		iconMotion.default=iconMotion.disabled;
 		iconMotion.rmempty=false;
-		const scope = section.taboption('sidebar', form.DummyValue, '_scope', 'Применять настройки меню',
+		const scope = section.taboption('sidebar', form.DummyValue, '_scope', 'Видимость пунктов и закрепление служб',
 			'Общий список сохранится после нажатия «Сохранить и применить». Личный список хранится в этом браузере и имеет приоритет над общим.');
 		scope.renderWidget = function() {
 			const nav = document.getElementById('topmenu');
 			const key = 'dementre.personal.' + L.env.scriptname;
-			const select = E('select', { id: 'dm-menu-scope', 'aria-label': 'Применять настройки меню' }, [
+			const select = E('select', { id: 'dm-menu-scope', 'aria-label': 'Видимость пунктов и закрепление служб' }, [
 				E('option', { value: 'all' }, ['Для всех устройств']),
 				E('option', { value: 'personal' }, ['Только для этого устройства'])
 			]);

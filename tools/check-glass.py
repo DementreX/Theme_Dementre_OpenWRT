@@ -177,8 +177,10 @@ def check_indicators(browser):
     assert len(calls)==count+2
     # Те же ссылки и права, без повторного построения дерева навигации.
     p.locator('li[data-tab="sidebar"] a').click()
-    top=p.get_by_role('radio',name='Сверху')
-    side=p.get_by_role('radio',name='Слева')
+    top=p.get_by_role('radio',name='На ПК — Сверху')
+    mobile_top=p.get_by_role('radio',name='На телефоне — Сверху')
+    mobile_side=p.get_by_role('radio',name='На телефоне — Слева')
+    expect(mobile_side).to_be_checked()
     top.check()
     expect(group).not_to_have_attribute('open','')
     group.locator('summary').click()
@@ -198,14 +200,41 @@ def check_indicators(browser):
     expect(group.locator('.dm-submenu')).to_be_hidden()
     p.set_viewport_size(dict(width=390,height=844))
     toggle.click()
+    assert p.locator('#dm-side').evaluate('e=>e.offsetWidth<innerWidth')
+    p.keyboard.press('Escape')
+    mobile_top.check()
+    toggle.click()
     group.locator('summary').click()
     state('steer','running')
     assert in_view(group.locator('[data-dm-component=steer]'))
-    assert p.locator('#dm-side').evaluate("e=>e.getBoundingClientRect().top>=document.querySelector('header').offsetHeight && e.offsetWidth===innerWidth")
-    p.keyboard.press('Escape')
-    side.check()
+    dropdown = p.locator('#dm-side')
+    for width,height in [(390,844),(320,568),(844,390)]:
+        p.set_viewport_size(dict(width=width,height=height))
+        assert dropdown.evaluate('''e=>{
+            const b=e.getBoundingClientRect();
+            return b.top>=document.querySelector('header').getBoundingClientRect().bottom &&
+                b.left>0 && b.right<innerWidth && b.height>0 && b.height<=innerHeight/2+1 &&
+                e.scrollHeight>e.clientHeight && e.scrollWidth<=e.clientWidth;
+        }'''),(width,height)
+    y=p.evaluate('scrollY')
+    dropdown.evaluate('e=>e.scrollTop=e.scrollHeight')
+    assert in_view(p.locator('#topmenu > a').last)
+    assert p.evaluate('scrollY')==y
+    p.mouse.click(180,360)
+    expect(dropdown).to_be_hidden()
+    p.set_viewport_size(dict(width=390,height=844))
+    mobile_side.check()
     toggle.click()
     assert p.locator('#dm-side').evaluate('e=>e.offsetWidth<innerWidth')
+    p.set_viewport_size(dict(width=1021,height=844))
+    expect(toggle).to_have_attribute('aria-expanded','false')
+    expect(top).to_be_checked()
+    expect(p.locator('#topmenu')).to_have_css('display','flex')
+    p.set_viewport_size(dict(width=1020,height=844))
+    expect(toggle).to_be_visible()
+    expect(p.locator('#dm-side')).to_be_hidden()
+    toggle.click()
+    assert p.locator('#dm-side').evaluate('e=>e.offsetWidth===250')
     assert not errors,errors
     p.close()
     print('Индикаторы ЗМ после открытия настроек, смены профиля и закрепления проверены')
@@ -214,6 +243,8 @@ def check_indicators(browser):
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=which("chromium"))
     check_indicators(browser)
+    # Обновление со старого общего верхнего меню. Меняем только ПК.
+    values['menu_position']='top'
     page = browser.new_page(viewport={"width": 320, "height": 844})
     errors = []
     page.on("pageerror", lambda error: errors.append(str(error)))
@@ -290,9 +321,12 @@ with sync_playwright() as pw:
     motion = page.locator('[data-name="icon_motion"] input[type=checkbox]')
     expect(nav).to_have_attribute('data-icon-style','classic')
     expect(motion).not_to_be_checked()
-    expect(page.get_by_role('radio',name='Слева')).to_be_checked()
-    page.get_by_role('radio',name='Сверху').check()
-    expect(page.locator('body')).to_have_attribute('data-dm-menu','top')
+    pc_top=page.get_by_role('radio',name='На ПК — Сверху')
+    pc_side=page.get_by_role('radio',name='На ПК — Слева')
+    phone_top=page.get_by_role('radio',name='На телефоне — Сверху')
+    phone_side=page.get_by_role('radio',name='На телефоне — Слева')
+    expect(pc_top).to_be_checked()
+    expect(phone_top).to_be_checked()
     page.set_viewport_size({"width":1920,"height":1080})
     for name in ('sidebar','styles','widgets','graphics','appearance','sidebar'):
         tab(name)
@@ -314,12 +348,36 @@ with sync_playwright() as pw:
     page.emulate_media(reduced_motion="reduce")
     expect(nav.locator('a svg')).to_have_css('animation-name','none')
     page.emulate_media(reduced_motion="no-preference")
+    pc_side.check()
+    expect(page.locator('body')).to_have_attribute('data-dm-menu','side')
+    expect(page.locator('body')).to_have_attribute('data-dm-menu-mobile','top')
     previous = motion.element_handle()
     page.get_by_role('button',name='Save',exact=True).click()
     page.wait_for_function('e => !e.isConnected',arg=previous)
-    assert values['menu_position']=='top'
+    assert values['menu_position']=='side' and values['menu_position_mobile']=='top',values
     assert values['icon_style']=='tiles' and values['icon_motion']=='1'
     page.reload()
+    tab('sidebar')
+    expect(pc_side).to_be_checked()
+    expect(phone_top).to_be_checked()
+    # Профили загружаются с роутера без данных из предыдущего браузера.
+    other = browser.new_page(viewport=dict(width=390,height=844))
+    other.route('**/*',route)
+    other.goto(page.url)
+    other.locator('li[data-tab="sidebar"] a').click()
+    expect(other.get_by_role('radio',name='На телефоне — Сверху')).to_be_checked()
+    expect(other.get_by_role('radio',name='На ПК — Слева')).to_be_checked()
+    other.close()
+    phone_side.check()
+    page.get_by_role('button',name='Reset',exact=True).click()
+    tab('sidebar')
+    expect(phone_top).to_be_checked()
+    # Меняем только мобильное меню.
+    phone_side.check()
+    previous = phone_side.element_handle()
+    page.get_by_role('button',name='Save',exact=True).click()
+    page.wait_for_function('e => !e.isConnected',arg=previous)
+    assert values['menu_position']=='side' and values['menu_position_mobile']=='side'
     tab('sidebar')
     expect(nav).to_have_attribute('data-icon-style','tiles')
     expect(motion).to_be_checked()

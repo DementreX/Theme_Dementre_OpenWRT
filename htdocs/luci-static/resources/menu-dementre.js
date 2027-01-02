@@ -513,8 +513,7 @@ function watchTabs(path) {
 // Обе раскладки используют одни ссылки, права доступа, закрепления и статусы.
 function setupNavigation(nav, side, toggle) {
 	const desktop = matchMedia('(min-width:1021px)');
-	const top = () => document.body.dataset.dmMenu === 'top';
-	const horizontal = () => top() && desktop.matches;
+	const horizontal = () => desktop.matches && document.body.dataset.dmMenu === 'top';
 	const header = toggle.closest('header');
 	const scrollButton = (step, label) => {
 		const button = E('button', { type:'button', class:'dm-menu-scroll', 'aria-label':label,
@@ -545,7 +544,8 @@ function setupNavigation(nav, side, toggle) {
 		box.style.left = Math.max(8, Math.min(item.left, side.clientWidth - box.offsetWidth - 8)) + 'px';
 	}
 	function measure() {
-		if (header && top()) side.style.setProperty('--dm-header-height',header.offsetHeight+'px');
+		if (header && !desktop.matches && document.body.dataset.dmMenuMobile === 'top')
+			side.style.setProperty('--dm-header-height',header.offsetHeight+'px');
 		const fullWidth = nav.clientWidth + prev.offsetWidth + next.offsetWidth;
 		prev.hidden = next.hidden = !horizontal() || nav.scrollWidth <= fullWidth + 1;
 		position();
@@ -574,7 +574,16 @@ function setupNavigation(nav, side, toggle) {
 		}
 	}
 	nav.addEventListener('toggle', e => {
-		if (!horizontal() || !e.target.open) return;
+		if (!e.target.open) return;
+		if (!desktop.matches && document.body.dataset.dmMenuMobile === 'top' && side.clientHeight) {
+			// Прокручиваем только выпадающее меню, чтобы были видны заголовок и начало раздела.
+			const bounds = side.getBoundingClientRect();
+			const section = e.target.getBoundingClientRect();
+			if (section.bottom > bounds.bottom)
+				side.scrollTop += Math.max(0, section.top - bounds.top - 8);
+			return;
+		}
+		if (!horizontal()) return;
 		close(e.target);
 		position();
 	},true);
@@ -612,7 +621,10 @@ function setupNavigation(nav, side, toggle) {
 		toggle.setAttribute('aria-expanded','false');
 		layout();
 	}
-	new MutationObserver(reset).observe(document.body,{attributeFilter:['data-dm-menu']});
+	new MutationObserver(changes => {
+		const active = desktop.matches ? 'data-dm-menu' : 'data-dm-menu-mobile';
+		if (changes.some(change => change.attributeName === active)) reset();
+	}).observe(document.body,{attributeFilter:['data-dm-menu','data-dm-menu-mobile']});
 	new MutationObserver(layout).observe(nav,{childList:true});
 	new MutationObserver(measure).observe(nav,{subtree:true,attributeFilter:['hidden','data-icon-style']});
 	const size = new ResizeObserver(measure);
