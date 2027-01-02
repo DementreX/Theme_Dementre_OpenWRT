@@ -10,8 +10,8 @@
 
 | Прошивка | Пакет | Ветка и инструкция | Скачать |
 | --- | --- | --- | --- |
-| OpenWrt 24.10.x | IPK · opkg · 0.7.64-1 | [openwrt-24](https://github.com/DementreX/Theme_Dementre_OpenWRT/tree/openwrt-24) | [![Скачать IPK](https://img.shields.io/badge/OpenWrt_24-Скачать_IPK-238636?style=for-the-badge)](https://raw.githubusercontent.com/DementreX/Theme_Dementre_OpenWRT/v0.7.64/packages/v0.7.64/luci-theme-dementre_0.7.64-1_all.ipk) |
-| OpenWrt 25.12.x | APK · apk · 0.8.62-r1 | [openwrt-25](https://github.com/DementreX/Theme_Dementre_OpenWRT/tree/openwrt-25) | [![Скачать APK](https://img.shields.io/badge/OpenWrt_25-Скачать_APK-2563eb?style=for-the-badge)](https://raw.githubusercontent.com/DementreX/Theme_Dementre_OpenWRT/openwrt-25/packages/apk/luci-theme-dementre-0.8.62-r1.apk) |
+| OpenWrt 24.10.x | IPK · opkg · 0.7.65-1 | [openwrt-24](https://github.com/DementreX/Theme_Dementre_OpenWRT/tree/openwrt-24) | [![Скачать IPK](https://img.shields.io/badge/OpenWrt_24-Скачать_IPK-238636?style=for-the-badge)](https://raw.githubusercontent.com/DementreX/Theme_Dementre_OpenWRT/v0.7.65/packages/v0.7.65/luci-theme-dementre_0.7.65-1_all.ipk) |
+| OpenWrt 25.12.x | APK · apk · 0.8.63-r1 | [openwrt-25](https://github.com/DementreX/Theme_Dementre_OpenWRT/tree/openwrt-25) | [![Скачать APK](https://img.shields.io/badge/OpenWrt_25-Скачать_APK-2563eb?style=for-the-badge)](https://raw.githubusercontent.com/DementreX/Theme_Dementre_OpenWRT/openwrt-25/packages/apk/luci-theme-dementre-0.8.63-r1.apk) |
 
 > [!IMPORTANT]
 > Проверьте версию прошивки командой `cat /etc/openwrt_release`. IPK и APK не взаимозаменяемы. Совместимость с более новыми выпусками проверяйте отдельно.
