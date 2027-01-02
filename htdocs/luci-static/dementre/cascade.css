@@ -224,8 +224,14 @@ body.dm-drifts > footer { margin-bottom: min(7vh, 58px); }
 #topmenu details[open] summary::after { transform: rotate(45deg); }
 #topmenu svg { flex: none; width: 20px; height: 20px; stroke: currentColor; fill: none; stroke-width: 1.7; stroke-linejoin: round; stroke-linecap: round; }
 /* Значки меню и образцы в настройках используют одни и те же правила. */
-#cbi-dementre .cbi-value[data-name=icon_style] { grid-template-columns:minmax(0,1fr); gap:12px; }
+#cbi-dementre .cbi-value[data-name=icon_style] { container-type:inline-size; grid-template-columns:minmax(0,1fr); gap:12px; }
 #cbi-dementre .dm-styles.dm-icon-styles { grid-template-columns:repeat(auto-fit,minmax(min(100%,max(140px,30%)),1fr)); gap:10px; }
+@container (min-width: 820px) {
+	#cbi-dementre .dm-styles.dm-icon-styles { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}
+@container (min-width: 1120px) {
+	#cbi-dementre .dm-styles.dm-icon-styles { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+}
 .dm-icon-demo { display:flex; align-items:center; justify-content:space-evenly; gap:6px; min-height:52px; padding:3px; border-radius:7px; color:var(--dm-nav); background:var(--dm-sidebar); }
 .dm-icon-demo svg { width:22px; height:22px; stroke:currentColor; fill:none; stroke-width:1.7; stroke-linejoin:round; stroke-linecap:round; }
 [data-dm-tone="0"] { --light-icon:#006c5f; --dark-icon:#4ae5bf; --tile:#087760; }
@@ -297,7 +303,8 @@ header #indicators [data-style="active"] { color: var(--accent); background: var
 #maincontent {
 	margin: 0 auto;
 	padding: 30px var(--gutter) 50px;
-	max-width: 1550px;
+	width: 100%;
+	max-width: none;
 	box-sizing: border-box;
 }
 h1, h2, h3, h4 { color: var(--ink); font-family: inherit; text-shadow: none; }
@@ -392,7 +399,7 @@ input, select, textarea, .cbi-dropdown, .btn, .cbi-button { border-radius: 7px; 
 }
 
 /* Сравнение версий и ручная загрузка пакета. */
-.cbi-section.dm-update { max-width: 720px; padding: clamp(16px, 2.5vw, 28px); }
+.cbi-section.dm-update { padding: clamp(16px, 2.5vw, 28px); }
 .dm-update p { font: inherit; margin: 18px 0; color: var(--dm-label); }
 .dm-versions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
 .dm-versions > div { background: #0e1828; padding: 14px 18px; border: 1px solid var(--line); border-radius: 10px; }
@@ -1513,8 +1520,10 @@ body.dm-glass > #dm-side {
 	box-sizing: border-box;
 }
 /* LuCI добавляет панель действий рядом с формой настроек. */
-#cbi-dementre,
-#cbi-dementre ~ .cbi-page-actions { max-width: 760px; }
+#cbi-dementre, #cbi-dementre ~ .cbi-page-actions, .cbi-section.dm-update {
+	width: 100%;
+	box-sizing: border-box;
+}
 #cbi-dementre ~ .cbi-page-actions:not(.hidden, [hidden]) {
 	display: flex;
 	justify-content: flex-start;
@@ -2152,7 +2161,7 @@ body.dm-auth > footer { width: 100%; margin-top: 0; }
 /* Галерея использует те же параметры, что и вся панель. */
 #cbi-dementre [data-name=skin] { display:block; }
 #cbi-dementre [data-name=skin] .cbi-value-field { width:100%; margin:0; }
-#cbi-dementre .dm-styles { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr)); gap:14px; width:100%; min-width:0; }
+#cbi-dementre .dm-styles { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,max(200px,18%)),1fr)); gap:14px; width:100%; min-width:0; }
 #cbi-dementre .dm-styles h4 { grid-column:1/-1; margin:10px 0 0; }
 #cbi-dementre .dm-styles :is(label,br), #cbi-dementre .dm-styles .cbi-radio > span:not(.dm-mini,.dm-style-name,.dm-sample,.dm-icon-demo) { display:none; }
 #cbi-dementre .dm-styles .cbi-radio { display:grid; position:relative; height:auto; min-width:0; padding:7px; margin:0; background:var(--panel); border:1px solid var(--line); border-radius:var(--dm-radius,12px); }

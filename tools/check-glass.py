@@ -236,10 +236,30 @@ with sync_playwright() as pw:
             assert cards.evaluate_all("""els => els.every(e =>
                 getComputedStyle(e).backgroundColor !== 'rgba(0, 0, 0, 0)')""")
     check_blocks()
+    # Отступ отсчитывается от края контента с учётом видимой боковой панели.
+    def check_width():
+        assert page.evaluate("""() => {
+            const main = document.querySelector('#maincontent');
+            const left = parseFloat(getComputedStyle(document.body).paddingLeft);
+            const gutter = parseFloat(getComputedStyle(main).paddingLeft);
+            const right = document.documentElement.clientWidth - gutter;
+            const update = document.createElement('div');
+            update.className = 'cbi-section dm-update';
+            document.querySelector('#view').append(update);
+            const items = document.querySelectorAll('#cbi-dementre, #cbi-dementre .cbi-tabmenu, #cbi-dementre-main > [data-tab] > :is(.dm-appearance-block,.cbi-value), #view > .cbi-page-actions, .dm-update');
+            const aligned = [...items].every(item => {
+                const b=item.getBoundingClientRect();
+                return !b.width || (Math.abs(b.left-left-gutter)<1 && Math.abs(b.right-right)<1);
+            });
+            update.remove();
+            return aligned && document.documentElement.scrollWidth <= innerWidth;
+        }"""), page.viewport_size
+
     # Панель настроек и комбинированная кнопка LuCI с русскими подписями в меню.
     actions = page.locator('#view > .cbi-page-actions')
-    for width in (320, 390, 701, 1366):
+    for width in (320, 390, 701, 1366, 1920, 2560):
         page.set_viewport_size({"width":width, "height":844})
+        check_width()
         assert actions.evaluate("""bar => {
             const rect = el => el.getBoundingClientRect();
             const card = rect(document.querySelector('.dm-appearance-block:has([data-name=glass])'));
@@ -273,12 +293,16 @@ with sync_playwright() as pw:
     expect(page.get_by_role('radio',name='Слева')).to_be_checked()
     page.get_by_role('radio',name='Сверху').check()
     expect(page.locator('body')).to_have_attribute('data-dm-menu','top')
+    page.set_viewport_size({"width":1920,"height":1080})
+    for name in ('sidebar','styles','widgets','graphics','appearance','sidebar'):
+        tab(name)
+        check_width()
     expect(page.locator('.dm-icon-demo svg')).to_have_count(36)
-    for width in (320,390,1366):
+    for width,columns in [(320,1),(390,2),(768,3),(1024,4),(1366,6)]:
         page.set_viewport_size({"width":width, "height":844})
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
         assert page.locator('.dm-icon-demo').evaluate_all('els => els.every(e => e.clientWidth > 0 && e.scrollWidth <= e.clientWidth)')
-    assert page.locator('.dm-icon-styles').evaluate("e => getComputedStyle(e).gridTemplateColumns.split(' ').length === 3")
+        assert page.locator('.dm-icon-styles').evaluate("e => getComputedStyle(e).gridTemplateColumns.split(' ').length") == columns, width
     for style in ('bold','duo','colors','neon','frames','retro','circles','stickers','glass','gradient','tiles'):
         page.locator(f'[data-name="icon_style"] input[value="{style}"]').check()
         expect(nav).to_have_attribute('data-icon-style',style)
