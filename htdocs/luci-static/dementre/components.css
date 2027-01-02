@@ -8,24 +8,24 @@
 :root[data-darkmode="false"] {
 	--dm-ok:#104827; --dm-warning:#573400; --dm-error:#820f21; --dm-info:#123e71;
 }
-:root[data-dm-skin=win98]      { --dm-ok:#003c00; --dm-warning:#4d2800; --dm-error:#700000; --dm-info:#000080; }
-:root[data-dm-skin=mac9]       { --dm-ok:#134328; --dm-warning:#5a3102; --dm-error:#7c1432; --dm-info:#343478; }
-:root[data-dm-skin=xp]         { --dm-ok:#205219; --dm-warning:#673900; --dm-error:#8a1513; --dm-info:#06419d; }
-:root[data-dm-skin=matrix]     { --dm-ok:#51ff89; --dm-warning:#dbff80; --dm-error:#ff9b94; --dm-info:#a4f9d6; }
-:root[data-dm-skin=amber]      { --dm-ok:#fbe2a1; --dm-warning:#ffb848; --dm-error:#ff9072; --dm-info:#ffdbbe; }
-:root[data-dm-skin=fluent]     { --dm-ok:#0e5c25; --dm-warning:#754200; --dm-error:#a01822; --dm-info:#0053a1; }
-:root[data-dm-skin=sonoma]     { --dm-ok:#12613a; --dm-warning:#824300; --dm-error:#aa193d; --dm-info:#184eb4; }
-:root[data-dm-skin=material]   { --dm-ok:#285742; --dm-warning:#714318; --dm-error:#951a30; --dm-info:#63429d; }
-:root[data-dm-skin=paper]      { --dm-ok:#111; --dm-warning:#3b3b3b; --dm-error:#000; --dm-info:#292929; }
-:root[data-dm-skin=solarized]  { --dm-ok:#c2e673; --dm-warning:#ffdb84; --dm-error:#ffaaa0; --dm-info:#93d6ff; }
-:root[data-dm-skin=synthwave]  { --dm-ok:#67ffd0; --dm-warning:#ffdc84; --dm-error:#ff8dba; --dm-info:#58ecff; }
-:root[data-dm-skin=nord]       { --dm-ok:#c5efa2; --dm-warning:#ffe5a8; --dm-error:#ffc3c8; --dm-info:#a9ecff; }
-:root[data-dm-skin=dracula]    { --dm-ok:#50fa7b; --dm-warning:#f1fa8c; --dm-error:#ff9393; --dm-info:#8be9fd; }
-:root[data-dm-skin=catppuccin] { --dm-ok:#a6e3a1; --dm-warning:#f9e2af; --dm-error:#f38ba8; --dm-info:#89dceb; }
-:root[data-dm-skin=gruvbox]    { --dm-ok:#b8d98a; --dm-warning:#fabd2f; --dm-error:#ff9284; --dm-info:#9cd8c2; }
-:root[data-dm-skin=andromeda]  { --dm-ok:#95f0d7; --dm-warning:#ffda99; --dm-error:#ff9dc9; --dm-info:#d4adff; }
-:root[data-dm-skin=orbit]      { --dm-ok:#6ff3bf; --dm-warning:#ffda90; --dm-error:#ff9aa1; --dm-info:#6deaff; }
-:root[data-dm-skin=horizon]    { --dm-ok:#d3ed98; --dm-warning:#ffae60; --dm-error:#ff8997; --dm-info:#ffdfbe; }
+:root[data-dm-skin=win98][data-darkmode=false]      { --dm-ok:#003c00; --dm-warning:#4d2800; --dm-error:#700000; --dm-info:#000080; }
+:root[data-dm-skin=mac9][data-darkmode=false]       { --dm-ok:#134328; --dm-warning:#5a3102; --dm-error:#7c1432; --dm-info:#343478; }
+:root[data-dm-skin=xp][data-darkmode=false]         { --dm-ok:#205219; --dm-warning:#673900; --dm-error:#8a1513; --dm-info:#06419d; }
+:root[data-dm-skin=matrix][data-darkmode=true]     { --dm-ok:#51ff89; --dm-warning:#dbff80; --dm-error:#ff9b94; --dm-info:#a4f9d6; }
+:root[data-dm-skin=amber][data-darkmode=true]      { --dm-ok:#fbe2a1; --dm-warning:#ffb848; --dm-error:#ff9072; --dm-info:#ffdbbe; }
+:root[data-dm-skin=fluent][data-darkmode=false]     { --dm-ok:#0e5c25; --dm-warning:#754200; --dm-error:#a01822; --dm-info:#0053a1; }
+:root[data-dm-skin=sonoma][data-darkmode=false]     { --dm-ok:#12613a; --dm-warning:#824300; --dm-error:#aa193d; --dm-info:#184eb4; }
+:root[data-dm-skin=material][data-darkmode=false]   { --dm-ok:#285742; --dm-warning:#714318; --dm-error:#951a30; --dm-info:#63429d; }
+:root[data-dm-skin=paper][data-darkmode=false]      { --dm-ok:#111; --dm-warning:#3b3b3b; --dm-error:#000; --dm-info:#292929; }
+:root[data-dm-skin=solarized][data-darkmode=true]  { --dm-ok:#c2e673; --dm-warning:#ffdb84; --dm-error:#ffaaa0; --dm-info:#93d6ff; }
+:root[data-dm-skin=synthwave][data-darkmode=true]  { --dm-ok:#67ffd0; --dm-warning:#ffdc84; --dm-error:#ff8dba; --dm-info:#58ecff; }
+:root[data-dm-skin=nord][data-darkmode=true]       { --dm-ok:#c5efa2; --dm-warning:#ffe5a8; --dm-error:#ffc3c8; --dm-info:#a9ecff; }
+:root[data-dm-skin=dracula][data-darkmode=true]    { --dm-ok:#50fa7b; --dm-warning:#f1fa8c; --dm-error:#ff9393; --dm-info:#8be9fd; }
+:root[data-dm-skin=catppuccin][data-darkmode=true] { --dm-ok:#a6e3a1; --dm-warning:#f9e2af; --dm-error:#f38ba8; --dm-info:#89dceb; }
+:root[data-dm-skin=gruvbox][data-darkmode=true]    { --dm-ok:#b8d98a; --dm-warning:#fabd2f; --dm-error:#ff9284; --dm-info:#9cd8c2; }
+:root[data-dm-skin=andromeda][data-darkmode=true]  { --dm-ok:#95f0d7; --dm-warning:#ffda99; --dm-error:#ff9dc9; --dm-info:#d4adff; }
+:root[data-dm-skin=orbit][data-darkmode=true]      { --dm-ok:#6ff3bf; --dm-warning:#ffda90; --dm-error:#ff9aa1; --dm-info:#6deaff; }
+:root[data-dm-skin=horizon][data-darkmode=true]    { --dm-ok:#d3ed98; --dm-warning:#ffae60; --dm-error:#ff8997; --dm-info:#ffdfbe; }
 :root[data-dm-skin=classic][data-dm-palette=manual] {
 	--dm-ok:var(--ink); --dm-warning:var(--ink); --dm-error:var(--ink); --dm-info:var(--ink);
 }

@@ -110,6 +110,39 @@
 		orbit: {"motion":true,"name":"Орбита","group":"Галактические","radius":10,"page":"#040e1e","panel":"#0c2036","sidebar":"#08182b","accent":"#6deaff","ink":"#eefaff","muted":"#a3c6dc","tx":"#839dff","row":"#12314b"},
 		horizon: {"motion":true,"name":"Горизонт событий","group":"Галактические","radius":6,"page":"#09050b","panel":"#21151b","sidebar":"#160e16","accent":"#ffae60","ink":"#fff7e8","muted":"#dbbbaf","tx":"#ff7286","row":"#342026"}
 	};
+	// Для каждой исходной палитры задана парная с тем же характером.
+	// Режим меняет только цвета, сохраняя геометрию, рисунок и анимацию.
+	function colors(page,panel,sidebar,accent,ink,muted,tx,row) {
+		return {page,panel,sidebar,accent,ink,muted,tx,row};
+	}
+	const alternate = {
+		classic: colors('#eff4f9','#ffffff','#ffffff','#006d5c','#10233c','#465e76','#6443ab','#f1f6fa'),
+		win98: colors('#073b3e','#30343c','#252930','#a9ceff','#ffffff','#d5d9de','#ff98b8','#40454e'),
+		mac9: colors('#192130','#292934','#30303c','#babafa','#f5f6fd','#c6c6d8','#ffabd5','#3a3b4a'),
+		xp: colors('#071c42','#10295a','#0d2046','#afd8ff','#ffffff','#c3d6fd','#b4f575','#1b3872'),
+		matrix: colors('#c9efd7','#f2fff5','#dcf6e5','#006232','#062d18','#305c43','#075a56','#d5f4dd'),
+		amber: colors('#f8dfaf','#fff7e2','#f8eaca','#833d00','#361d03','#674325','#a02108','#f5e6bf'),
+		fluent: colors('#171e29','#252c38','#1e2530','#85cbff','#f4f9ff','#bbc9dc','#ccadff','#303c4d'),
+		sonoma: colors('#171523','#29263a','#211f34','#92c5ff','#faf6ff','#cdc2e6','#ffa0ef','#39344e'),
+		material: colors('#1d1825','#2a2333','#352a48','#dbc2ff','#f9eeff','#d7c6e5','#ffca87','#403350'),
+		paper: colors('#111110','#1b1b19','#222220','#efefeb','#fffffc','#c4c4bf','#cccccc','#30302d'),
+		solarized: colors('#eee8d5','#fdf6e3','#eee8d5','#005e8c','#073642','#40585e','#774a00','#ebe5d1'),
+		synthwave: colors('#f7dff5','#fff5fe','#f8e4ff','#90136c','#290d47','#634475','#005d77','#f1def9'),
+		nord: colors('#d8dee9','#f6f9ff','#e5ebf5','#225769','#2e3440','#424f63','#804918','#e0e8f4'),
+		dracula: colors('#e3dff1','#faf8ff','#ece7ff','#5c298e','#272338','#534965','#9b165a','#ece6fb'),
+		catppuccin: colors('#dce0e8','#eff1f5','#e6e9ef','#6921a9','#38384e','#4c4f69','#28612b','#dce0e8'),
+		gruvbox: colors('#ebdbb2','#fbf1c7','#f2e5bc','#803b00','#282828','#504438','#255b49','#ebdbb2'),
+		andromeda: colors('#e1d5ff','#fcf8ff','#efe7fc','#603299','#281441','#594778','#9a255c','#eee4fc'),
+		orbit: colors('#d1e8f9','#f7fcff','#e0f0fb','#005875','#0a2542','#355778','#3446a1','#dceffa'),
+		horizon: colors('#ffddcf','#fff9f3','#ffece0','#903600','#38151e','#734035','#a41940','#ffe5d9')
+	};
+	const variants = {};
+	for (const [id, original] of Object.entries(styles)) {
+		const other = { ...original, ...alternate[id] };
+		variants[id] = foreground(original.panel)==='#ffffff'
+			? {dark:original,light:other} : {light:original,dark:other};
+	}
+
 	// Один и тот же знак для бокового меню, страницы входа, вкладки и галереи.
 	function logo(id) {
 		const style = styles[id] || styles.classic;
@@ -131,7 +164,7 @@
 			head = 'M4 14H9V16H13V18H17V22H13V24H9V26H4V23H7V17H4Z';
 			if (id === 'win98') {
 				arrow = main;
-				shadow = '<path transform="translate(1 1)" fill="white" d="'+shape+head+'"/>';
+				shadow = '<path transform="translate(1 1)" fill="'+foreground(style.ink)+'" d="'+shape+head+'"/>';
 			}
 		} else if (id === 'matrix' || id === 'amber') {
 			head = 'M3 13H9L16 20L9 27H3L10 20Z';
@@ -283,7 +316,7 @@
 
 	function update() {
 		clearTimeout(timer);
-		const mode = currentStyle() ? (foreground(currentStyle().panel)==='#ffffff'?'dark':'light') : root.dataset.dmMode;
+		const mode = root.dataset.dmMode;
 		let light = mode === 'light' ? 1 : 0;
 		if (mode === 'auto') {
 			const now = new Date();
@@ -296,11 +329,16 @@
 
 		const dark = light < 0.5;
 		const changed = root.dataset.darkmode !== String(dark);
+		for (const [id, pair] of Object.entries(variants)) styles[id] = dark ? pair.dark : pair.light;
 		root.dataset.darkmode = String(dark);
 		// В сумерках сближаем оттенки фона, сохраняя контраст текста.
 		root.style.setProperty('--dm-twilight', (Math.min(light, 1 - light) * 200).toFixed(2) + '%');
+		root.style.setProperty('--dm-dusk', String(light));
 		palette();
-		if (changed) document.dispatchEvent(new Event('dm-palette'));
+		if (changed) {
+			document.dispatchEvent(new Event('dm-palette'));
+			document.dispatchEvent(new Event('dm-mode-changed'));
+		}
 	}
 
 	document.addEventListener('dm-skin',event=>{

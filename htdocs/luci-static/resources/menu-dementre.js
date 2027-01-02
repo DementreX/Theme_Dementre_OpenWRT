@@ -4,65 +4,9 @@
 'require rpc';
 'require poll';
 'require session';
+'require dementre-icons as navicons';
 
 // Меню Dementre основано на модуле menu-bootstrap.js из LuCI (Apache-2.0).
-const icons = {
-	'dementre-stats': 'M3 3v18h18M6 15l4-5 4 3 6-8',
-	'dementre-resources': 'M3 3v18h18M7 16v-5m5 5V5m5 11V8',
-	install: 'M12 5v14M5 12h14',
-	status: 'M3 12h4l3-9 4 18 3-9h4',
-	network: 'M9 3h6v5H9zM3 16h6v5H3zM15 16h6v5h-6zM12 8v4M6 16v-4h12v4',
-	vpn: 'M12 2l8 3v6q0 7-8 11-8-4-8-11V5zM9 12l2 2 4-5',
-	system: 'M4 6h7m4 0h5M4 12h3m4 0h9M4 18h10m4 0h2M11 4v4h4V4zM7 10v4h4v-4zM14 16v4h4v-4z',
-	'zapret-manager': 'M3 5h18v14H3zM6 12h3l2-4 3 8 2-4h2',
-	logout: 'M10 4H4v16h6m-1-8h12l-5-5m5 5-5 5',
-	dementre: 'M2 3h10a9 9 0 1 1 0 18H2l3.5-4H12a5 5 0 1 0 0-10H5.5ZM2.5 8l8 4-8 4 2-4Z',
-	services: 'M4 3h6v6H4zM14 3h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z',
-	overview: 'M3 19a10 10 0 1 1 18 0ZM12 15l5-6M6 13h1m5-6v1m5 5h1',
-	routes: 'M3 7h17l-4-4m4 4-4 4M21 17H4l4 4m-4-4 4-4',
-	firewall: 'M2 4h20v16H2zM2 9h20M2 15h20M7 4v5m10-5v5m-5 0v6m-5 0v5m10-5v5',
-	logs: 'M5 2h10l4 4v16H5zM14 2v5h5M9 11h6m-6 4h6m-6 4h3',
-	processes: 'M5 5h14v14H5zM9 9h6v6H9zM9 2v3m6-3v3M9 19v3m6-3v3M2 9h3m-3 6h3m14-6h3m-3 6h3',
-	channel_analysis: 'M3 20v-4m5 4v-8m5 8V8m5 12V4',
-	realtime: 'M3 3v18h18M6 15l5-6 4 4 6-8',
-	admin: 'M16 8a4 4 0 1 1-8 0 4 4 0 1 1 8 0ZM4 21a8 7 0 0 1 16 0',
-	'package-manager': 'M12 2l9 5v10l-9 5-9-5V7zM3 7l9 5 9-5m-9 5v10M7.5 4.5l9 5',
-	startup: 'M4 5l10 7-10 7zM18 5v14',
-	crontab: 'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M12 7v5l4 2',
-	mounts: 'M2 14l4-10h12l4 10v6H2zM2 14h20M6 17h1m3 0h1',
-	leds: 'M9 17c0-3-4-4-4-9a7 7 0 0 1 14 0c0 5-4 6-4 9zM10 21h4',
-	flash: 'M12 16V3m-5 5 5-5 5 5M3 15v5h18v-5',
-	reboot: 'M12 2v10M6 5a9 9 0 1 0 12 0',
-	wireless: 'M2 9q10-10 20 0M5 13q7-7 14 0M8 17q4-4 8 0M12 20v.2',
-	switch: 'M2 6h20v12H2zM6 11v3m4-3v3m4-3v3m4-3v3',
-	dhcp: 'M3 3h18v7H3zM3 14h18v7H3zM7 6.5h2M7 17.5h2',
-	diagnostics: 'M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M15 15l6 6',
-	dashboard: 'M3 3h7v10H3zM14 3h7v6h-7zM3 17h7v4H3zM14 13h7v8h-7z',
-	zapret2: 'M14 2 4 14h7l-1 8 10-12h-7Z',
-	steer: 'M6 6a2 2 0 1 1-4 0 2 2 0 1 1 4 0M6 6h10a3 3 0 0 1 0 6H8a3 3 0 0 0 0 6h10M22 18a2 2 0 1 1-4 0 2 2 0 1 1 4 0',
-	forkozz: 'M2 4l6 4h8l6-4-2 10-8 7-8-7zM7 12l2 1m8-1-2 1m-4 3h2',
-	hosts: 'M4 6h1m4 0h11M4 12h1m4 0h11M4 18h1m4 0h11',
-	adblock: 'M8 2h8l6 6v8l-6 6H8l-6-6V8zM7 12h10',
-	doh: 'M5 10h14v11H5zM8 10V7a4 4 0 1 1 8 0v3M12 14v3',
-	awg: 'M21 8a6 6 0 1 1-12 0 6 6 0 1 1 12 0M11 12l-9 9m2-2 2 2m1-5 2 2M16 7h.2',
-	tailscale: 'M2 4h20v13H2zM12 17v4m-5 0h10M8 10h8l-3-3m3 3-3 3',
-	terminal: 'M2 4h20v16H2zM6 9l3 3-3 3m6 0h5',
-	tgproxy: 'M2 11 22 3l-5 18-6-6-3 3v-5zM8 13l9-6-6 8',
-	mixomo: 'M2 8l10-6 10 6-10 6zM2 12l10 6 10-6M2 16l10 6 10-6',
-	bytetube: 'M6 5h12q4 0 4 4v6q0 4-4 4H6q-4 0-4-4V9q0-4 4-4ZM10 9l5 3-5 3z',
-	openwrt: 'M2 13h20v7H2zM6 13V4m12 9V4M6 16.5h1m4 0h1',
-	thanks: 'M12 21 4 13C-3 6 6-1 12 6c6-7 15 0 8 7Z',
-	settings: 'M10 2h4l1 3 3 1 3 4-2 2 2 2-3 4-3 1-1 3h-4l-1-3-3-1-3-4 2-2-2-2 3-4 3-1ZM16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0',
-	update: 'M12 3v13m-5-5 5 5 5-5M3 15v5h18v-5',
-	default: 'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z'
-};
-
-Object.assign(icons, {
-	iptables: icons.firewall, nftables: icons.firewall, opkg: icons['package-manager'],
-	wifi: icons.wireless, dns: icons.dhcp, strategy: icons.vpn, monitor: icons.status,
-	wireguard: icons.vpn, wg: icons.vpn
-});
-
 // Имена страниц LuCI и ключи общего ответа zapret-manager.health (5.115–5.155).
 const components = new Map([
 	['strategy', 'zapret'], ['zapret2', 'zapret2'], ['steer', 'steer'],
@@ -181,25 +125,10 @@ function link(tag, node, path) {
 	return el;
 }
 
-// Цвет раздела сохраняется у его дочерних страниц и закреплённых служб.
-const tones = new Map([
-	['status',0], ['system',1], ['network',2], ['services',3], ['logout',4],
-	['zapret-manager',5], ['dementre',0], ['dementre-resources',4], ['dementre-stats',1], ['install',5]
-]);
 function menuRow(tag, node, path) {
 	const row = link(tag, node, path);
 	if (path.length) row.setAttribute('data-dm-route', path.join('/'));
-	const icon = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-	icon.setAttribute('viewBox', '0 0 24 24');
-	icon.setAttribute('aria-hidden', 'true');
-	const group = path[1] === 'services' ? path[2] || 'services' : path[1] || node.name;
-	const tone = tones.get(group) ?? Array.from(group).reduce((n,c) => n+c.codePointAt(0),0)%6;
-	icon.setAttribute('data-dm-tone', String(tone));
-	if (node.name === 'dementre') icon.setAttribute('class', 'dm-logo');
-	const shape = document.createElementNS(icon.namespaceURI, 'path');
-	shape.setAttribute('d', Object.prototype.hasOwnProperty.call(icons, node.name) ? icons[node.name] : icons.default);
-	icon.append(shape);
-	row.prepend(icon);
+	row.prepend(navicons.create(node.name,path));
 	return row;
 }
 
@@ -388,7 +317,7 @@ function setupVisibility(nav, pins, hidden) {
 			ui.hideModal();
 			saveMenu();
 		});
-		ui.showModal('Боковое меню', [
+		ui.showModal('Видимость пунктов меню', [
 			E('p', {}, ['Отметьте пункты, для выбранного режима. Доступ к настройкам темы и выходу сохраняется всегда.']),
 			list, E('div', { class: 'dm-menu-actions' }, [reset, cancel, save])
 		]);
@@ -488,7 +417,7 @@ function render(tree, pins = new Set()) {
 					nav.dispatchEvent(new Event('dm-redraw-services'));
 					nav.dispatchEvent(new CustomEvent('dm-services-changed', { detail: changed }));
 				});
-				ui.showModal('Службы в боковом меню', [
+				ui.showModal('Службы в меню', [
 					E('p', {}, ['Отметьте службы для отдельных пунктов. Снимите отметку, чтобы вернуть службу в раздел «Службы».']),
 					list, E('div', { class: 'dm-menu-actions' }, [cancel, save])
 				]);
@@ -511,18 +440,21 @@ function sideLayer(source) {
 	const layer=E('canvas',{'data-layer':source.id});
 	holder.append(layer);
 	const ctx=layer.getContext('2d');
-	let width=0;
+	let width=0, height=0;
 	function paint() {
-		if (!width || !source.width || !source.height) return;
+		if (!width || !height || !source.width || !source.height || !source.clientWidth || !source.clientHeight) return;
 		const crop=Math.min(source.width,Math.round(source.width*width/source.clientWidth));
 		if (layer.width!==crop) layer.width=crop;
-		if (layer.height!==source.height) layer.height=source.height;
+		// Верхняя панель показывает верхнюю полосу эффекта в исходном масштабе.
+		const rows=Math.min(source.height,Math.round(source.height*height/source.clientHeight));
+		if (layer.height!==rows) layer.height=rows;
 		ctx.clearRect(0,0,crop,layer.height);
-		ctx.drawImage(source,0,0,crop,source.height,0,0,crop,layer.height);
+		ctx.drawImage(source,0,0,crop,rows,0,0,crop,rows);
 	}
 	new ResizeObserver(()=>{
 		width=side.clientWidth;
-		holder.style.setProperty('--dm-side-height',side.clientHeight+'px');
+		height=side.clientHeight;
+		holder.style.setProperty('--dm-side-height',height+'px');
 		paint();
 	}).observe(side);
 	return paint;
@@ -576,6 +508,118 @@ function watchTabs(path) {
 		}
 	}).observe(document.body, { childList: true, subtree: true });
 	document.querySelectorAll(selector).forEach(attach);
+}
+
+// Обе раскладки используют одни ссылки, права доступа, закрепления и статусы.
+function setupNavigation(nav, side, toggle) {
+	const desktop = matchMedia('(min-width:1021px)');
+	const top = () => document.body.dataset.dmMenu === 'top';
+	const horizontal = () => top() && desktop.matches;
+	const header = toggle.closest('header');
+	const scrollButton = (step, label) => {
+		const button = E('button', { type:'button', class:'dm-menu-scroll', 'aria-label':label,
+			click:() => nav.scrollBy({left:step * Math.max(140, nav.clientWidth * .65)}) }, [step < 0 ? '‹' : '›']);
+		button.hidden = true;
+		return button;
+	};
+	const prev = scrollButton(-1,'Прокрутить меню влево'), next = scrollButton(1,'Прокрутить меню вправо');
+	nav.before(prev);
+	nav.after(next);
+	const sections = () => nav.querySelectorAll('details');
+	function close(except) {
+		for (const section of sections()) if (section !== except) section.open = false;
+	}
+	function position() {
+		if (!horizontal()) return;
+		prev.disabled = nav.scrollLeft <= 1;
+		next.disabled = nav.scrollLeft + nav.clientWidth >= nav.scrollWidth - 1;
+		const section = nav.querySelector('details[open]:not([hidden])');
+		const box = section?.querySelector('.dm-submenu');
+		if (!box) return;
+		const bounds = nav.getBoundingClientRect();
+		const item = section.querySelector('summary').getBoundingClientRect();
+		if (item.right < bounds.left || item.left > bounds.right) {
+			section.open = false;
+			return;
+		}
+		box.style.left = Math.max(8, Math.min(item.left, side.clientWidth - box.offsetWidth - 8)) + 'px';
+	}
+	function measure() {
+		if (header && top()) side.style.setProperty('--dm-header-height',header.offsetHeight+'px');
+		const fullWidth = nav.clientWidth + prev.offsetWidth + next.offsetWidth;
+		prev.hidden = next.hidden = !horizontal() || nav.scrollWidth <= fullWidth + 1;
+		position();
+	}
+	function layout() {
+		const row = horizontal();
+		for (const section of sections()) {
+			const box = section.querySelector('.dm-submenu');
+			if (row && !box) {
+				const group = E('div',{class:'dm-submenu'});
+				group.append(...section.querySelectorAll('a'));
+				section.append(group);
+				section.open = false;
+			} else if (!row && box) {
+				box.replaceWith(...box.children);
+				section.open = !!section.querySelector('[aria-current]');
+			}
+		}
+		measure();
+		const active = nav.querySelector('a[aria-current]');
+		if (row && active) {
+			const target = active.closest('details') || active;
+			const rect = target.getBoundingClientRect(), bounds = nav.getBoundingClientRect();
+			if (rect.right > bounds.right || rect.left < bounds.left)
+				nav.scrollLeft += rect.left - bounds.left - 10;
+		}
+	}
+	nav.addEventListener('toggle', e => {
+		if (!horizontal() || !e.target.open) return;
+		close(e.target);
+		position();
+	},true);
+	nav.addEventListener('scroll',position,{passive:true});
+	document.addEventListener('click', e => {
+		if (horizontal() && !nav.contains(e.target)) close();
+	});
+	document.addEventListener('focusin', e => {
+		if (horizontal() && !nav.contains(e.target)) close();
+	});
+	document.addEventListener('keydown', e => {
+		if (!horizontal() || e.key !== 'Escape') return;
+		const summary = nav.querySelector('details[open] summary');
+		close();
+		summary?.focus({preventScroll:true});
+	});
+	nav.addEventListener('keydown', e => {
+		if (!horizontal() || !['ArrowLeft','ArrowRight','ArrowDown'].includes(e.key)) return;
+		const item = e.target.closest('summary,a,button');
+		if (!item || item.closest('.dm-submenu')) return;
+		e.preventDefault();
+		if (e.key === 'ArrowDown') {
+			if (item.matches('summary')) {
+				item.parentElement.open = true;
+				item.parentElement.querySelector('a:not([hidden])')?.focus();
+			}
+			return;
+		}
+		const items = [...nav.querySelectorAll(':scope > :not([hidden]) > summary, :scope > a:not([hidden]), :scope > button:not([hidden])')];
+		close();
+		items[(items.indexOf(item) + (e.key==='ArrowLeft' ? -1 : 1) + items.length) % items.length]?.focus();
+	});
+	function reset() {
+		document.body.classList.remove('dm-open');
+		toggle.setAttribute('aria-expanded','false');
+		layout();
+	}
+	new MutationObserver(reset).observe(document.body,{attributeFilter:['data-dm-menu']});
+	new MutationObserver(layout).observe(nav,{childList:true});
+	new MutationObserver(measure).observe(nav,{subtree:true,attributeFilter:['hidden','data-icon-style']});
+	const size = new ResizeObserver(measure);
+	size.observe(nav);
+	if (header) size.observe(header);
+	desktop.addEventListener('change',reset);
+	layout();
 }
 
 return baseclass.extend({
@@ -638,6 +682,7 @@ return baseclass.extend({
 				nav.insertBefore(button, system?.nextElementSibling || nav.querySelector('a[href*="/admin/dementre/"]')?.closest('details') || nav.querySelector('a[href$="/logout"]'));
 			}
 			setupVisibility(document.getElementById('topmenu'), pins, hidden);
+			setupNavigation(document.getElementById('topmenu'), side, toggle);
 			revealCurrent();
 			if (groups?.services?.children?.['zapret-manager']?.satisfied)
 				watchManager(document.getElementById('topmenu'));

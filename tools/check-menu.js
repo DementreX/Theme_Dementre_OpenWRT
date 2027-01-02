@@ -1,7 +1,9 @@
-// Проверка меню без роутера. Имитируем поведение псевдонимов в LuCI 24.10.
+// Проверка меню без роутера. Имитируем поведение псевдонимов в LuCI.
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
+const glyphSource = fs.readFileSync(path.join(__dirname, '../htdocs/luci-static/resources/dementre-icons.js'),'utf8');
+const loadIcons = new Function('document','baseclass',glyphSource);
 const src = fs.readFileSync(path.join(__dirname, '../htdocs/luci-static/resources/menu-dementre.js'), 'utf8');
 const menuSource = src.slice(0, src.indexOf('return baseclass.extend'));
 const manifest = require('../root/usr/share/luci/menu.d/luci-theme-dementre.json');
@@ -54,9 +56,9 @@ function render(route, options = {}) {
 		getElementById: id => elements[id]
 	};
 	const L = { env: { dispatchpath: route.split('/') }, url: (...parts) => parts.join('/') };
-	const renderMenu = new Function('ui', 'document', 'L', 'E', '_',
+	const renderMenu = new Function('navicons','ui', 'document', 'L', 'E', '_',
 		menuSource + 'return render;');
-	renderMenu(ui, document, L, element, title => title)(tree, new Set([...(options.nested ? [] : ['zapret-manager']), ...(options.pins || [])]));
+	renderMenu(loadIcons(document,{extend:x=>x}), ui, document, L, element, title => title)(tree, new Set([...(options.nested ? [] : ['zapret-manager']), ...(options.pins || [])]));
 	return { heading: elements['dm-path'].textContent, nav: elements.topmenu.children, tabs: elements.tabmenu.children[0]?.children.map(li => li.children[0]) || [] };
 }
 
@@ -207,3 +209,29 @@ const statsNav=render('admin/dementre-stats',{resources:true,theme:true,absent:t
 assert.equal(statsNav.at(-4).textContent,'Мониторинг ресурсов');
 assert.equal(statsNav.at(-3).textContent,'Статистика');
 assert.equal(statsNav.at(-3)['aria-current'],'page');
+
+// Основные пакеты обеих веток, включая переименованные и закреплённые службы.
+const gallery=loadIcons({createElementNS:(_,tag)=>element(tag)},{extend:x=>x});
+const glyph=(id,route='admin/services/'+id)=>gallery.create(id,route.split('/'));
+for (const name of (
+	'status system services network vpn docker statistics dashboard logout telephony overview routes routesj iptables nftables logs processes channel_analysis realtime ' +
+	'admin package-manager opkg apk startup crontab mounts leds flash reboot acl advanced_reboot attendedsysupgrade commands filebrowser filemanager ' +
+	'babeld dawn dsl keepalived mwan3 softether splash strongswan vnstat2 wifihistory bmx7 cloudshark dcwapd dhcp diagnostics dns eoip firewall librespeed lorawan-basicstation qos siitwizard sqm sshnpd switch usteer wireless ' +
+	'acme adblock adblock-fast adguardhome antiblock apinger aria2 banip chrony clamav coovachilli ddns dockerman dump1090 dynapoint email frpc frps fwknopd hd_idle https-dns-proxy irqbalance ksmbd lldpd lxc lxccm minidlna mjpg-streamer mosquitto natmap nextdns nft-qos nlbw nut olsr olsrd olsrd6 omcproxy openlist openwisp p910nd pagekitec pbr privoxy radicale3 rp-pppoe-relay rp-pppoe-server rustdesk-server samba4 ser2net smartdns snmpd squid sshtunnel tailscale tinyproxy tor transmission travelmate ttyd udpxy uhttpd unbound upnp ustreamer v2raya watchcat weechat wifischedule wol xfrpc xinetd ' +
+	'cloudflared libreswan ocserv openvpn strongswan-swanctl wireguard zapret-manager podkoplite zerotier openclash passwall2'
+).split(' ')) {
+	const icon=glyph(name);
+	assert.notEqual(icon['data-dm-icon'],'extension',name);
+	assert.match(icon.children[0].d,/^M[\d. ,a-zA-Z-]+$/,name);
+}
+assert.equal(glyph('network','admin/network/network')['data-dm-icon'],'interfaces');
+assert.equal(glyph('luci-app-ADGUARDHOME')['data-dm-icon'],'adguardhome');
+assert.equal(glyph('vendor-wifi-tool')['data-dm-icon'],'wireless');
+assert.notEqual(glyph('foobar').children[0].d,glyph('example-extension').children[0].d);
+for (const id of ['__proto__','constructor','<img>','unknown-service']) {
+	assert.match(glyph(id).children[0].d,/^M[\d. ,a-zA-Z-]+$/);
+}
+const header=fs.readFileSync(path.join(__dirname,'../ucode/template/themes/dementre/header.ut'),'utf8');
+const allowed=header.match(/theme\?\.icon_style in \[([^\]]+)\]/)[1].replace(/'/g,'').split(',');
+assert.deepEqual(allowed,Object.keys(gallery.styles));
+console.log('Проверены значки компонентов и все варианты оформления меню');

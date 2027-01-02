@@ -84,7 +84,7 @@
 	</script>
 	{% endif %}
 </head>
-<body data-dm-motion="{{ theme?.wallpaper_motion == '1' ? '1' : '0' }}" data-dm-footer="{{ theme?.footer == '0' ? '0' : '1' }}" data-dm-wallpaper="{{ wallpaper }}" class="lang_{{ dispatcher.lang }} {{ signedIn ? 'dm-admin' : 'dm-auth' }} {{ blank_page ? 'dm-blank' : '' }}{{ glass ? ' dm-glass' : '' }}"{% if (glass): %} style="--dm-transparency: {{ transparency }}%; --dm-sidebar-transparency: {{ sidebar_transparency }}%"{% endif %} data-page="{{ entityencode(join('-', ctx.request_path), true) }}">
+<body data-dm-menu="{{ signedIn && theme?.menu_position == 'top' ? 'top' : 'side' }}" data-dm-motion="{{ theme?.wallpaper_motion == '1' ? '1' : '0' }}" data-dm-footer="{{ theme?.footer == '0' ? '0' : '1' }}" data-dm-wallpaper="{{ wallpaper }}" class="lang_{{ dispatcher.lang }} {{ signedIn ? 'dm-admin' : 'dm-auth' }} {{ blank_page ? 'dm-blank' : '' }}{{ glass ? ' dm-glass' : '' }}"{% if (glass): %} style="--dm-transparency: {{ transparency }}%; --dm-sidebar-transparency: {{ sidebar_transparency }}%"{% endif %} data-page="{{ entityencode(join('-', ctx.request_path), true) }}">
 	{% if (!blank_page): %}
 	<aside id="dm-side"
 			data-aurora="{{ theme?.aurora == '1' ? '1' : '0' }}"
@@ -99,7 +99,7 @@
 		<a class="dm-brand" href="{{ dispatcher.build_url('admin') }}"><img src="{{ media }}/logo.svg" alt="">Dementre</a>
 		{% if (signedIn): %}<nav id="topmenu" data-menu="{{ entityencode(theme?.sidebar_menu ?? '', true) }}"
 			data-zm="{{ offerInstall ? 'install' : (zmMenu ? 'present' : '') }}"
-			data-icon-style="{{ theme?.icon_style in ['classic','bold','duo','colors','tiles','neon'] ? theme.icon_style : 'classic' }}"
+			data-icon-style="{{ theme?.icon_style in ['classic','bold','duo','colors','tiles','neon','circles','glass','retro','frames','gradient','stickers'] ? theme.icon_style : 'classic' }}"
 			data-icon-motion="{{ theme?.icon_motion == '1' ? '1' : '0' }}"
 			data-icons="{{ theme?.icons == '0' ? '0' : '1' }}"
 			data-indicators="{{ theme?.indicators == '0' ? '0' : '1' }}"
